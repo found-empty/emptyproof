@@ -9,7 +9,9 @@ by a comment with a reason or link on its line or the line above; an inline supp
 
 from __future__ import annotations
 
+import io
 import re
+import tokenize
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
@@ -19,7 +21,7 @@ from itertools import dropwhile
 from project_validator import policy_tables
 from project_validator.components import known
 from project_validator.core import Project
-from project_validator.facts import Command, Fact, Facts, Origin, Setting
+from project_validator.facts import Command, Fact, Facts, Origin, PartlyRead, Setting
 from project_validator.facts.arguments import COMPILERS
 
 BLANKET, KEY, STYLISTIC = "blanket", "key", "stylistic"
@@ -318,7 +320,17 @@ def _found(text: str, marker: Marker, language: str | None) -> tuple[tuple[Suppr
     return tuple(found), blanket
 
 
-def suppression_facts(project: Project, facts: Facts, markers: Iterable[Marker]) -> Iterator[Suppressions]:
+def _python_comments(text: str) -> str:
+    """Mask hashes outside comments without moving a marker or its reason."""
+    lines = text.replace("#", " ").split("\n")
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type == tokenize.COMMENT:
+            line, column = token.start
+            lines[line - 1] = lines[line - 1][:column] + token.string
+    return "\n".join(lines)
+
+
+def suppression_facts(project: Project, facts: Facts, markers: Iterable[Marker]) -> Iterator[Suppressions | PartlyRead]:
     """The suppressions in each product source file, per tool."""
     from project_validator.facts.structure import SourceFile  # structure reads the profiles, which define markers
 
@@ -328,6 +340,15 @@ def suppression_facts(project: Project, facts: Facts, markers: Iterable[Marker])
         if not matching or source.role != "product" or not source.lines:
             continue
         text = project.read_text(source.path)
+        if source.language == "Python" and "#" in text:
+            try:
+                text = _python_comments(text)
+            except (tokenize.TokenError, SyntaxError):
+                yield PartlyRead(
+                    origin=Origin(path=source.path),
+                    subject="Python suppressions",
+                    reason="could not tokenize the file, scanned its full text for markers",
+                )
         for marker in matching:
             found, blanket = _found(text, marker, source.language)
             if found or blanket:

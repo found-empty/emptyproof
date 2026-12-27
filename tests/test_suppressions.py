@@ -8,6 +8,7 @@ import unittest
 from collections.abc import Mapping
 
 from project_validator import policy_tables
+from project_validator.facts import PartlyRead
 from project_validator.facts.suppressions import (
     BLANKET,
     FILE,
@@ -262,10 +263,30 @@ def _marked(source: str, marker: Marker) -> list[Suppressions]:
     """What `marker`, of a tool no profile knows, finds in a Lua file."""
     with temp_project({"app.lua": source}) as root:
         context = make_context(root)
-        return list(suppression_facts(context.project, context.facts, [marker]))
+        found = suppression_facts(context.project, context.facts, [marker])
+        return [fact for fact in found if isinstance(fact, Suppressions)]
 
 
 class SuppressionTests(unittest.TestCase):
+    def test_python_markers_in_strings_do_not_silence_tools(self) -> None:
+        source = (
+            'example = """\n# mypy: ignore-errors\n# pylint: skip-file\n# pragma: no mutate\n"""\n'
+            'label = "# type: ignore"  # noqa: F401 - registers a plugin\n'
+            'other = f"example {1} # noqa"\n'
+        )
+        facts = project_facts({"app.py": source})
+        self.assertEqual({fact.tool for fact in facts.of(Suppressions)}, {"ruff check", "flake8"})
+        for fact in facts.of(Suppressions):
+            (marker,) = fact.found
+            self.assertEqual((marker.line, marker.rules, marker.reason), (6, ("F401",), "- registers a plugin"))
+
+    def test_python_tokenization_failure_keeps_the_text_scan_and_notes_it_once(self) -> None:
+        facts = project_facts({"app.py": 'example = "# noqa"\nunfinished = (\n'})
+        self.assertEqual({fact.tool for fact in facts.of(Suppressions)}, {"ruff check", "flake8"})
+        (note,) = facts.of(PartlyRead)
+        self.assertEqual(note.origin.path, "app.py")
+        self.assertIn("tokenize", note.reason)
+
     def test_inline_suppressions_are_counted_per_file_and_tool_with_those_that_say_why(self) -> None:
         files = {
             "app.py": (
