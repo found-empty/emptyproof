@@ -193,11 +193,12 @@ Bars that are not flags:
   - **The documentation site,** automatically: identified by its configuration (Sphinx, MkDocs, Jekyll, VitePress, ...;
     plain Markdown by a root `docs/` folder) and judged by its own page, which lists each generator met. Code the site's
     configuration is or names (its config file, `.vitepress/`, Sphinx extensions on its path, `html_js_files`,
-    `html_static_path`, the sidebars and local plugins a Docusaurus configuration names, and what those load at build
-    time: theme imports, data loaders) is the site's: auxiliary, asked by its language what the table below gives it.
-    Code its pages only display (`<<<` snippets) is product, like `examples/`. A Sphinx conf.py or mkdocs.yml that does
-    not parse names none: the code it would load stays product, and "About the project" says why. Other code inside
-    `docs/` is product; an app that serves the documentation (Next.js) is product.
+    `html_static_path`, the sidebars and local plugins a Docusaurus configuration names, MkDocs `extra_javascript`,
+    the folders a build copies or loads (`policy/site_folders.toml`: Hugo's `static/`, `assets/` and `themes/`, ...),
+    and what those load at build time: theme imports, data loaders) is the site's: auxiliary, asked by its language
+    what the table below gives it. Code its pages only display (`<<<` snippets) is product, like `examples/`. A Sphinx
+    conf.py or mkdocs.yml that does not parse names none: the code it would load stays product, and "About the
+    project" says why. Other code inside `docs/` is product; an app that serves the documentation (Next.js) is product.
   - **Named auxiliary code:** anything else, only when the project names it in the repository file.
 
   Both automatic roles are identified by their tools, never guessed from folder names.
@@ -823,3 +824,7 @@ None.
   stays a command, and the limit is noted. Items a CI runs in one shell share its functions, sourced or defined: a
   GitLab job's `before_script` and `script` (its `after_script` is a shell of its own), a Travis job, an AppVeyor
   build's `sh:` lines. A GitHub step, an Azure or CircleCI step and each Read the Docs command are shells of their own.
+- 2026-12-29: What a site's build copies or loads is the site's code (#979): Hugo's `static/`, `assets/` and `themes/`
+  (beside `config/` where its configuration is `config/<environment>/hugo.toml`), Docusaurus's `static/`, Jekyll's
+  `assets/`, VitePress's `public/`, mdBook's `theme/` (with a file in them), and MkDocs `extra_javascript`. A site that
+  is all the repository's code is still product by the failsafe.
