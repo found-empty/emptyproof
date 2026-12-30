@@ -98,6 +98,14 @@ class FormatterMarkerTests(unittest.TestCase):
             [(1, True, "`#!skip` skipping the whole file"), (3, False, "`off` never turned back on")],
         )
 
+    def test_a_formatter_s_switches_are_its_marks_and_one_with_none_has_none(self) -> None:
+        """What makes a comment the formatter's own, so no reason for the line below (#1023)."""
+        marker = formatter_marker("fmt", frozenset({"Python"}), "Python", switches=(r"#\s*off\b", r"#\s*on\b"))
+        self.assertEqual([mark.pattern for mark in marker.marks()], [r"(?P<off>#\s*off\b)|(?P<on>#\s*on\b)"])
+        self.assertEqual(
+            formatter_marker("fmt", frozenset({"Rust"}), "Rust", whole=(r"#!\[skip\]", r"//|#!")).marks(), ()
+        )
+
     def test_an_off_never_turned_back_on_takes_its_reason_from_the_comment_above(self) -> None:
         """In `language`'s comment syntax. Outside a subtest: CI's mutation run counts no subtest failure."""
         marker = formatter_marker("fmt", frozenset({"Python"}), "Python", switches=(r"#\s*off\b", r"#\s*on\b"))

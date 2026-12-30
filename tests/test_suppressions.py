@@ -157,6 +157,119 @@ class DisabledTests(unittest.TestCase):
         )
         self.assertIn(("ruff check", "ALL", BLANKET, GLOBAL, False), _disabled({"ruff.toml": 'ignore = ["ALL"]\n'}))
 
+    def _justified(self, files: Mapping[str, str]) -> list[tuple[str, str, bool]]:
+        found = project_facts({"app.py": "", **files}).of(Disabled)
+        return [(fact.diagnostic, fact.glob, fact.justified) for fact in found]
+
+    def test_a_reason_is_of_the_path_it_is_written_for(self) -> None:
+        """#1023: another path's comment, or a path's for a rule off everywhere, is no reason."""
+        ruff = (
+            'ignore = ["E501", "F841"]\n[lint.per-file-ignores]\n'
+            '"a/**" = ["E501"]  # generated tables\n"b/**" = ["E501"]\n'
+            '"c/**" = [\n  "E501",  # long URLs\n  "B008",\n]\n"d/**" = [\n  "E501",\n]\n'
+        )
+        self.assertEqual(
+            self._justified({"ruff.toml": ruff}),
+            [
+                ("E501", "", False),
+                ("F841", "", False),
+                ("E501", "a/**", True),
+                ("E501", "b/**", False),
+                ("E501", "c/**", True),
+                ("B008", "c/**", False),
+                ("E501", "d/**", False),
+            ],
+        )
+
+    def test_a_reason_above_a_path_s_entry_is_its_own(self) -> None:
+        flake8 = (
+            "[flake8]\nextend-ignore =\n    # black formats these\n    E203\nper-file-ignores =\n"
+            "    # generated tables\n    a/*: E203\n    b/*: E203\n"
+        )
+        self.assertEqual(
+            self._justified({".flake8": flake8}), [("E203", "", True), ("E203", "a/*", True), ("E203", "b/*", False)]
+        )
+
+    def test_an_entry_is_its_key_s_line_through_the_line_closing_a_list_it_opens(self) -> None:
+        from emptyproof.facts.suppressions import _entry
+
+        for lines, entry in (
+            (['"a/*" = ["E501"]', '"b/*" = ["E501"]  # generated'], range(1)),
+            (["a/*: E203", "b[12]/*: E203"], range(1)),
+            (['"a/*" = [', '  "E501",', "]", '"b/*" = []'], range(3)),
+            (['"a/*" = [', '  "E501",'], range(1)),
+            (['"b/*" = []', '"a/*" = ["E501"]  # see ]'], range(1, 2)),
+            (['exclude = ["a/*"]'], range(0)),
+        ):
+            # Outside a subtest: CI's mutation run counts no subtest failure.
+            self.assertEqual(_entry(lines, "a/*"), entry, lines)
+
+    def test_a_reason_is_a_comment_after_the_rule_or_on_the_line_above_that_says_more_than_its_name(self) -> None:
+        for ruff, justified in (
+            ('ignore = ["E501"]  # E501: long URLs\n', True),
+            ('ignore = ["E501"]  # E501\n', False),
+            ('ignore = ["E501"]\nline-length = 100\n# long URLs\n', False),
+            ('# long URLs\nignore = ["E501"]\n', True),
+        ):
+            self.assertEqual(self._justified({"ruff.toml": ruff}), [("E501", "", justified)], ruff)
+
+    def test_a_setting_of_no_file_has_no_reason(self) -> None:
+        from emptyproof.core import Project
+        from emptyproof.facts import Facts, Origin, Setting
+        from emptyproof.facts.suppressions import Disabler, disabled_facts
+
+        setting = Setting(origin=Origin(path="given.toml"), tool="given", key="off", value="E501")
+        given = Disabler(tool="ruff check", settings="given", disabled=lambda setting: [(str(setting.value), GLOBAL)])
+        with temp_project({"a.py": ""}) as root:
+            [found] = disabled_facts(Project(root), Facts([setting]), [given])
+        self.assertEqual((found.diagnostic, found.glob, found.justified), ("E501", "", False))
+
+    def test_a_glob_of_stars_alone_names_no_rule(self) -> None:
+        ruff = 'ignore = ["F841"]\n# see * and D* below\n[lint.per-file-ignores]\n"**" = ["E501"]  # generated\n'
+        self.assertEqual(self._justified({"ruff.toml": ruff}), [("F841", "", False), ("E501", "**", True)])
+        excluded = 'extend-exclude = ["**/gen", "**"]  # vendored code\n[lint]\nignore = ["F841"]\n'
+        self.assertEqual(self._justified({"ruff.toml": excluded}), [("F841", "", False)])
+
+    def test_a_path_s_entry_is_where_it_is_a_key(self) -> None:
+        """Not where another setting names the same path, in any of the forms an entry takes."""
+        for entry in ('"gen/**" = ["E501"]  # generated tables', "'gen/**'=['E501'] # generated tables"):
+            with self.subTest(entry=entry):
+                ruff = f'extend-exclude = ["gen/**"]\n[lint.per-file-ignores]\n{entry}\n'
+                self.assertEqual(self._justified({"ruff.toml": ruff}), [("E501", "gen/**", True)])
+        table = 'exclude = ["a/*"]\n[lint]\nper-file-ignores = {"a/*" = ["E501"], "b/*" = ["E501"]}  # generated\n'
+        self.assertEqual(self._justified({"ruff.toml": table}), [("E501", "a/*", True), ("E501", "b/*", True)])
+        flake8 = "[flake8]\nexclude = a/*\nper-file-ignores =\n    # generated\n    a/*:E203\n"
+        self.assertEqual(self._justified({".flake8": flake8}), [("E203", "a/*", True)])
+
+    def test_paths_with_no_entry_of_their_own_take_a_reason_from_outside_the_others(self) -> None:
+        """An object's `files: [...]` is no key: the lines of its entry are not told apart."""
+        eslint = (
+            "module.exports = {\n  overrides: [{\n    files: ['src/*.js'],\n"
+            "    // globals come from the page's script tags\n    rules: { 'no-undef': ['off'] },\n  }],\n};\n"
+        )
+        self.assertEqual(self._justified({".eslintrc.js": eslint, "src/a.js": ""}), [("no-undef", "src/*.js", True)])
+        ruff = 'ignore = ["E501"]\n[lint.per-file-ignores]\n"a\\u002f*" = ["E501"]\n"b/*" = ["E501"]  # generated\n'
+        self.assertEqual(
+            self._justified({"ruff.toml": ruff}), [("E501", "", False), ("E501", "a/*", False), ("E501", "b/*", True)]
+        )
+
+    def test_a_bracket_in_a_comment_neither_opens_nor_closes_an_entry(self) -> None:
+        ruff = (
+            '[lint]\nignore = ["F401"]\n[lint.per-file-ignores]\n'
+            '"a/**" = [  # see [docs]\n    "F401",  # re-exports [1]\n    "E501",  # long URLs\n]\n'
+            '"b/**" = ["F401"]  # an array [\n"c/**" = ["F401"]\n'
+        )
+        self.assertEqual(
+            self._justified({"ruff.toml": ruff}),
+            [
+                ("F401", "", False),
+                ("F401", "a/**", True),
+                ("E501", "a/**", True),
+                ("F401", "b/**", True),
+                ("F401", "c/**", False),
+            ],
+        )
+
     def test_a_per_file_entry_keeps_its_glob(self) -> None:
         files = {
             "app.py": "",
@@ -575,6 +688,42 @@ class SuppressionTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(_suppressions({"app.py": source}).get(("app.py", "flake8")), (0, 0, True))
         self.assertIsNone(_suppressions({"app.py": "x = 1  # flake8: noqa\n"}).get(("app.py", "flake8")))
+
+    def test_a_marker_s_own_comment_is_no_reason_for_the_next(self) -> None:
+        """#1023: `// NOLINTEND(x)` closes a region; it says nothing of the `// NOLINT(y)` below it."""
+        for above, justified in (
+            ("// NOLINTEND(bugprone-a)", False),
+            ("// NOLINTNEXTLINE(bugprone-a)", False),
+            ("/* NOLINTEND(bugprone-a) */", False),
+            ("// the vendor's macro expands to it", True),
+        ):
+            with self.subTest(above=above):
+                source = f"int a;\n{above}\nint b;  // NOLINT(bugprone-b)\n"
+                facts = project_facts({"a.cpp": source}).of(Suppressions)
+                found = {each.rules: each.justified for fact in facts for each in fact.found}
+                self.assertEqual(found[("bugprone-b",)], justified)
+
+    def test_a_comment_naming_another_language_s_marker_is_a_reason(self) -> None:
+        source = "# cppcheck-suppress is what the C++ twin of this module says\nimport os  # noqa: F401\n"
+        facts = project_facts({"a.py": source}).of(Suppressions)
+        self.assertEqual({each.justified for fact in facts for each in fact.found}, {True})
+
+    def test_another_tool_s_marker_above_is_no_reason(self) -> None:
+        """Nor is a whole-file marker, nor a formatter's switch."""
+        for path, source in (
+            ("a.py", "# pylint: disable=invalid-name\nimport os  # noqa: F401\n"),
+            ("a.py", "# ruff: noqa: E501\nimport os  # noqa: F401\n"),
+            ("a.py", "# flake8: noqa\nimport os  # noqa: F401\n"),
+            ("a.py", "# mypy: ignore-errors\nimport os  # noqa: F401\n"),
+            ("a.py", "# fmt: off\nX = 1\n# fmt: on\nimport os  # noqa: F401\n"),
+            ("a.cpp", "// cppcheck-suppress nullPointer\n// NOLINTNEXTLINE(bugprone-b)\nint b;\n"),
+            ("a.ts", "// eslint-disable-next-line no-console\n// @ts-expect-error\nconsole.log(1)\n"),
+        ):
+            with self.subTest(source=source):
+                facts = project_facts({path: source}).of(Suppressions)
+                last = max(each.line for fact in facts for each in fact.found)
+                found = [each.justified for fact in facts for each in fact.found if each.line == last]
+                self.assertEqual(set(found), {False}, [each for fact in facts for each in fact.found])
 
     def test_pylint_s_rules_listed_with_spaces_are_each_named(self) -> None:
         facts = project_facts({"app.py": "x = 1  # pylint: disable=a, b\n"}).of(Suppressions)

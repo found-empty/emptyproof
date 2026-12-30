@@ -41,9 +41,9 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
+    files: ["tests/web/**"],
     // The tests read this checkout's own files by path, serve.mjs serves only those below it, and the fuzz target
     // requires its own copy of github.js (so that Jazzer.js instruments it).
-    files: ["tests/web/**"],
     rules: { "security/detect-non-literal-fs-filename": "off", "security/detect-non-literal-require": "off" },
   },
 ];

@@ -885,3 +885,9 @@ None.
 - 2026-12-30: A whole file's `# ruff: noqa: F401` or `# flake8: noqa: F401`, on a line of its own, is a suppression of
   the rules it names for ruff, which reads both forms (#1024); its reason follows it or is on the line above. flake8
   reads no codes there: any line starting `# flake8: noqa` skips the whole file, so for flake8 it is a blanket.
+- 2026-12-30: A reason is of what it is written for (#1023). A rule off for some paths is justified by a comment in
+  that path's entry or on the line above it, never by another path's; a rule off everywhere, by none written in a
+  path's entry. An entry is where the path is a key (`"a/*" = [...]`, `a/*: E501`); paths named another way (an
+  ESLint object's `files`) are not told apart, and take a reason from outside the entries. A path of stars alone
+  (`"**"`) names no rule. A comment that is a suppression marker of any tool, or closes one's region
+  (`// NOLINTEND(x)`), is no reason for the suppression below it.
