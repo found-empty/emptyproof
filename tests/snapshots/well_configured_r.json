@@ -1442,6 +1442,14 @@
       "unit": null
     },
     {
+      "check": "dependency-management",
+      "ecosystem": "R",
+      "file": null,
+      "line": null,
+      "text": "no dependencies are declared",
+      "unit": "."
+    },
+    {
       "check": "file-soundness",
       "ecosystem": "",
       "file": null,
@@ -1657,7 +1665,7 @@
     "dependency-management": {
       "details": [],
       "message": "no dependencies are declared",
-      "status": "PASS"
+      "status": "SKIP"
     },
     "dependency-updates": {
       "details": [

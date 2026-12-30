@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import UNMANAGED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
         name="Terraform configuration",
+        skipped=UNMANAGED,
         files={"main.tf": 'terraform {\n  required_version = ">= 1.9"\n}\n'},
         languages=frozenset({"Terraform"}),
         build_systems=frozenset(),

@@ -26,6 +26,7 @@ from emptyproof.facts.auxiliary import (
 from emptyproof.facts.structure import Unit
 from emptyproof.grid import MARKS
 from emptyproof.questions.analysis import static_analysis
+from emptyproof.questions.dependencies import dependency_management
 from emptyproof.questions.strict_mode import strict_mode_answers
 from tests.layouts.github_action import ACTION
 from tests.support import GITHUB_WORKFLOW, checks_named, json_output, make_context, temp_project
@@ -618,6 +619,13 @@ class AuxiliaryCodeTests(unittest.TestCase):
 
     The report says what named the code auxiliary.
     """
+
+    def test_the_dependency_question_reads_named_auxiliary_code_s_own_manifest(self) -> None:
+        files = {**HELPER_SCRIPTS, "scripts/requirements.txt": "requests==2.32.0\n"}
+        with temp_project(files) as root:
+            asked = dependency_management("Python", make_context(root, auxiliary=("tooling",)).facts)
+        self.assertEqual(asked.auxiliary, {".": ("tooling",)})
+        self.assertEqual([unit.declared for unit in asked.units], [(("Python packages", "scripts/requirements.txt"),)])
 
     def test_a_language_only_in_helper_scripts_is_product_by_default(self) -> None:
         """A C++ project's Python release script is product code until named."""

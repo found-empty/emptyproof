@@ -125,6 +125,28 @@ class UnitsTests(unittest.TestCase):
         self.assertEqual(result.message, "the dependencies in pyproject.toml (Python packages) are not updated")
         self.assertIn("add an entry for `pip` or `uv` in `/` to the Dependabot configuration", result.details)
 
+    def test_a_manifest_that_could_not_be_read_is_unknown_as_for_the_other_dependency_checks(self) -> None:
+        """#984: nothing is known to be declared, so nothing says there is none to update."""
+        unread = {"pyproject.toml": "[project\n", "a.py": "x = 1\n"}
+        result = run(unread)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertEqual(
+            result.message, "whether the dependencies are updated is unknown: some of what it runs could not be read"
+        )
+        self.assertIn("(pyproject.toml)", result.details[0])
+        allowed = run(unread, Options(allow_unknown=True))
+        self.assertEqual(allowed, Result.skipped("no dependencies are declared, so there are none to update"))
+        self.assertEqual(run({"a.py": "x = 1\n"}), allowed)
+
+    def test_a_manifest_not_read_beside_one_that_is_leaves_only_a_pass_unknown(self) -> None:
+        """What is read and not updated is a failure whatever else may be declared; all of it updated is not yet a
+        pass (#984)."""
+        mixed = {"requirements.txt": "requests==2.0\n", "pyproject.toml": "[project\n", "a.py": "x = 1\n"}
+        self.assertEqual(run({**mixed, **dependabot(("pip", "/"))}).status, Status.UNKNOWN)
+        result = run(mixed)
+        self.assertEqual(result.status, Status.FAIL)
+        self.assertEqual(result.message, "no automated dependency updates configured")
+
     def test_devcontainers_alone_leave_the_actions_of_an_r_project_unupdated(self) -> None:
         """Nothing updates R packages, so only the workflow's actions are judged."""
         result = run({**R_PACKAGE, **CHECKOUT, **dependabot(("devcontainers", "/"))})

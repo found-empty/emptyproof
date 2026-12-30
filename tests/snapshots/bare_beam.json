@@ -1680,9 +1680,9 @@
     },
     "dependency-management": {
       "details": [
-        "Elixir: commit mix.lock, which mix deps.get writes with each package's hash"
+        "Elixir and Erlang: commit mix.lock, which mix deps.get writes with each package's hash"
       ],
-      "message": "Elixir: dependencies are declared in mix.exs (Mix) but not locked; Erlang: no dependencies are declared",
+      "message": "Elixir and Erlang: dependencies are declared in mix.exs (Mix) but not locked",
       "status": "WARN"
     },
     "dependency-updates": {

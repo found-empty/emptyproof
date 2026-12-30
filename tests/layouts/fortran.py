@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import UNMANAGED, ProjectLayout
 
 FORTRAN = frozenset({"Fortran"})
 
 LAYOUTS = (
     ProjectLayout(
         name="fpm package",
+        skipped=UNMANAGED,
         files={
             "fpm.toml": 'name = "app"\n',
             "src/app.f90": "module app\nend module app\n",
@@ -19,12 +20,14 @@ LAYOUTS = (
     ),
     ProjectLayout(
         name="CMake Fortran",
+        skipped=UNMANAGED,
         files={"CMakeLists.txt": "project(app LANGUAGES Fortran)\n", "src/main.f90": "program main\nend program\n"},
         languages=FORTRAN,
         build_systems=frozenset({"CMake"}),
     ),
     ProjectLayout(
         name="Meson Fortran",
+        skipped=UNMANAGED,
         files={"meson.build": "project('app', 'fortran')\n", "main.f90": "program main\nend program\n"},
         languages=FORTRAN,
         build_systems=frozenset({"Meson"}),

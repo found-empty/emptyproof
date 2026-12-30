@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -10,7 +10,7 @@ LAYOUTS = (
         files={"pubspec.yaml": "name: shop\nenvironment:\n  sdk: ^3.5.0\n", "lib/shop.dart": "int total() => 0;\n"},
         languages=frozenset({"Dart"}),
         build_systems=frozenset({"pub"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="Flutter application",

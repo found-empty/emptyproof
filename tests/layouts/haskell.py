@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 HASKELL = frozenset({"Haskell"})
 _PACKAGE = "cabal-version: 3.0\nname: app\nversion: 0.1\n\nlibrary\n  exposed-modules: App\n  hs-source-dirs: src\n"
@@ -13,7 +13,7 @@ LAYOUTS = (
         files={"app.cabal": _PACKAGE, "src/App.hs": "module App where\n"},
         languages=HASKELL,
         build_systems=frozenset({"Cabal"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="Stack project",
@@ -26,6 +26,6 @@ LAYOUTS = (
         files={"package.yaml": "name: app\nlibrary:\n  source-dirs: src\n", "src/App.hs": "module App where\n"},
         languages=HASKELL,
         build_systems=frozenset({"hpack"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
 )

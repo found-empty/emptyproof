@@ -636,12 +636,15 @@ def json_output(output: str, kind: str) -> Any:
 # Checks that apply only where the project holds files of these formats; a fixture with none skips them.
 CONTENT_CHECKS: Mapping[str, frozenset[str]] = {"file-soundness": BINARY}
 
-# The best result a well-configured fixture can get from a check where no known tool of its own can pass it: Racket's
-# one analyser only reports (upstream #278), which fails (docs/rules.md section 1); GraphQL operations are linted
-# only by graphql-eslint, whose eslint configuration would make the fixture a JavaScript project.
+# The best result a well-configured fixture can get from a check it cannot pass, mostly for want of a known tool:
+# Racket's one analyser only reports (upstream #278), which fails (docs/rules.md section 1); GraphQL operations are
+# linted only by graphql-eslint, whose eslint configuration would make the fixture a JavaScript project.
 CEILINGS: Mapping[tuple[str, str], Status] = {
     ("Racket", "static-analysis"): Status.FAIL,
     ("GraphQL", "static-analysis"): Status.FAIL,
+    # These two fixtures declare no dependency (only test tools), so there is none to manage (#984).
+    ("Julia", "dependency-management"): Status.SKIP,
+    ("R", "dependency-management"): Status.SKIP,
 }
 
 
@@ -654,7 +657,8 @@ def capped(languages: Iterable[str]) -> frozenset[str]:
 def best(languages: Iterable[str], check: str) -> Status:
     """The best result a well-configured project of `languages` can get from `check`."""
     found = frozenset(languages)
-    ceilings = (CEILINGS.get((language, check), Status.PASS) for language in found)
+    # The worst of the capped languages' ceilings: the fixture's other languages and formats (its data files) pass.
+    ceilings = (CEILINGS[language, check] for language in found if (language, check) in CEILINGS)
     return max(ceilings, key=lambda status: status.severity, default=Status.PASS)
 
 

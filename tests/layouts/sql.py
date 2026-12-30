@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import UNMANAGED, ProjectLayout
 
 SQL = frozenset({"SQL"})
 
@@ -16,7 +16,7 @@ LAYOUTS = (
         languages=SQL,
         build_systems=frozenset({"dbt"}),
         # dbt has models, not migrations.
-        skipped=frozenset({"migration-safety"}),
+        skipped=frozenset({"migration-safety"}) | UNMANAGED,
     ),
     ProjectLayout(
         name="SQL migrations",
@@ -24,6 +24,6 @@ LAYOUTS = (
         languages=SQL,
         build_systems=frozenset(),
         # Only dbt has outputs that could be committed.
-        skipped=frozenset({"committed-artifacts"}),
+        skipped=frozenset({"committed-artifacts"}) | UNMANAGED,
     ),
 )

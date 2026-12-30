@@ -523,7 +523,7 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(run_in_layout(self, "Deno TypeScript", dependency_management, files), expected)
 
     def test_without_dependencies_there_is_nothing_to_lock(self) -> None:
-        self.assertEqual(self._npm(dependency_management, {}), Result.passed("no dependencies are declared"))
+        self.assertEqual(self._npm(dependency_management, {}), Result.skipped("no dependencies are declared"))
         # Whether a package.json that does not parse declares any is unknown.
         broken = {"package.json": '{"main": "index.js", "dependencies": {', "index.js": ""}
         self.assertEqual(self._npm(dependency_management, broken).status, Status.UNKNOWN)

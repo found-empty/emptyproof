@@ -44,9 +44,9 @@ setting applies) is in [reading.md](reading.md); how results become a score, in 
     template (blocking needs the host's approval policies), `semgrep scan` without `--error` and `codeql database
     analyze` without an upload. `semgrep ci` is a gate.
 - **PASS:** in effect on all of it and the bar met.
-- **SKIP:** not asked: no section on the language's ecosystem page, no named tool supports the dialect, or nothing
-  to judge (`dependency-updates` with nothing to update, `dependency-audit` with no dependency declared). A SKIP
-  names what it saw when there is something worth a look (docs-site code no test reaches: its files and lines).
+- **SKIP:** not asked: no section on the language's ecosystem page, no named tool supports the dialect, or nothing to
+  judge (the three dependency checks where no dependency is declared). A SKIP names what it saw when there is something
+  worth a look (docs-site code no test reaches: its files and lines).
 - **UNKNOWN:** whether it is in effect depends on something not read (an outside workflow may run nothing). Say
   what. An error unless `--allow-unknown`, which judges by what was read. In each cell:
   1. A defect the repository shows (a breaching suppression, a known gate that misses a file, a file that does not
@@ -833,3 +833,7 @@ None.
   any of several is). A cache variable holding other text is no switch.
 - 2026-12-29: mutant_strain is a mutation tool for C and C++ (#981): `mutant_strain run` is its run, a `--threshold`
   above 0 its gate on survivors (report-only without one), and `--since <ref>` its run on the changes only.
+- 2026-12-30: A unit that declares no dependency is skipped by `dependency-management` as by `dependency-audit` and
+  `dependency-updates` (#984): one answer for the three. Where a manager is only suggested (C and C++), the skip names
+  it as a note. Committed third-party code is judged first, so it still warns. A manifest that could not be read is
+  unknown for `dependency-management` and `dependency-updates`, never "nothing declared".

@@ -1174,6 +1174,14 @@
       "unit": "."
     },
     {
+      "check": "dependency-management",
+      "ecosystem": "C",
+      "file": null,
+      "line": null,
+      "text": "no dependencies are declared",
+      "unit": "."
+    },
+    {
       "check": "dependency-updates",
       "ecosystem": "C",
       "file": null,
@@ -1363,7 +1371,7 @@
         "if the project has dependencies, consider a dependency manager: CPM, FetchContent, Meson wraps, vcpkg or Conan"
       ],
       "message": "no dependencies are declared",
-      "status": "PASS"
+      "status": "SKIP"
     },
     "dependency-updates": {
       "details": [],

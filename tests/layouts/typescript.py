@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -10,13 +10,13 @@ LAYOUTS = (
         files={"package.json": '{"main": "dist/index.js"}\n', "tsconfig.json": "{}\n", "src/index.ts": ""},
         languages=frozenset({"TypeScript"}),
         build_systems=frozenset({"npm"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="Deno TypeScript",
         files={"deno.json": "{}\n", "main.ts": ""},
         languages=frozenset({"TypeScript"}),
         build_systems=frozenset({"Deno"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
 )

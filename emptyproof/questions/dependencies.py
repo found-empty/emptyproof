@@ -46,6 +46,12 @@ class DependencyAnswer:
     suggested: tuple[str, ...] = ()
     unknowns: tuple[str, ...] = ()
 
+    @property
+    def none_declared(self) -> bool:
+        """Whether the unit is known to declare nothing: the one test of every dependency question (#984). Not so
+        where no package manager is known, or a manifest could not be read."""
+        return self.answer is not Answer.IMPOSSIBLE and not self.declared and not self.unknowns
+
     def managers(self) -> tuple[str, ...]:
         return tuple(sorted({manager for manager, _ in self.declared}))
 
@@ -162,15 +168,6 @@ def dependency_answer(
     )
 
 
-def declared_in(
-    language: str, facts: Facts, unit: str = ".", auxiliary: tuple[str, ...] = ()
-) -> tuple[tuple[str, str], ...]:
-    """(manager, manifest) for each of the unit's own manifests (or its `auxiliary` code's) declaring `language`'s
-    dependencies."""
-    names = {manager.name for manager in managers_of(language, known_package_managers())}
-    return _declared(names, facts, _Unit(facts, unit, auxiliary))
-
-
 def dependency_management(language: str, facts: Facts) -> LanguageAnswers[DependencyAnswer]:
     """Whether `language`'s dependencies are managed and locked in each unit that has it."""
     managers = known_package_managers()
@@ -186,7 +183,6 @@ DEPENDENCY_MANAGEMENT_QUESTION = Question(
 __all__ = [
     "DEPENDENCY_MANAGEMENT_QUESTION",
     "DependencyAnswer",
-    "declared_in",
     "dependency_answer",
     "dependency_management",
 ]

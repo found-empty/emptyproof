@@ -228,7 +228,7 @@ class ElixirTests(unittest.TestCase):
         self.assertEqual(result.status, Status.WARN)
         self.assertIn("mix.lock", " ".join(result.details))
         self.assertEqual(self._run(dependency_management, {**MIX_DEPS, "mix.lock": "%{}\n"}).status, Status.PASS)
-        self.assertEqual(self._run(dependency_management, {}).status, Status.PASS)
+        self.assertEqual(self._run(dependency_management, {}).status, Status.SKIP)
 
     def test_a_mix_project_ignores_build_deps_and_crash_dumps(self) -> None:
         self.assertEqual(self._run(vcs_ignore, {".gitignore": "_build/\ndeps/\nerl_crash.dump\n"}).status, Status.PASS)

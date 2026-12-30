@@ -2548,7 +2548,7 @@
     },
     "dependency-management": {
       "details": [],
-      "message": "Elixir: dependencies are declared in mix.exs (Mix) and locked in mix.lock; Erlang: no dependencies are declared",
+      "message": "Elixir and Erlang: dependencies are declared in mix.exs (Mix) and locked in mix.lock",
       "status": "PASS"
     },
     "dependency-updates": {

@@ -124,7 +124,7 @@ class TerraformTests(unittest.TestCase):
         implied = {"main.tf": 'provider "aws" {\n  region = "eu-west-1"\n}\n'}
         self.assertEqual(self._run(dependency_management, implied).status, Status.WARN)
         no_providers = {"main.tf": 'variable "name" {\n  type = string\n}\n'}
-        self.assertEqual(self._run(dependency_management, no_providers).status, Status.PASS)
+        self.assertEqual(self._run(dependency_management, no_providers).status, Status.SKIP)
 
     def test_the_ignore_rules_keep_out_the_init_directory_and_the_state(self) -> None:
         ignoring = {".gitignore": "**/.terraform/*\n*.tfstate\n*.tfstate.*\n*.tfplan\ncrash.log\n"}

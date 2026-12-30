@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -10,13 +10,13 @@ LAYOUTS = (
         files={"Package.swift": "// swift-tools-version:6.0\n", "Sources/App/main.swift": ""},
         languages=frozenset({"Swift"}),
         build_systems=frozenset({"SwiftPM"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="Xcode Swift",
         files={"App.xcodeproj/project.pbxproj": "", "App/AppDelegate.swift": ""},
         languages=frozenset({"Swift"}),
         build_systems=frozenset({"Xcode"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
 )

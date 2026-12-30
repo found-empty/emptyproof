@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -10,6 +10,6 @@ LAYOUTS = (
         files={"package.json": '{"main": "index.js"}\n', "index.js": ""},
         languages=frozenset({"JavaScript"}),
         build_systems=frozenset({"npm"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
 )

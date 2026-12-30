@@ -10,7 +10,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from emptyproof.core import Detail, Result, itemized
-from emptyproof.policy import both, either, skipped_or_unknown
+from emptyproof.policy import both, either, nothing_declared, skipped_or_unknown
 from emptyproof.questions.updates import (
     PRE_COMMIT_CI,
     Configured,
@@ -122,11 +122,11 @@ def _judged(found: tuple[Updatable, ...], configured: Configured, what: str, *, 
 
 def judge_updates(answer: UpdatesAnswer, *, allow_unknown: bool) -> Result:
     """Pass when every updatable manifest is updated; else fail. Skip a unit with nothing updatable."""
-    if not answer.declared:
-        return Result.skipped("no dependencies are declared, so there are none to update")
+    if not answer.declared and (allow_unknown or not answer.unread):
+        return nothing_declared(so="update")
     settled = skipped_or_unknown(
         answer.answer,
-        answer.configured.unknowns,
+        (*answer.unread, *answer.configured.unknowns),
         impossible=f"no updater can update the dependencies ({both(answer.declared)})",
         asks="whether the dependencies are updated",
         allow_unknown=allow_unknown,
