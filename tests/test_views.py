@@ -1898,8 +1898,19 @@ class TuiShownTests(unittest.TestCase):
         self.assertEqual(leaves["By unit 1"], [("the root", ("unit", "."))])
 
 
-async def _paged(files: dict[str, str]) -> list[str]:
-    """The pane as the user opens "Where points are lost", searches, opens a kind of fact, then clears the search."""
+async def _until_shown(pilot: Any, pane: Any, page: str) -> str:
+    """The pane once it shows `page`, or what it shows after five seconds. `pause()` alone returns when the process
+    looks idle, as it does on a busy machine too (#1013)."""
+    for _ in range(100):
+        await pilot.pause(0.05)
+        if str(pane.render()) == page:
+            break
+    return str(pane.render())
+
+
+async def _paged(files: dict[str, str], lost: str, found: str, cleared: str) -> list[str]:
+    """The pane as the user opens "Where points are lost", searches, opens a kind of fact, then clears the search: it
+    is to show `lost`, `found`, then `cleared`."""
     from textual.widgets import Input
 
     from emptyproof.views.tui_app import NavTree, Pane, Validator
@@ -1910,17 +1921,14 @@ async def _paged(files: dict[str, str]) -> list[str]:
             await app.workers.wait_for_complete()
             await pilot.pause()
             tree, pane, search, shown = app.query_one(NavTree), app.query_one(Pane), app.query_one(Input), []
-            nodes = [node for branch in tree.root.children for node in (branch, *branch.children)]
-            tree.select_node(next(node for node in nodes if node.data == ("lost", None)))
-            await pilot.pause()
-            shown.append(str(pane.render()))
+            nodes = {node.data: node for branch in tree.root.children for node in (branch, *branch.children)}
+            tree.select_node(nodes["lost", None])
+            shown.append(await _until_shown(pilot, pane, lost))
             search.value = "src"
-            tree.select_node(next(node for node in nodes if node.data == ("facts", "SourceFile")))
-            await pilot.pause()
-            shown.append(str(pane.render()))
+            tree.select_node(nodes["facts", "SourceFile"])
+            shown.append(await _until_shown(pilot, pane, found))
             search.value = ""
-            await pilot.pause()
-            shown.append(str(pane.render()))
+            shown.append(await _until_shown(pilot, pane, cleared))
             return shown
 
 
@@ -1932,11 +1940,10 @@ class TuiNavigationTests(unittest.TestCase):
         def facts(analysis: Any, kind: str | None, search: str = "") -> str:
             return f"facts of {kind} matching {search!r}"
 
+        pages = ["points lost", "facts of SourceFile matching 'src'", "facts of SourceFile matching ''"]
         with (
             mock.patch.object(tui_app, "facts_page", facts),
             mock.patch.object(tui_app, "losses_page", lambda analysis: "points lost"),
         ):
-            shown = asyncio.run(_paged(MIXED))
-        self.assertEqual(
-            shown, ["points lost", "facts of SourceFile matching 'src'", "facts of SourceFile matching ''"]
-        )
+            shown = asyncio.run(_paged(MIXED, *pages))
+        self.assertEqual(shown, pages)
