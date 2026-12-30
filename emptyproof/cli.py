@@ -23,18 +23,20 @@ from emptyproof.core import (
     Context,
     ExtractionError,
     Observer,
+    Status,
 )
 from emptyproof.ecosystems import applies_to
 from emptyproof.explanations import explain
 from emptyproof.named import FILE_NAME
 from emptyproof.plugins import PluginError, discover
 from emptyproof.questions.answers import answers
-from emptyproof.runner import SelectionError, product_only, select, succeeded
+from emptyproof.runner import Report, SelectionError, product_only, select, succeeded
 from emptyproof.score import Score, shortfalls
 from emptyproof.support_matrix import as_dict, render, support_matrix
 from emptyproof.views import console as console_view
 from emptyproof.views import tui as tui_view
 from emptyproof.views.progress import ProgressView
+from emptyproof.words import counted
 
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
@@ -457,7 +459,7 @@ def _judge(
     if (cause := analysis.error) is not None:
         return _extraction_failed(parser, cause)
     reports = product_only(analysis.reports) if arguments.require_tier == "core" else list(analysis.reports)
-    passed = succeeded(reports, strict=arguments.strict)
+    passed = _checks_pass(parser, arguments, reports)
     held = _holds_ground(parser, arguments, compared)
     if not _meets_floors(parser, arguments, analysis):
         return EXIT_FLOOR
@@ -478,6 +480,19 @@ def _earlier_score(arguments: argparse.Namespace, dump: str) -> Mapping[str, obj
     except ComparisonError as error:
         return str(error)
     return found
+
+
+def _checks_pass(parser: argparse.ArgumentParser, arguments: argparse.Namespace, reports: Sequence[Report]) -> bool:
+    """Whether no check fails the run; names on stderr those that do."""
+    for status, why in (
+        (Status.FAIL, "failed"),
+        (Status.UNKNOWN, "could not be judged"),
+        (Status.WARN, "warned, which --strict counts as a failure"),
+    ):
+        named = [report.check.name for report in reports if report.result.status is status]
+        if named and (arguments.strict or status is not Status.WARN):
+            print(f"{parser.prog}: {counted(len(named), 'check')} {why}: {', '.join(named)}", file=sys.stderr)
+    return succeeded(reports, strict=arguments.strict)
 
 
 def _holds_ground(parser: argparse.ArgumentParser, arguments: argparse.Namespace, compared: Comparison | None) -> bool:
