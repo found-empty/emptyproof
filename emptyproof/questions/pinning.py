@@ -8,27 +8,40 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from emptyproof import policy_tables
 from emptyproof.ci import CiProvider
 from emptyproof.components import known
 from emptyproof.facts import CiConfiguration, Facts, Origin, StepReference
+from emptyproof.facts.dependencies import Fetched
 from emptyproof.facts.updates import BaseImage
 from emptyproof.questions import Answer, LanguageAnswers, Question, answer_dict
 
 FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
 SHORT_COMMIT = re.compile(r"[0-9a-f]{7,39}")
-VERSION_TAG = re.compile(r"v?\d+(?:\.\d+)*(?:[-+][\w.]+)?")
+# A tag's name: a version, or a name before one of two numbers or more (`release-1.12.1`, `curl-8_5_0`). A name before
+# one number (`stable-2`) or holding none is a branch's.
+VERSION_TAG = re.compile(r"(?:v?\d+(?:[._]\d+)*|[A-Za-z]\w*[-_]v?\d+(?:[._]\d+)+)(?:[-+][\w.]+)?")
+_GIT = policy_tables.load("fetches")["git"]
 _TABLE = policy_tables.load("pinning")
 OFFICIAL_OWNERS = tuple(_TABLE["official_owners"])
 LOCAL_PREFIXES = tuple(_TABLE["local_prefixes"])
 _LONGEST_PATTERN: int = _TABLE["longest_made_up_pattern"]
 
-UNPINNED = "not pinned"
-BRANCH = "pinned to a branch"
-TAG = "pinned to a tag"
-SHORT = "pinned to an abbreviated commit"
-MADE_UP = "pinned to a made-up commit: its SHA repeats a pattern"
+
+def _said(pin: str) -> str:
+    """How a reference with this kind of pin (`policy/fetches.toml`'s `pins`) is pinned."""
+    said: str = _PINS[pin]["said"]
+    return said.removeprefix("is ")
+
+
+_PINS = policy_tables.load("fetches")["pins"]
+UNPINNED = _said("none")
+BRANCH = _said("branch")
+TAG = _said("tag")
+SHORT = _said("short")
+MADE_UP = _said("made-up")
 # A base image whose tag, or name, is given only when the image is built (`FROM node:${VERSION}`).
 ARGUMENT_TAG = "its tag is a build argument"
 ARGUMENT = "a build argument names it"
@@ -40,14 +53,47 @@ def pinning(reference: str) -> str | None:
         return None
     if reference.startswith("docker://"):
         return _tagged(reference)  # as a base image is: no tag or `latest` is no pin (#891)
-    _, _, ref = reference.partition("@")
+    pin = ref_pin(reference.partition("@")[2])
+    return None if pin == "commit" else _said(pin)
+
+
+def ref_pin(ref: str) -> str:
+    """The kind of pin a git ref is (`policy/fetches.toml`'s `pins`): a commit, an abbreviated or made-up one, a tag
+    (version-shaped, or under `refs/tags/`), a branch (any other name), or none."""
     if not ref:
-        return UNPINNED
+        return "none"
     if FULL_COMMIT.fullmatch(ref):
-        return MADE_UP if _repeats(ref) else None
+        return "made-up" if _repeats(ref) else "commit"
     if SHORT_COMMIT.fullmatch(ref):
-        return SHORT
-    return TAG if VERSION_TAG.fullmatch(ref) else BRANCH
+        return "short"
+    for kind, prefix in _GIT["refs"].items():
+        if ref.startswith(prefix):
+            return str(kind)
+    return "tag" if VERSION_TAG.fullmatch(ref) else "branch"
+
+
+# A git archive's URL: the ref it is of, and whether the URL says it is a branch (GitHub's `refs/heads/`).
+_ARCHIVE_REF = re.compile(
+    r"/(?:archive|tarball|zipball)/(?:refs/(?P<kind>tags|heads)/)?(?P<ref>[^/]+?)(?:\.tar\.\w+|\.tgz|\.zip)?$"
+)
+_NEWEST = frozenset(policy_tables.load("fetches")["archives"]["newest"])
+_PATH_WORDS = re.compile(r"[^/._-]+")
+
+
+def fetch_pin(fetched: Fetched) -> str:
+    """The kind of pin a dependency a manifest fetches has (#985): the one its form gives it; else a git dependency's
+    by its ref; an archive's by its content hash, else by the ref its URL names, else by its name (one of whatever is
+    newest is no pin)."""
+    if fetched.pin or fetched.hashed:
+        return fetched.pin or "hash"
+    if "$" in (fetched.url if fetched.archive else fetched.ref):
+        return "unresolved"
+    if not fetched.archive:
+        return ref_pin(fetched.ref)
+    if (found := _ARCHIVE_REF.search(fetched.url)) is not None:
+        return "branch" if found["kind"] == "heads" else ref_pin(found["ref"])
+    words = {word.lower() for word in _PATH_WORDS.findall(urlsplit(fetched.url).path)}
+    return "none" if words & _NEWEST else "release"
 
 
 def image_pinning(reference: str) -> str | None:
@@ -196,8 +242,10 @@ __all__ = [
     "UNPINNED",
     "PinningAnswer",
     "Reference",
+    "fetch_pin",
     "image_pinning",
     "pinned_steps",
     "pinning",
     "pinning_answer",
+    "ref_pin",
 ]

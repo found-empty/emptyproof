@@ -156,6 +156,18 @@
       "origin": "fpm.toml"
     },
     {
+      "archive": false,
+      "hashed": false,
+      "kind": "Fetched",
+      "manager": "fpm",
+      "note": "",
+      "origin": "fpm.toml",
+      "pin": "",
+      "ref": "refs/heads/stdlib-fpm",
+      "shown": "stdlib (branch = stdlib-fpm)",
+      "url": "https://github.com/fortran-lang/stdlib"
+    },
+    {
       "kind": "ConfigurationFile",
       "origin": "fpm.toml",
       "reader": "Fortran programs"

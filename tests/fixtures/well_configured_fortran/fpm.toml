@@ -10,4 +10,5 @@ implicit-typing = false
 implicit-external = false
 
 [dev-dependencies]
-test-drive = { git = "https://github.com/fortran-lang/test-drive", tag = "v0.5.0" }
+# v0.5.0
+test-drive = { git = "https://github.com/fortran-lang/test-drive", rev = "fd66b4bca683c5fa5d92536075734f0792824d37" }

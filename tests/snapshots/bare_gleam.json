@@ -186,6 +186,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Gleam",
             "lock_required": false,
             "locked": [],

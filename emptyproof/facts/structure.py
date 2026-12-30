@@ -30,6 +30,7 @@ from emptyproof.facts.auxiliary import (
 from emptyproof.facts.licenses import SPDX_IDENTIFIER
 from emptyproof.facts.paths import directory_of
 from emptyproof.facts.roles import AUXILIARY_UNITS, fixture_data, role
+from emptyproof.facts.submodules import GITMODULES, foreign, submodules
 from emptyproof.facts.tools import owner, within
 
 # Suffixes of files that are never source code (documents, media, archives, binaries, plain data). They, and editor
@@ -440,6 +441,15 @@ def _with_code_elsewhere(project: Project, facts: Facts, units: tuple[Unit, ...]
                 yield CodeElsewhere(origin=Origin(path=directory), taken_from=taken)
 
 
+def _foreign_submodules(project: Project) -> tuple[str, ...]:
+    """Where another owner's submodules are checked out: third-party code, not product (#985)."""
+    if not project.exists(GITMODULES):
+        return ()
+    origin = project.origin_url()
+    found = submodules(project.read_text(GITMODULES))
+    return tuple(submodule.path for submodule in found if foreign(submodule, origin))
+
+
 def _outside(paths: Iterable[str], directories: frozenset[str]) -> list[str]:
     return [path for path in paths if not any(within(path, directory) for directory in directories)]
 
@@ -449,6 +459,7 @@ def _sources(project: Project, generated: frozenset[str]) -> Iterator[SourceFile
     `generated` code."""
     known, settings = _source_suffixes(), _settings(project)
     vendored = frozenset(project.vendored_files(hidden=PRODUCT_HIDDEN))
+    fetched = _foreign_submodules(project)
     for path in _outside((*project.files(hidden=PRODUCT_HIDDEN), *sorted(vendored)), generated):
         if PurePosixPath(path).name in _EDITOR_SETTINGS or path in settings:
             continue
@@ -457,7 +468,8 @@ def _sources(project: Project, generated: frozenset[str]) -> Iterator[SourceFile
             found = named[1:]
         if found is not None and not _binary(project, path, found[0]):
             # What the repository file names vendored is vendored code, wherever it is (docs/rules.md section 3).
-            purpose, lines = ("vendored", 0) if path in vendored else _role_and_lines(project, path, found[0])
+            third_party = path in vendored or any(within(path, directory) for directory in fetched)
+            purpose, lines = ("vendored", 0) if third_party else _role_and_lines(project, path, found[0])
             yield SourceFile(
                 origin=Origin(path=path), language=found[0], role=purpose, lines=lines, **_head(project, path, lines)
             )

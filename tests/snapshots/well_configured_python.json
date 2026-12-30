@@ -707,6 +707,7 @@
                 "manifest": "pyproject.toml"
               }
             ],
+            "fetched": [],
             "language": "Python",
             "lock_required": true,
             "locked": [

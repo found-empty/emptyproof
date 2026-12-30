@@ -2892,7 +2892,8 @@
     {
       "kind": "Locked",
       "manager": "Composer",
-      "origin": "composer.lock"
+      "origin": "composer.lock",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",

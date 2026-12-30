@@ -845,6 +845,7 @@
                 "manifest": "mix.exs"
               }
             ],
+            "fetched": [],
             "language": "Elixir",
             "lock_required": true,
             "locked": [
@@ -862,6 +863,7 @@
           {
             "answer": "yes",
             "declared": [],
+            "fetched": [],
             "language": "Erlang",
             "lock_required": false,
             "locked": [],

@@ -255,6 +255,7 @@
                 "manifest": "app.cabal"
               }
             ],
+            "fetched": [],
             "language": "Haskell",
             "lock_required": true,
             "locked": [],

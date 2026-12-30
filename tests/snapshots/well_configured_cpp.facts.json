@@ -6243,6 +6243,18 @@
       "origin": "cmake/Dependencies.cmake:2:1 (fetchcontent_declare)"
     },
     {
+      "archive": false,
+      "hashed": false,
+      "kind": "Fetched",
+      "manager": "FetchContent",
+      "note": "",
+      "origin": "cmake/Dependencies.cmake:2:1 (fetchcontent_declare)",
+      "pin": "",
+      "ref": "2b60af89e23d28eefc081bc930831ee9d45ea58b",
+      "shown": "Catch2 (GIT_TAG 2b60af89e23d28eefc081bc930831ee9d45ea58b)",
+      "url": "https://github.com/catchorg/Catch2.git"
+    },
+    {
       "development": [],
       "direct": null,
       "kind": "Declared",

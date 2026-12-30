@@ -2262,7 +2262,8 @@
     {
       "kind": "Locked",
       "manager": "Cabal",
-      "origin": "cabal.project.freeze"
+      "origin": "cabal.project.freeze",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",

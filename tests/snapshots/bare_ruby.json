@@ -297,6 +297,7 @@
                 "manifest": "Gemfile"
               }
             ],
+            "fetched": [],
             "language": "Ruby",
             "lock_required": true,
             "locked": [],

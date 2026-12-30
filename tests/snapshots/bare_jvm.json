@@ -311,6 +311,7 @@
                 "manifest": "pom.xml"
               }
             ],
+            "fetched": [],
             "language": "Java",
             "lock_required": true,
             "locked": [],

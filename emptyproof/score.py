@@ -108,8 +108,9 @@ if TYPE_CHECKING:
 # commands are judged where it is called, a sourced script's too, and one never called runs nothing (#804); 85 what
 # a documentation site's build copies or loads is the site's code (#979); 86 a boolean CMake cache variable is the
 # switch an `option()` is (#996); 87 mutant_strain is a mutation tool for C and C++ (#981); 88 a unit that declares no
-# dependencies skips dependency-management, as it does the other two dependency checks (#984).
-SCORE_VERSION = "88"
+# dependencies skips dependency-management, as it does the other two dependency checks (#984); 89 each dependency
+# fetched outside a registry is a line of dependency-management on the pin scale, submodules included (#985).
+SCORE_VERSION = "89"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "79fac74ffe180881"

@@ -643,6 +643,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Scala",
             "lock_required": false,
             "locked": [],

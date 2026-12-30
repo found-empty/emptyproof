@@ -1625,7 +1625,8 @@
     {
       "kind": "Locked",
       "manager": "Terraform providers",
-      "origin": ".terraform.lock.hcl"
+      "origin": ".terraform.lock.hcl",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",

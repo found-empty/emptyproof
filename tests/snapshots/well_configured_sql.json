@@ -456,6 +456,7 @@
                 "manifest": "packages.yml"
               }
             ],
+            "fetched": [],
             "language": "SQL",
             "lock_required": true,
             "locked": [

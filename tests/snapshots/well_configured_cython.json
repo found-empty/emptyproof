@@ -276,6 +276,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Cython",
             "lock_required": false,
             "locked": [],

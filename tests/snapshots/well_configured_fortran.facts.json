@@ -84,7 +84,7 @@
       "kind": "SourceFile",
       "language": "TOML",
       "license": "",
-      "lines": 13,
+      "lines": 14,
       "origin": "fpm.toml",
       "role": "product"
     },
@@ -6499,11 +6499,11 @@
     },
     {
       "heuristic": false,
-      "key": "dev-dependencies.test-drive.tag",
+      "key": "dev-dependencies.test-drive.rev",
       "kind": "Setting",
-      "origin": "fpm.toml:dev-dependencies.test-drive.tag",
+      "origin": "fpm.toml:dev-dependencies.test-drive.rev",
       "tool": "fpm",
-      "value": "v0.5.0"
+      "value": "fd66b4bca683c5fa5d92536075734f0792824d37"
     },
     {
       "kind": "ConfigurationFile",
@@ -6516,6 +6516,18 @@
       "kind": "Declared",
       "manager": "fpm",
       "origin": "fpm.toml"
+    },
+    {
+      "archive": false,
+      "hashed": false,
+      "kind": "Fetched",
+      "manager": "fpm",
+      "note": "",
+      "origin": "fpm.toml",
+      "pin": "",
+      "ref": "fd66b4bca683c5fa5d92536075734f0792824d37",
+      "shown": "test-drive (rev = fd66b4bca683c5fa5d92536075734f0792824d37)",
+      "url": "https://github.com/fortran-lang/test-drive"
     },
     {
       "kind": "ConfigurationFile",

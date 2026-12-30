@@ -523,6 +523,7 @@
           {
             "answer": "yes",
             "declared": [],
+            "fetched": [],
             "language": "R",
             "lock_required": false,
             "locked": [],

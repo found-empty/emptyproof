@@ -12,7 +12,7 @@ import posixpath
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
-from itertools import groupby, takewhile
+from itertools import count, groupby, pairwise, takewhile
 from pathlib import PurePosixPath
 from typing import cast
 
@@ -34,7 +34,7 @@ from emptyproof.facts.build import (
     platform_only,
 )
 from emptyproof.facts.conditions import ALWAYS, Condition, both
-from emptyproof.facts.dependencies import Declared
+from emptyproof.facts.dependencies import Declared, Fetched, shown
 from emptyproof.facts.roles import role
 from emptyproof.facts.scopes import Links
 from emptyproof.facts.testing import NativeModule, test_bodies
@@ -68,6 +68,7 @@ _DEPENDENCY_MANAGERS = {
     **dict.fromkeys(("cpmaddpackage", "cpmfindpackage", "cpmdeclarepackage"), "CPM"),
     **dict.fromkeys(("fetchcontent_declare", "fetchcontent_makeavailable", "fetchcontent_populate"), "FetchContent"),
 }
+_FETCHES = policy_tables.load("fetches")["cmake"]
 _CUSTOM_TARGET_KEYWORDS = frozenset(
     {"COMMAND", "DEPENDS", "BYPRODUCTS", "WORKING_DIRECTORY", "COMMENT", "JOB_POOL", "JOB_SERVER_AWARE", "VERBATIM"}
     | {"USES_TERMINAL", "COMMAND_EXPAND_LISTS", "SOURCES"}
@@ -222,13 +223,14 @@ class Collector:
     # For each option's reach (see `scoped`): the commands evaluated so far, the targets defined, aliases, links, and
     # where each option was set.
     order: int = 0
+    _orders: Iterator[int] = field(default_factory=count)
     built: dict[str, _Target] = field(default_factory=dict)
     aliases: dict[str, str] = field(default_factory=dict)
     links: list[_Link] = field(default_factory=list)
     placed: dict[CompilerOption | BuildSetting, list[_Placed]] = field(default_factory=dict)
 
     def invoked(self, frame: Frame, invocation: Invocation, words: list[Value]) -> None:
-        self.order += 1
+        self.order = next(self._orders)
         if (handler := _COMMANDS.get(invocation.name)) is not None:
             handler(self, frame, invocation, words)
         elif invocation.name in _TEST_REGISTRATIONS:
@@ -247,8 +249,7 @@ class Collector:
             if not placeholder and isinstance(fact := self.facts[-2 if named else -1], Setting):
                 self.registrations.append((fact, executables))
         elif invocation.name in _DEPENDENCY_MANAGERS:
-            manager = _DEPENDENCY_MANAGERS[invocation.name]
-            self.facts.append(Declared(origin=frame.origin(invocation), manager=manager))
+            self.facts.extend(_dependencies(frame.origin(invocation), _DEPENDENCY_MANAGERS[invocation.name], words))
 
     def finished(self, frame: Frame) -> None:
         """The CMake variables a directory has last, its own or as its parents had them when it was added, as
@@ -695,6 +696,59 @@ def _add_custom_command(collector: Collector, frame: Frame, invocation: Invocati
     for output in texts[1 : ends[0]]:
         target = CustomTarget(name=output, all=False, commands=commands, depends=depends, directory=frame.directory)
         collector.targets.setdefault(output, []).append(target)
+
+
+def _dependencies(origin: Origin, manager: str, words: list[Value]) -> Iterator[Fact]:
+    """A CPM or FetchContent call declares dependencies, and may fetch one itself."""
+    yield Declared(origin=origin, manager=manager)
+    yield from _fetched(origin, manager, [argument[0].text for argument in by_argument(words)])
+
+
+# CPM's one-word form: what it names, then `#ref` and `@version` in either order.
+_URI = re.compile(r"(?P<named>[^#@]+(?:@[^#@/]+:[^#@]+)?)(?:#(?P<ref>[^@]*)|@(?P<version>[^#]*))*")
+
+
+def _uri_fetched(origin: Origin, manager: str, uri: str) -> Iterator[Fetched]:
+    """What CPM's one-word form fetches: `gh:owner/repo#ref` (or `@version`, the tag of that version; the ref says
+    more), or a repository's or an archive's URL. A package's name alone fetches nothing itself."""
+    found = _URI.fullmatch(uri)
+    if found is None:
+        return
+    site, _, short = found["named"].partition(":")
+    ref = found["ref"] or found["version"] or ""
+    if (host := _FETCHES["hosts"].get(site)) is not None:
+        yield Fetched(origin=origin, manager=manager, shown=shown(short, ref), url=host + short, ref=ref)
+    elif site in _FETCHES["schemes"] or "@" in site:
+        named = found["named"]
+        archive = named.endswith(_ARCHIVES)
+        yield Fetched(origin=origin, manager=manager, shown=shown(named, ref), url=named, ref=ref, archive=archive)
+
+
+_ARCHIVES = tuple(policy_tables.load("fetches")["archives"]["suffixes"])
+
+
+def _fetched(origin: Origin, manager: str, texts: list[str]) -> Iterator[Fetched]:
+    """What a CPM or FetchContent call fetches itself, as written (#985): a git repository and its ref, or an archive
+    and whether its hash is given. A call that names neither (a local source, a package by name) fetches nothing."""
+    after = dict(pairwise(texts))
+    if len(texts) == 1 or _FETCHES["uri"] in after:
+        yield from _uri_fetched(origin, manager, after.get(_FETCHES["uri"], texts[0]))
+        return
+    for keyword, prefix in _FETCHES["repositories"].items():
+        if keyword in after:
+            # CPM names a package it is not given a name for after its repository.
+            name = after.get("NAME", after[keyword] if texts[0] == keyword else texts[0])
+            named, ref = name, ""
+            # A ref says more than the version beside it, so it is the one shown.
+            for key in (_FETCHES["version"], _FETCHES["ref"]):
+                if key in after:
+                    named, ref = shown(name, f"{key} {after[key]}"), after[key]
+            yield Fetched(origin=origin, manager=manager, shown=named, url=prefix + after[keyword], ref=ref)
+            return
+    if (archive := _FETCHES["archive"]) in after:
+        url, hashed = after[archive], any(key in after for key in _FETCHES["hashes"])
+        named = shown(after.get("NAME", texts[0]), f"{archive} {url}")
+        yield Fetched(origin=origin, manager=manager, shown=named, url=url, archive=True, hashed=hashed)
 
 
 def _visible(scope: Scope) -> dict[str, tuple[Item, ...] | None]:

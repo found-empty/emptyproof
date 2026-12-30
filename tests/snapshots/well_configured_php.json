@@ -701,6 +701,7 @@
                 "manifest": "composer.json"
               }
             ],
+            "fetched": [],
             "language": "PHP",
             "lock_required": true,
             "locked": [

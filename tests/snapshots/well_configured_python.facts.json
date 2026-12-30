@@ -3643,7 +3643,8 @@
     {
       "kind": "Locked",
       "manager": "Python packages",
-      "origin": "uv.lock"
+      "origin": "uv.lock",
+      "resolves": true
     },
     {
       "advisory": "",

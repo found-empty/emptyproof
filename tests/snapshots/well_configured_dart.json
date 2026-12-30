@@ -621,6 +621,7 @@
                 "manifest": "pubspec.yaml"
               }
             ],
+            "fetched": [],
             "language": "Dart",
             "lock_required": true,
             "locked": [

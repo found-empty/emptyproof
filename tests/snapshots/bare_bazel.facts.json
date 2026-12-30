@@ -43,6 +43,11 @@
       "paths": [
         "MODULE.bazel"
       ]
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "MODULE.bazel",
+      "reader": "Bazel dependencies"
     }
   ],
   "map": {

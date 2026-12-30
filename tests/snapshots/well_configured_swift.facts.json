@@ -4420,7 +4420,8 @@
     {
       "kind": "Locked",
       "manager": "SwiftPM",
-      "origin": "Package.resolved"
+      "origin": "Package.resolved",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",

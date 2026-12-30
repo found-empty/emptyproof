@@ -533,6 +533,7 @@
           {
             "answer": "yes",
             "declared": [],
+            "fetched": [],
             "language": "Julia",
             "lock_required": false,
             "locked": [],

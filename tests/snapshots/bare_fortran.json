@@ -286,6 +286,13 @@
                 "manifest": "fpm.toml"
               }
             ],
+            "fetched": [
+              {
+                "dependency": "stdlib (branch = stdlib-fpm)",
+                "manifest": "fpm.toml",
+                "pin": "branch"
+              }
+            ],
             "language": "Fortran",
             "lock_required": false,
             "locked": [],
@@ -1093,10 +1100,12 @@
     },
     "dependency-management": {
       "details": [
+        "fpm.toml: stdlib (branch = stdlib-fpm) is pinned to a branch",
+        "pin each to a full commit SHA, or to an archive with its content hash, and name the version in a comment",
         "fetch third-party code with the ecosystem's package manager instead of committing a copy of it"
       ],
-      "message": "third-party code is committed (third_party/); dependencies are declared in fpm.toml (fpm)",
-      "status": "WARN"
+      "message": "third-party code is committed (third_party/); dependencies are declared in fpm.toml (fpm); of the 1 fetched, 1 is not pinned",
+      "status": "FAIL"
     },
     "dependency-updates": {
       "details": [],

@@ -588,6 +588,11 @@
     },
     {
       "kind": "ConfigurationFile",
+      "origin": "MODULE.bazel",
+      "reader": "Bazel dependencies"
+    },
+    {
+      "kind": "ConfigurationFile",
       "origin": "README.md",
       "reader": "README license links and statements"
     },

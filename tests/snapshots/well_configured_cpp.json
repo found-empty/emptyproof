@@ -898,6 +898,13 @@
                 "manifest": "cmake/Dependencies.cmake"
               }
             ],
+            "fetched": [
+              {
+                "dependency": "Catch2 (GIT_TAG 2b60af89e23d28eefc081bc930831ee9d45ea58b)",
+                "manifest": "cmake/Dependencies.cmake",
+                "pin": "commit"
+              }
+            ],
             "language": "C++",
             "lock_required": false,
             "locked": [],

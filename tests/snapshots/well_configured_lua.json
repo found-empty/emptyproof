@@ -533,6 +533,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Lua",
             "lock_required": false,
             "locked": [],

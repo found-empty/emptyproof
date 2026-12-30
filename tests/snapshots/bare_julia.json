@@ -236,6 +236,7 @@
                 "manifest": "Project.toml"
               }
             ],
+            "fetched": [],
             "language": "Julia",
             "lock_required": true,
             "locked": [],

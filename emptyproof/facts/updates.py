@@ -18,6 +18,9 @@ GITLAB_COMPONENTS = "GitLab components"
 AZURE_REPOSITORIES = "Azure Pipelines repositories"
 AZURE_TASKS = "Azure Pipelines tasks"
 PRE_COMMIT_HOOKS = "pre-commit hooks"
+# What the repository itself fetches besides (#985).
+GIT_SUBMODULES = "git submodules"
+DEVCONTAINER_FEATURES = "dev container features"
 # Container images named at a version (`postgres:16`, `python:3.13-slim@sha256:…`).
 GITHUB_IMAGES = "GitHub Actions images"
 GITLAB_IMAGES = "GitLab images"
@@ -90,12 +93,14 @@ __all__ = [
     "CIRCLECI_IMAGES",
     "CIRCLECI_ORBS",
     "COMPOSE_IMAGES",
+    "DEVCONTAINER_FEATURES",
     "DOCKERFILE_IMAGES",
     "GITHUB_ACTIONS",
     "GITHUB_IMAGES",
     "GITLAB_COMPONENTS",
     "GITLAB_IMAGES",
     "GITLAB_PROJECT_INCLUDES",
+    "GIT_SUBMODULES",
     "PRE_COMMIT_HOOKS",
     "BaseImage",
     "Reused",

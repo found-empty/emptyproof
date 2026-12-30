@@ -350,6 +350,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Nix",
             "lock_required": false,
             "locked": [],

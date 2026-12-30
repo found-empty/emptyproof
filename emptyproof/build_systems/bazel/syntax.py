@@ -132,4 +132,18 @@ def rules(text: str) -> tuple[list[Rule], tuple[Problem, ...]]:
     return found, tuple(problems)
 
 
-__all__ = ["Opaque", "Rule", "Value", "rules"]
+def constants(text: str) -> dict[str, str]:
+    """The names a file sets to a string at its top level (`COMMIT = "..."`), each with the last it is set to."""
+    found: dict[str, str] = {}
+    for _line, statement in _statements(text):
+        try:
+            tree = ast.parse(statement.strip())
+        except SyntaxError:
+            continue
+        match tree.body:
+            case [ast.Assign(targets=[ast.Name(id=name)], value=ast.Constant(value=str() as value))]:
+                found[name] = value
+    return found
+
+
+__all__ = ["Opaque", "Rule", "Value", "constants", "rules"]

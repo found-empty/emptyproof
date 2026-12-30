@@ -787,6 +787,7 @@
                 "manifest": "package.json"
               }
             ],
+            "fetched": [],
             "language": "JavaScript",
             "lock_required": true,
             "locked": [

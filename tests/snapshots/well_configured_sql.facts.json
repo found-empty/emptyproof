@@ -1288,7 +1288,8 @@
     {
       "kind": "Locked",
       "manager": "dbt packages",
-      "origin": "package-lock.yml"
+      "origin": "package-lock.yml",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",

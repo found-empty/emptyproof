@@ -3742,7 +3742,8 @@
     {
       "kind": "Locked",
       "manager": "Go modules",
-      "origin": "go.sum"
+      "origin": "go.sum",
+      "resolves": true
     },
     {
       "heuristic": false,

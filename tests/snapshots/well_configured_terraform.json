@@ -422,6 +422,7 @@
                 "manifest": "main.tf"
               }
             ],
+            "fetched": [],
             "language": "Terraform",
             "lock_required": true,
             "locked": [

@@ -2708,7 +2708,8 @@
     {
       "kind": "Locked",
       "manager": "NuGet",
-      "origin": "fuzz/App.Fuzz/packages.lock.json"
+      "origin": "fuzz/App.Fuzz/packages.lock.json",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",
@@ -2773,7 +2774,8 @@
     {
       "kind": "Locked",
       "manager": "NuGet",
-      "origin": "src/App/packages.lock.json"
+      "origin": "src/App/packages.lock.json",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",
@@ -2924,7 +2926,8 @@
     {
       "kind": "Locked",
       "manager": "NuGet",
-      "origin": "tests/App.Tests/packages.lock.json"
+      "origin": "tests/App.Tests/packages.lock.json",
+      "resolves": true
     },
     {
       "advisory": "",

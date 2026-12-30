@@ -2065,7 +2065,8 @@
     {
       "kind": "Locked",
       "manager": "Mix",
-      "origin": "mix.lock"
+      "origin": "mix.lock",
+      "resolves": true
     },
     {
       "advisory": "",

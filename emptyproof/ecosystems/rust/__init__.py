@@ -11,7 +11,14 @@ from emptyproof.ecosystems.model import BuildSystem, Ecosystem, toml_members, to
 from emptyproof.facts import Command, resolved
 from emptyproof.facts.arguments import option_values
 from emptyproof.facts.axes import versions_axis
-from emptyproof.facts.dependencies import Dependencies, Lock, PackageManager, lockfile_reader, manifest_reader
+from emptyproof.facts.dependencies import (
+    Dependencies,
+    Lock,
+    PackageManager,
+    fetched_tables,
+    lockfile_reader,
+    manifest_reader,
+)
 from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched, joined
 from emptyproof.facts.history import package_version_reader
 from emptyproof.facts.licenses import declared_license_reader, toml_license
@@ -266,12 +273,23 @@ def _cargo_dependencies(_path: str, text: str) -> Dependencies:
     return direct, development
 
 
+def _cargo_tables(manifest: dict[str, object]) -> Iterator[object]:
+    """Every dependency table of a Cargo.toml: each target's, the workspace's, and each registry's patches."""
+    for scope in (*_scopes(manifest), manifest.get("workspace")):
+        if isinstance(scope, dict):
+            yield from (scope.get(table) for table in DEPENDENCY_TABLES)
+    # What replaces a registry's crate is fetched in its place.
+    patched = manifest.get("patch")
+    yield from patched.values() if isinstance(patched, dict) else ()
+
+
 CARGO_MANIFESTS = manifest_reader(
     name="Cargo dependencies",
     manager="Cargo",
     files=("Cargo.toml",),
     declares=_cargo_declares,
     lists=_cargo_dependencies,
+    fetches=fetched_tables("Cargo", _cargo_tables),
     application=lambda _path, text: "[[bin]]" in text,
 )
 

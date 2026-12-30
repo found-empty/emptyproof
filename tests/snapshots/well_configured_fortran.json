@@ -684,6 +684,13 @@
                 "manifest": "fpm.toml"
               }
             ],
+            "fetched": [
+              {
+                "dependency": "test-drive (rev = fd66b4bca683c5fa5d92536075734f0792824d37)",
+                "manifest": "fpm.toml",
+                "pin": "commit"
+              }
+            ],
             "language": "Fortran",
             "lock_required": false,
             "locked": [],

@@ -233,6 +233,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Perl",
             "lock_required": false,
             "locked": [],

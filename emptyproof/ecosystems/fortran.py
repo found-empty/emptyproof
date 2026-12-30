@@ -20,7 +20,7 @@ from emptyproof.facts.analysis import analysed, analyzer
 from emptyproof.facts.arguments import has_option, option_values, program
 from emptyproof.facts.axes import ToolchainAxis
 from emptyproof.facts.build import BuildSetting
-from emptyproof.facts.dependencies import Lock, PackageManager, manifest_reader
+from emptyproof.facts.dependencies import Lock, PackageManager, fetched_tables, manifest_reader
 from emptyproof.facts.flags import errors_requirements, flag_requirements, warning_requirements
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.jobs import Job
@@ -119,11 +119,22 @@ FPM_TEST = test_runner(
     tests=tests_of(FORTRAN_TEST_FILES.name),
 )
 
+
+def _fpm_tables(manifest: dict[str, object]) -> Iterator[object]:
+    """An fpm.toml's dependency tables: the package's, and each executable's, test's and example's."""
+    programs = [manifest.get(kind) for kind in ("executable", "test", "example")]
+    holders = [manifest, *(program for found in programs if isinstance(found, list) for program in found)]
+    for holder in holders:
+        if isinstance(holder, dict):
+            yield from (holder.get(table) for table in ("dependencies", "dev-dependencies"))
+
+
 FPM_MANIFESTS = manifest_reader(
     name="fpm dependencies",
     manager="fpm",
     files=(FPM_MANIFEST,),
     declares=lambda _path, text: bool(re.search(r"^\s*\[(?:dev-)?dependencies\]", text, re.MULTILINE)),
+    fetches=fetched_tables("fpm", _fpm_tables),
 )
 # fpm has no lockfile: a dependency is pinned by its `tag` or `rev`.
 FPM_MANAGER = PackageManager(name="fpm", languages=FORTRAN_LANGUAGE, lock=Lock.NEVER, suggested=True)
