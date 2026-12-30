@@ -490,6 +490,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "OCaml",
             "lock_required": false,
             "locked": [],

@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator, Mapping
 from emptyproof import yaml_support
 from emptyproof.ecosystems.model import ACTION_FILES
 from emptyproof.facts import Fact, Origin, PartlyRead
+from emptyproof.facts.dependencies import Fetched, shown
 from emptyproof.facts.manifests import load_json
 from emptyproof.facts.settings import SettingsReader, unreadable
 from emptyproof.facts.updates import (
@@ -167,16 +168,26 @@ def _renovate_cooldown(config: Mapping[object, object]) -> str:
 
 
 def _pre_commit_hooks(path: str, text: str) -> Iterator[Fact]:
-    """Each hook repository at its `rev:`; parse errors are left to data-wellformed."""
+    """Each hook repository at its `rev:`, as a reference an updater can move and as what the repository fetches;
+    parse errors are left to data-wellformed."""
     try:
         config = yaml_support.load(text)
     except yaml_support.YamlError:
         return
     repos = config.get("repos") if isinstance(config, Mapping) else None
     for index, repo in enumerate(repos if isinstance(repos, list) else ()):
-        if isinstance(repo, Mapping) and (rev := repo.get("rev")) and repo.get("repo") not in (None, "local", "meta"):
-            origin = Origin(path=path, at=("repos", index))
-            yield Reused(origin=origin, kind=PRE_COMMIT_HOOKS, reference=f"{repo['repo']}@{rev}")
+        if not isinstance(repo, Mapping) or repo.get("repo") in (None, "local", "meta"):
+            continue
+        origin, url, rev = Origin(path=path, at=("repos", index)), str(repo["repo"]), repo.get("rev")
+        if rev:
+            yield Reused(origin=origin, kind=PRE_COMMIT_HOOKS, reference=f"{url}@{rev}")
+        # What pre-commit fetches to run the hooks, at the ref `rev:` names (#985): the root's configuration only.
+        ref = str(rev or "")
+        if "/" in path:
+            continue
+        yield Fetched(
+            origin=origin, manager=PRE_COMMIT_HOOKS, shown=shown(url, f"rev: {ref}" if ref else ""), url=url, ref=ref
+        )
 
 
 def _compose_images(path: str, text: str) -> Iterator[Fact]:

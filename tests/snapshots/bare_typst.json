@@ -184,6 +184,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Typst",
             "lock_required": false,
             "locked": [],

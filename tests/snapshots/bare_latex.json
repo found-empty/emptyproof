@@ -211,6 +211,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "LaTeX",
             "lock_required": false,
             "locked": [],

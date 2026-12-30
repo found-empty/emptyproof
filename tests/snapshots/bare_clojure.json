@@ -230,6 +230,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Clojure",
             "lock_required": false,
             "locked": [],

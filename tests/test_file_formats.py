@@ -233,6 +233,18 @@ class UnsoundFileTests(unittest.TestCase):
         self._says("tox.ini", b"[tox]\n= value\n", "not INI at line 2")
         self._says(".editorconfig", b"root = true\n= value\n", "not INI at line 2")
 
+    def test_an_ini_problem_names_its_line_in_the_file(self) -> None:
+        """A file that may start with settings is read after a section added above it: the line is the file's own."""
+        for path, data, line in (
+            ("tox.ini", b"[tox]\n= value\n", 2),
+            (".editorconfig", b"root = true\n= value\n", 2),
+            ("setup.cfg", b"name = a\n", 1),
+        ):
+            with self.subTest(path=path), self.assertRaises(ParseError) as raised:
+                PARSERS[file_formats.format_of(path) or ""].parse(path, data)
+            self.assertEqual(raised.exception.line, line)
+            self.assertIn(f"line {line}", raised.exception.message)
+
     def test_a_riff_file_shorter_than_it_says(self) -> None:
         longer = WEBP[:4] + struct.pack("<I", len(WEBP) + 100) + WEBP[8:]
         self._says("image.webp", longer, "truncated: it says it holds")

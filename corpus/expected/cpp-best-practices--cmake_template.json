@@ -1010,10 +1010,71 @@
     },
     {
       "check": "dependency-management",
-      "details": [],
+      "details": [
+        {
+          "file": "Dependencies.cmake",
+          "line": 74,
+          "text": "Dependencies.cmake: tools (GIT_TAG main) is pinned to a branch"
+        },
+        {
+          "file": "Dependencies.cmake",
+          "line": 12,
+          "text": "Dependencies.cmake: fmt (GIT_TAG 12.1.0) is pinned to a tag"
+        },
+        {
+          "file": "Dependencies.cmake",
+          "line": 24,
+          "text": "Dependencies.cmake: spdlog (VERSION 1.17.0) is pinned to a tag"
+        },
+        {
+          "file": "Dependencies.cmake",
+          "line": 38,
+          "text": "Dependencies.cmake: Catch2 (VERSION 3.12.0) is pinned to a tag"
+        },
+        {
+          "file": "Dependencies.cmake",
+          "line": 50,
+          "text": "Dependencies.cmake: CLI11 (VERSION 2.6.1) is pinned to a tag"
+        },
+        {
+          "file": "Dependencies.cmake",
+          "line": 62,
+          "text": "Dependencies.cmake: FTXUI (VERSION 6.1.9) is pinned to a tag"
+        },
+        {
+          "file": "cmake/PackageProject.cmake",
+          "line": 179,
+          "text": "cmake/PackageProject.cmake: _ycm (URL https://github.com/robotology/ycm/archive/refs/tags/v0.13.0.zip) is pinned to a tag"
+        },
+        {
+          "file": "cmake/Doxygen.cmake",
+          "line": 33,
+          "text": "cmake/Doxygen.cmake: _doxygen_theme (URL https://github.com/jothepro/doxygen-awesome-css/archive/refs/tags/v1.6.1.zip) is pinned to a tag"
+        },
+        {
+          "file": null,
+          "line": null,
+          "text": "pin each to a full commit SHA, or to an archive with its content hash, and name the version in a comment"
+        },
+        {
+          "file": ".devcontainer/devcontainer.json",
+          "line": null,
+          "text": ".devcontainer/devcontainer.json: git is not pinned"
+        },
+        {
+          "file": ".devcontainer/devcontainer.json",
+          "line": null,
+          "text": ".devcontainer/devcontainer.json: git-lfs is not pinned"
+        },
+        {
+          "file": ".devcontainer/devcontainer.json",
+          "line": null,
+          "text": ".devcontainer/devcontainer.json: powershell is not pinned"
+        }
+      ],
       "id": "check-dependency-management",
-      "message": "dependencies are declared in Dependencies.cmake, cmake/Doxygen.cmake, cmake/PackageProject.cmake (CPM, FetchContent)",
-      "status": "PASS"
+      "message": "dependencies are declared in Dependencies.cmake, cmake/Doxygen.cmake, cmake/PackageProject.cmake (CPM, FetchContent); of the 9 fetched, 1 is not pinned and 7 are loosely pinned; the repository fetches dev container features; of the 3 fetched, 3 are not pinned",
+      "status": "FAIL"
     },
     {
       "check": "dependency-updates",
@@ -1525,7 +1586,7 @@
       "coverage": "FAIL",
       "data-wellformed": "FAIL",
       "dependency-audit": "FAIL",
-      "dependency-management": "PASS",
+      "dependency-management": "FAIL",
       "dependency-updates": "FAIL",
       "file-soundness": "SKIP",
       "function-limits": "FAIL",

@@ -16,6 +16,7 @@ from emptyproof.facts.updates import (
     CIRCLECI_ORBS,
     COMPOSE_IMAGES,
     DOCKERFILE_IMAGES,
+    GIT_SUBMODULES,
     GITHUB_ACTIONS,
     GITHUB_IMAGES,
     GITLAB_COMPONENTS,
@@ -296,6 +297,15 @@ class ReusedTests(unittest.TestCase):
         self.assertEqual(result.places[0].ecosystem, AZURE_REPOSITORIES)
         self.assertIn("turn on Renovate's `azure-pipelines` manager", result.details)
         self.assertEqual(run({**AZURE, **renovate(**{"azure-pipelines": {"enabled": True}})}).status, Status.PASS)
+
+    def test_git_submodules(self) -> None:
+        """A submodule is pinned by its commit, so only an updater moves it (#985); Renovate's manager is opt-in."""
+        modules = {".gitmodules": '[submodule "x"]\n\tpath = ext/x\n\turl = https://github.com/o/x.git\n'}
+        result = run(modules)
+        self.assertEqual((result.status, result.places[0].ecosystem), (Status.FAIL, GIT_SUBMODULES))
+        self.assertEqual(run({**modules, **dependabot(("gitsubmodule", "/"))}).status, Status.PASS)
+        self.assertEqual(run({**modules, **renovate()}).status, Status.FAIL)
+        self.assertEqual(run({**modules, **renovate(**{"git-submodules": {"enabled": True}})}).status, Status.PASS)
 
     def test_pre_commit_hooks(self) -> None:
         self.assertEqual(run({**PRE_COMMIT, **dependabot(("pre-commit", "/"))}).status, Status.PASS)
@@ -617,6 +627,7 @@ class PolicyTableTests(unittest.TestCase):
             GITLAB_PROJECT_INCLUDES,
             AZURE_REPOSITORIES,
             PRE_COMMIT_HOOKS,
+            GIT_SUBMODULES,
         }
         self.assertLessEqual(set(load("dependency_updates")["updated_by"]), managers | kinds)
 

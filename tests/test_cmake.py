@@ -829,7 +829,7 @@ class CommandTests(unittest.TestCase):
         )
 
     def test_add_test_without_arguments_records_nothing(self) -> None:
-        found = _listed("add_test()", "add_test(NAME)")
+        found = _listed("add_test()", "add_test(NAME)", 'add_test(NAME "" COMMAND a)')
         self.assertEqual([fact for fact in found if isinstance(fact, Setting) and fact.key == "test"], [])
 
     def test_add_test_records_name_and_command(self) -> None:
@@ -1902,6 +1902,19 @@ class TestExecutableTests(unittest.TestCase):
         )
         settings = [fact.value for fact in found if isinstance(fact, Setting) and fact.key == "test executable"]
         self.assertEqual(settings, [("other", True)])
+
+    def test_only_the_command_ctest_runs_is_run_not_what_it_is_given(self) -> None:
+        found = _listed(
+            "enable_testing()",
+            "add_executable(runner tests/runner.cpp)",
+            "add_executable(given tests/given.cpp)",
+            "add_test(NAME all COMMAND runner given)",
+            "add_executable(unit tests/unit.cpp)",
+            "add_executable(extra tests/extra.cpp)",
+            "catch_discover_tests(unit extra)",
+        )
+        settings = [fact.value for fact in found if isinstance(fact, Setting) and fact.key == "test executable"]
+        self.assertEqual(settings, [("given", True), ("extra", True)])
 
 
 class FindProgramTests(unittest.TestCase):

@@ -243,6 +243,7 @@
                 "manifest": "DESCRIPTION"
               }
             ],
+            "fetched": [],
             "language": "R",
             "lock_required": true,
             "locked": [],

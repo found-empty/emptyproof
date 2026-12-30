@@ -14,6 +14,7 @@ from emptyproof.ecosystems.rust import CARGO_PACKAGES, RUST
 from emptyproof.facts import Facts
 from emptyproof.facts.dependencies import Lock, PackageManager
 from emptyproof.policy.dependencies import judge_dependencies
+from emptyproof.questions import Answer
 from emptyproof.questions.dependencies import dependency_answer
 from tests.support import (
     FIXTURES,
@@ -25,6 +26,7 @@ from tests.support import (
 )
 from tests.test_project import git
 
+SHA = "8fbf6d2b1c0a4e5f9d3c7b6a2e1f0d9c8b7a6f5e"
 C_HINT = (
     "if the project has dependencies, consider a dependency manager: CPM, FetchContent, Meson wraps, vcpkg or Conan"
 )
@@ -70,6 +72,7 @@ class DependencyManagementTests(unittest.TestCase):
 
     def test_a_language_no_known_package_manager_handles_is_skipped(self) -> None:
         answer = dependency_answer("Lang", Facts(()), ())
+        self.assertEqual(dependency_answer("Lang", Facts(()), (), "sub").unit, "sub")
         self.assertEqual(
             judge_dependencies(answer, allow_unknown=False),
             Result(status=Status.SKIP, message="no known package manager resolves Lang dependencies"),
@@ -114,31 +117,16 @@ class VendoringTests(unittest.TestCase):
         result = run_in_every_layout(self, dependency_management, {"vendor/a/a.c": "", "external/b/b.c": ""})
         self.assertTrue(result.message.startswith("third-party code is committed (external/, vendor/); "), result)
 
-    def test_git_submodules_warn(self) -> None:
+    def test_a_git_submodule_is_a_dependency_not_committed_code(self) -> None:
+        """Whoever owns it (#985): the commit the repository records pins it."""
         result = run_in_every_layout(
             self, dependency_management, {**WELL_CONFIGURED, ".gitmodules": '[submodule "x"]\n\tpath = x\n'}
         )
-        expected = Result.warned(
-            "third-party code is committed (git submodules (.gitmodules)); dependencies are declared in "
-            "cmake/Dependencies.cmake, conanfile.txt (Conan, FetchContent)",
-            VENDOR_HINT,
-            cause="core-only",
+        expected = Result.passed(
+            "dependencies are declared in cmake/Dependencies.cmake, conanfile.txt (Conan, FetchContent); the "
+            "repository fetches git submodules"
         )
         self.assertEqual(result, expected)
-
-    @unittest.skipUnless(shutil.which("git"), "git is not installed")
-    def test_a_submodule_of_the_projects_own_organisation_is_not_third_party(self) -> None:
-        """Submodules from the project's own organisation or a relative URL are its own (#246); others still warn."""
-        own = '[submodule "r"]\n\tpath = r\n\turl = https://github.com/acme/test-resources.git\n'
-        relative = '[submodule "c"]\n\tpath = c\n\turl = ../common.git\n'
-        other = '[submodule "x"]\n\tpath = x\n\turl = git@github.com:someone/lib.git\n'
-        for modules, warns in ((own, False), (relative, False), (own + other, True)):
-            with self.subTest(modules=modules), temp_project({**WELL_CONFIGURED, ".gitmodules": modules}) as root:
-                git(root, "init", "-q")
-                git(root, "remote", "add", "origin", "git@github.com:acme/app.git")
-                git(root, "add", ".")
-                result = dependency_management.run(make_context(root))
-                self.assertEqual("third-party code" in result.message, warns, result)
 
     def test_an_unknown_answer_stays_an_error_whatever_is_vendored(self) -> None:
         files = {"pyproject.toml": "[project\n", ".gitmodules": ""}
@@ -166,7 +154,7 @@ class CAndCxxTests(unittest.TestCase):
     def test_names_every_dependency_manager(self) -> None:
         files = {
             "cmake/CPM.cmake": "",
-            "cmake/deps.cmake": "CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 11.0.2)\n",
+            "cmake/deps.cmake": f"CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG {SHA})\n",
             "vcpkg.json": "{}",
             "conanfile.txt": "",
             "subprojects/zlib.wrap": "",
@@ -260,6 +248,12 @@ class PythonTests(unittest.TestCase):
             "whether the dependencies are managed and locked is unknown: some of what it runs could not be read",
         )
         self.assertEqual(self._run({"pyproject.toml": "[project\n"}, Options(allow_unknown=True)), NO_DEPENDENCIES)
+
+    def test_what_was_read_settles_it_beside_a_manifest_that_was_not(self) -> None:
+        files = {**PYTHON_MANIFEST, "uv.lock": "", "environment.yml": "dependencies: [\n"}
+        with temp_project(files) as root:
+            found = dependency_answer("Python", make_context(root).facts, (PYTHON_PACKAGE_MANAGER, CONDA_PACKAGES))
+        self.assertEqual((found.answer, len(found.unknowns)), (Answer.YES, 1))
 
     def test_ci_lockfiles_count_only_when_nothing_else_locks(self) -> None:
         pinned = "pyyaml==6.0.2 --hash=sha256:0a\n"
@@ -364,3 +358,16 @@ class NestedLockTests(unittest.TestCase):
             beside = dependency_answer("Rust", facts, (replace(cargo, nested_locks=False),))
         self.assertEqual(nested.locked, ("builders/linux/Cargo.lock",))
         self.assertEqual(beside.locked, ())
+
+    def test_a_lockfile_locks_for_its_own_manager_where_that_manager_s_lock(self) -> None:
+        """Another manager's lockfile is none of this one's, deeper in the unit or beside its manifest."""
+        files = {"Cargo.toml": '[package]\nname = "app"\n[dependencies]\nserde = "1"\n', "src/main.rs": ""}
+        files |= {"tools/Cargo.lock": "", "go.sum": "", "tools/go.sum": ""}
+        cargo = PackageManager(name="Cargo", languages=frozenset({"Rust"}), lock=Lock.APPLICATIONS)
+        with temp_project(files) as root:
+            facts = make_context(root).facts
+            locked = [
+                dependency_answer("Rust", facts, (replace(cargo, nested_locks=nested),)).locked
+                for nested in (True, False)
+            ]
+        self.assertEqual(locked, [("tools/Cargo.lock",), ()])

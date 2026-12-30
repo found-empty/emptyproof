@@ -1,0 +1,126 @@
+# dependency-management: how a dependency a manifest fetches itself (a git repository, an archive) is pinned (#985),
+# on the scale action-pinning has: a commit or a content hash holds, a tag can be moved, a branch moves.
+
+# Each kind of pin: the cause its line lands on (policy/causes.toml; "" passes), and what a detail says of it.
+# `locked`: a lockfile records the commit or checksum each dependency resolved to, so it settles what its manager
+# fetches, whatever ref the manifest names.
+[pins]
+commit = { cause = "", said = "is pinned to a commit" }
+digest = { cause = "", said = "is pinned to a digest" }
+hash = { cause = "", said = "is an archive with its content hash" }
+locked = { cause = "", said = "is settled by the lockfile" }
+short = { cause = "core-only", said = "is pinned to an abbreviated commit" }
+tag = { cause = "core-only", said = "is pinned to a tag" }
+release = { cause = "core-only", said = "is an archive with no content hash" }
+branch = { cause = "absent", said = "is pinned to a branch" }
+none = { cause = "absent", said = "is not pinned" }
+made-up = { cause = "absent", said = "is pinned to a made-up commit: its SHA repeats a pattern" }
+unresolved = { cause = "unknown", said = "is pinned by a variable nothing sets", because = "a variable names the pin" }
+unparsed = { cause = "unknown", said = "could not be read", because = "a file naming what is fetched does not parse" }
+# A submodule that a command moves to whatever its branch has (`git submodule update --remote`), and one that a
+# command not read may move so.
+followed = { cause = "absent", said = "is followed unreviewed: `git submodule update --remote` takes whatever its branch has" }
+unread = { cause = "unknown", said = "may be followed unreviewed", because = "a command CI runs could not be read" }
+
+# What a result's message says of the fetched dependencies whose lines land on each cause, the worst first.
+[short]
+absent = "not pinned"
+unknown = "not known to be pinned"
+core-only = "loosely pinned"
+
+# An archive URL with one of these words in its path names whatever is newest.
+# A git ref that says what it is.
+[git]
+refs = { tag = "refs/tags/", branch = "refs/heads/" }
+
+[archives]
+# What an archive's URL ends with.
+suffixes = [".zip", ".tgz", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"]
+newest = ["latest", "nightly", "snapshot", "head"]
+
+# CPM and FetchContent: the arguments naming a git repository (with the host a short one stands for), its ref, a
+# version CPM takes the tag from, an archive and its hash; and the hosts of CPM's one-word form (`gh:owner/repo#ref`).
+[cmake]
+repositories = { GIT_REPOSITORY = "", GITHUB_REPOSITORY = "https://github.com/", GITLAB_REPOSITORY = "https://gitlab.com/", BITBUCKET_REPOSITORY = "https://bitbucket.org/" }
+ref = "GIT_TAG"
+version = "VERSION"
+archive = "URL"
+hashes = ["URL_HASH", "URL_MD5"]
+hosts = { gh = "https://github.com/", gl = "https://gitlab.com/", bb = "https://bitbucket.org/" }
+# CPM's one-word form, also after this keyword: `gh:owner/repo#ref`, or a repository's or an archive's URL.
+uri = "URI"
+schemes = ["https", "http", "git", "ssh"]
+
+# Manifests that name a dependency in a table of keys, per package manager: the key holding a git repository's URL,
+# those holding a commit or a tag, and one naming a branch; the key (or keys) holding an archive's URL, and those
+# holding its content hash.
+[tables.Cargo]
+url = "git"
+refs = ["rev", "tag"]
+branch = "branch"
+
+[tables.fpm]
+url = "git"
+refs = ["rev", "tag"]
+branch = "branch"
+
+[tables."Meson wraps"]
+url = "url"
+refs = ["revision"]
+archives = ["source_url"]
+hashes = ["source_hash"]
+
+# The sections of a Meson wrap that fetch (`wrap-redirect` names another wrap; `provide` fetches nothing).
+[wraps]
+sections = ["wrap-git", "wrap-file"]
+
+[tables."Python packages"]
+url = "git"
+refs = ["rev", "tag"]
+branch = "branch"
+archives = ["url"]
+hashes = []
+
+# Manifests that name a dependency in a requirement's text, per package manager: what a git repository's address
+# starts with, the mark before its ref, and what an archive's starts with. `shorthand`: `owner/repo` alone is a git
+# repository too.
+[specifiers."npm packages"]
+git = ["git+", "git://", "github:", "gitlab:", "bitbucket:", "gist:"]
+ref = "#"
+archives = ["https://", "http://"]
+shorthand = true
+# A ref that is a range of version tags.
+tags = ["semver:"]
+marker = ""
+hashes = []
+
+[specifiers."Python packages"]
+git = ["git+"]
+ref = "@"
+archives = ["https://", "http://"]
+shorthand = false
+tags = []
+# What starts an environment marker after a URL, and a URL fragment that is the archive's content hash.
+marker = " ;"
+hashes = ["sha256=", "sha384=", "sha512="]
+
+[tables."Bazel repository rules"]
+url = "remote"
+refs = ["commit", "tag"]
+branch = "branch"
+archives = ["urls", "url"]
+hashes = ["sha256", "integrity"]
+
+# Bazel: the rules that fetch a repository or an archive themselves, and the one that takes a registry version.
+[bazel]
+fetching = ["git_repository", "new_git_repository", "http_archive", "http_file", "http_jar", "git_override", "archive_override"]
+registry = ["bazel_dep"]
+
+# What the repository itself fetches, outside any package manager: judged in a place of its own beside the units'.
+[repository]
+fetched = ["pre-commit hooks", "dev container features", "git submodules"]
+# The commands that move submodules to whatever their branches have: a command of the first word's program holding
+# the rest in this order.
+follows = [["git", "submodule", "update", "--remote"], ["git", "submodule", "foreach", "git", "pull"]]
+# The share of the check's lines the repository's fetches have beside the units'.
+share = 0.5

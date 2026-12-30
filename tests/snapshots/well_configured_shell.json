@@ -785,6 +785,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "PowerShell",
             "lock_required": false,
             "locked": [],
@@ -800,6 +801,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Shell",
             "lock_required": false,
             "locked": [],

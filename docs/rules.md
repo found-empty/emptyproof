@@ -837,3 +837,24 @@ None.
   `dependency-updates` (#984): one answer for the three. Where a manager is only suggested (C and C++), the skip names
   it as a note. Committed third-party code is judged first, so it still warns. A manifest that could not be read is
   unknown for `dependency-management` and `dependency-updates`, never "nothing declared".
+- 2026-12-30: `dependency-management` judges every dependency fetched outside a registry on the scale `action-pinning`
+  has (#985). A git ref: a full commit SHA passes, a tag or an abbreviated commit warns, a branch, a made-up SHA or no
+  ref fails. A tag is a version, or a name before a version of two numbers or more (`release-1.12.1`), or under
+  `refs/tags/`; any other name is a branch. An archive: one with its content hash passes, a release archive without one
+  warns, a branch archive or one named for whatever is newest fails. A pin a variable gives is read where the file sets
+  it to a string (Bazel); one nothing sets is unknown, as is a file of fetches that does not parse (`.gitmodules`, a dev
+  container's). A lockfile that records what was resolved settles what its manager fetches; hashes in a requirements
+  file are of archives, so they settle no git dependency. Each dependency is a line: the worst sets the status, the mean
+  fills the slot; where a lock is asked, it is a line too. A registry version with no lock stays a warning. It reaches
+  CPM (its one-word and `URI` forms too), FetchContent, Meson wraps, fpm, Bazel repository rules (`bazel_dep` is a
+  registry version, locked by `MODULE.bazel.lock`), and git or URL dependencies in Cargo (patches too), npm, pip and Go.
+  What the repository itself fetches (pre-commit `rev:`, dev container features, submodules) is a place of its own, with
+  a share of the lines beside the units'. The scale, the pin fields of each manager, the repository's kinds and its
+  share are in `policy/fetches.toml`.
+- 2026-12-30: A git submodule is a dependency pinned by its commit (PASS on the pin scale) (#985). Followed unreviewed,
+  where CI or a script runs `git submodule update --remote` or `git submodule foreach git pull`, it is FAIL; a reviewed
+  updater (Dependabot gitsubmodule, Renovate git-submodules) is not. `dependency-updates` asks for one covering each
+  submodule. Another owner's submodule is third-party code, not product. Committed copies are WARN: they can't change
+  unseen, but nothing records their origin or keeps them current. `branch =` alone passes, with a note. `--remote`
+  behind a command that is not read is unknown. `actions/checkout`'s `submodules:` uses the recorded commit, so it does
+  not float. A same-owner submodule (a relative URL included) is a dependency too; its code's role is unchanged.

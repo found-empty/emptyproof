@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from pathlib import PurePosixPath
+
+from emptyproof import policy_tables
 from emptyproof.build_systems.cmake.build import in_cmake_build_tree, target_run
 from emptyproof.build_systems.meson import declared_languages
 from emptyproof.build_systems.meson.evaluation import BUILD_FILE, LANGUAGES
 from emptyproof.build_systems.model import BuildSystem
-from emptyproof.facts import Command, Facts, Setting, resolved
+from emptyproof.facts import Command, Facts, Origin, Setting, resolved
 from emptyproof.facts.arguments import option_values
-from emptyproof.facts.dependencies import Lock, PackageManager, manifest_reader
+from emptyproof.facts.dependencies import Fetched, Lock, PackageManager, fetched_from, manifest_reader
+from emptyproof.facts.manifests import ini_sections
 from emptyproof.facts.testing import test_runner, tested
 from emptyproof.facts.tools import Definition, Run, all_of, any_of, starts, with_option
 
@@ -78,7 +83,22 @@ MESON = BuildSystem(
 
 
 # Meson's own dependency manager: wraps have no lockfile, and are suggested to projects declaring no dependencies.
+_WRAP_SECTIONS: list[str] = policy_tables.load("fetches")["wraps"]["sections"]
+
+
+def _wrap_fetches(origin: Origin, text: str) -> Iterator[Fetched]:
+    """What a wrap fetches: its `[wrap-git]` repository at its revision, or its `[wrap-file]` archive."""
+    sections = ini_sections(text, origin.path)
+    for section in _WRAP_SECTIONS:
+        if section in sections:
+            yield from fetched_from(origin, "Meson wraps", PurePosixPath(origin.path).stem, sections[section])
+
+
 MESON_WRAPS = manifest_reader(
-    name="Meson wraps", manager="Meson wraps", files=("subprojects/*.wrap",), declares=lambda _path, _text: True
+    name="Meson wraps",
+    manager="Meson wraps",
+    files=("subprojects/*.wrap",),
+    declares=lambda _path, _text: True,
+    fetches=_wrap_fetches,
 )
 MESON_WRAPS_MANAGER = PackageManager(name="Meson wraps", languages=COMPILED, lock=Lock.NEVER, suggested=True)

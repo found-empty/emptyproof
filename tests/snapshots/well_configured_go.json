@@ -489,6 +489,7 @@
                 "manifest": "go.mod"
               }
             ],
+            "fetched": [],
             "language": "Go",
             "lock_required": true,
             "locked": [

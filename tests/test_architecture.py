@@ -23,7 +23,7 @@ POLICY = PACKAGE / "policy"
 JUDGING_MODULES = (PACKAGE / "core.py", PACKAGE / "judging.py")
 # Other modules of `checks/` and `questions/` that read text by regex, and what they read; may only shrink (#537).
 REGEX_READERS = {
-    "checks/dependency_management": "vendored notice file names and .gitmodules",
+    "checks/dependency_management": "vendored notice file names",
     "questions/fuzz_corpus": "README badges and seed files",
     "questions/fuzzing": "ctest's own -R and -E regexes, and libFuzzer options in a test's words",
     "questions/pinning": "the form of an action's ref",

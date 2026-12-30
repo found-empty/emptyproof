@@ -31,6 +31,7 @@ from pathlib import PurePosixPath
 from emptyproof import policy_tables
 from emptyproof.ecosystems.data import parse_xml
 from emptyproof.ecosystems.model import Ecosystem
+from emptyproof.facts.manifests import ini_parser
 from emptyproof.facts.wellformed import ParseError, Parser, decoded
 
 PNG, JPEG, GIF, BMP, ICO, WEBP, SVG = "PNG", "JPEG", "GIF", "BMP", "ICO", "WebP", "SVG"
@@ -364,24 +365,24 @@ def _parse_pdf(_path: str, data: bytes) -> None:
 _SECTIONED = frozenset({"setup.cfg", "tox.ini", ".gitmodules"})
 
 
-def _ini_parser(delimiters: tuple[str, ...] = ("=", ":")) -> configparser.RawConfigParser:
-    return configparser.RawConfigParser(strict=False, interpolation=None, allow_no_value=True, delimiters=delimiters)
+# The section put above a file that may start with settings; any name reads the same.
+_PREAMBLE = "[preamble]\n"
 
 
-def _read_ini(text: str, path: str) -> None:
+def _read_ini(text: str) -> None:
     """Read `text` with `=` or `:` delimiters, else with `=` alone, for keys holding `:` (`:version = 0.017`)."""
     try:
-        _ini_parser().read_string(text, source=path)
+        ini_parser().read_string(text)
     except configparser.ParsingError:
-        _ini_parser(("=",)).read_string(text, source=path)
+        ini_parser(delimiters=("=",)).read_string(text)
 
 
 def _parse_ini(path: str, data: bytes) -> None:
     text = decoded(data)
     if PurePosixPath(path).name not in _SECTIONED:
-        text = "[preamble]\n" + text
+        text = _PREAMBLE + text
     try:
-        _read_ini(text, path)
+        _read_ini(text)
     except configparser.MissingSectionHeaderError as error:
         raise ParseError(f"line {error.lineno}: no section header before its first setting", error.lineno) from error
     except configparser.ParsingError as error:

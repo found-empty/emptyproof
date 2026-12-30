@@ -968,6 +968,7 @@
                 "manifest": "Cargo.toml"
               }
             ],
+            "fetched": [],
             "language": "Rust",
             "lock_required": false,
             "locked": [],
@@ -982,6 +983,7 @@
                 "manifest": "fuzz/Cargo.toml"
               }
             ],
+            "fetched": [],
             "language": "Rust",
             "lock_required": true,
             "locked": [

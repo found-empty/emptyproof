@@ -614,10 +614,15 @@ CMAKE_PROJECT = "cmake_minimum_required(VERSION 3.21)\nproject(p LANGUAGES CXX)\
 
 
 def in_cmake_project(
-    test: unittest.TestCase, selected: Check, build: str, ci: Mapping[str, str] | None = None
+    test: unittest.TestCase,
+    selected: Check,
+    build: str,
+    ci: Mapping[str, str] | None = None,
+    options: Options | None = None,
 ) -> Result:
     """The result of `selected` in a CMake C++ project whose CMakeLists adds `build` to a bare `project()`."""
-    return run_in_layout(test, "CMake C++", selected, {"CMakeLists.txt": CMAKE_PROJECT + build, **(ci or {})})
+    files = {"CMakeLists.txt": CMAKE_PROJECT + build, **(ci or {})}
+    return run_in_layout(test, "CMake C++", selected, files, options)
 
 
 def in_meson_project(test: unittest.TestCase, selected: Check, build: str = "project('app', 'cpp')\n") -> Result:

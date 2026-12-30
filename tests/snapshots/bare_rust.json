@@ -307,6 +307,7 @@
                 "manifest": "Cargo.toml"
               }
             ],
+            "fetched": [],
             "language": "Rust",
             "lock_required": true,
             "locked": [],

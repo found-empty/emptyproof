@@ -6,7 +6,8 @@
 #
 # Package dependencies are keyed by package manager (as its profile names it): a unit is updated when every manager with
 # dependencies there has its manifest directory updated. CI and pre-commit references are keyed by what reuses them
-# (`facts.updates`). Anything not listed (R packages, CPM, Meson wraps, ...) has no updater and is not judged.
+# (`facts.updates`), as are git submodules. Anything not listed (R packages, CPM, Meson wraps, ...) has no updater and is
+# not judged.
 [updated_by."Python packages"]
 Dependabot = ["pip", "uv"]
 Renovate = ["pep621", "pip_requirements", "pip-compile", "pip_setup", "pipenv", "poetry", "setup-cfg"]
@@ -124,15 +125,20 @@ Dependabot = ["pre-commit"]
 Renovate = ["pre-commit"]
 "pre-commit.ci" = ["autoupdate"]
 
+# A submodule is pinned by the commit the repository records: only an updater moves it (#985).
+[updated_by."git submodules"]
+Dependabot = ["gitsubmodule"]
+Renovate = ["git-submodules"]
+
 # dependency-updates: what Dependabot reads only in the named directory, not below it (`github-actions` at `/` reads
 # `/.github/workflows` and the root action.yml). Package manager entries also cover manifests below (workspace members).
 [dependabot]
-exact_directories = ["GitHub Actions", "pre-commit hooks", "Dockerfile images", "Compose images"]
+exact_directories = ["GitHub Actions", "pre-commit hooks", "git submodules", "Dockerfile images", "Compose images"]
 
 # dependency-updates: Renovate managers that are off unless enabled; all others are on unless disabled (`enabled`, or
 # `enabledManagers` naming others).
 [renovate]
-off_by_default = ["pre-commit", "azure-pipelines"]
+off_by_default = ["pre-commit", "azure-pipelines", "git-submodules"]
 
 # dependency-updates: roles (`facts.roles`) whose references need no updates, since the project doesn't run them as its
 # own.

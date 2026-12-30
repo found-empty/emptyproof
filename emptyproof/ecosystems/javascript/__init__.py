@@ -44,7 +44,14 @@ from emptyproof.facts.arguments import (
 from emptyproof.facts.audit import audited, auditor
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, gated_by, measured, reported
-from emptyproof.facts.dependencies import Dependencies, PackageManager, lockfile_reader, manifest_reader
+from emptyproof.facts.dependencies import (
+    Dependencies,
+    Fetched,
+    PackageManager,
+    fetched_specifier,
+    lockfile_reader,
+    manifest_reader,
+)
 from emptyproof.facts.exit_status import POSIX
 from emptyproof.facts.expansion import (
     CommandExpander,
@@ -59,7 +66,7 @@ from emptyproof.facts.expansion import (
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.history import package_version_reader
 from emptyproof.facts.licenses import declared_license_reader
-from emptyproof.facts.manifests import Unreadable, load_json, nested, read_json
+from emptyproof.facts.manifests import Unreadable, load_json, nested, read_json, table_at
 from emptyproof.facts.outputs import directory_output
 from emptyproof.facts.paths import directory_of
 from emptyproof.facts.practices import (
@@ -1168,6 +1175,8 @@ def _deno_declares(_path: str, text: str) -> bool:
 
 # A dependency on one of the project's own packages.
 _OWN = ("workspace:", "file:", "link:", "portal:")
+# The tables of what installing the package fetches.
+_INSTALLED = ("dependencies", "devDependencies", "optionalDependencies")
 
 
 def _package_json_dependencies(_path: str, text: str) -> Dependencies:
@@ -1187,12 +1196,22 @@ def _package_json_dependencies(_path: str, text: str) -> Dependencies:
     return named("dependencies", "peerDependencies", "optionalDependencies"), named("devDependencies")
 
 
+def _package_json_fetches(origin: Origin, text: str) -> Iterator[Fetched]:
+    """The git repositories and archives a package.json's dependency tables name in place of a version."""
+    manifest = load_json(text)
+    for table in _INSTALLED:
+        for name, version in table_at(manifest, table).items():
+            if isinstance(version, str):
+                yield from fetched_specifier(origin, JS_PACKAGES, name, version)
+
+
 PACKAGE_JSON_DEPENDENCIES = manifest_reader(
     name="package.json dependencies",
     manager=JS_PACKAGES,
     files=(PACKAGE_JSON,),
     declares=_package_json_declares,
     lists=_package_json_dependencies,
+    fetches=_package_json_fetches,
 )
 DENO_DEPENDENCIES = manifest_reader(
     name="Deno imports", manager=JS_PACKAGES, files=DENO_CONFIG_FILES, declares=_deno_declares

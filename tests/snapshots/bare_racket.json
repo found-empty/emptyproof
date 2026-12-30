@@ -188,6 +188,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Racket",
             "lock_required": false,
             "locked": [],

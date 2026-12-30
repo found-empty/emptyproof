@@ -16,7 +16,14 @@ from emptyproof.facts.arguments import has_option, positional, starts_with
 from emptyproof.facts.audit import audited, auditor
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
-from emptyproof.facts.dependencies import Dependencies, PackageManager, lockfile_reader, manifest_reader
+from emptyproof.facts.dependencies import (
+    Dependencies,
+    Fetched,
+    PackageManager,
+    lockfile_reader,
+    manifest_reader,
+    shown,
+)
 from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.fuzzing import FuzzTargets, PropertyTests, fuzzed, fuzzer
@@ -558,12 +565,24 @@ def _go_requirements(_path: str, text: str) -> Dependencies:
     return found, []
 
 
+# A pseudo-version: a commit that has no tag, by its time and the first 12 characters of its SHA.
+_PSEUDO_VERSION = re.compile(r"(?P<module>\S+)\s+(?P<version>v\S*\d{14}-(?P<commit>[0-9a-f]{12}))(?!.*//\s*indirect)")
+
+
+def _go_fetches(origin: Origin, text: str) -> Iterator[Fetched]:
+    """The modules go.mod takes at a commit with no version (a pseudo-version), which only go.sum pins in full."""
+    for found in _PSEUDO_VERSION.finditer(text):
+        named = shown(found["module"], found["version"])
+        yield Fetched(origin=origin, manager="Go modules", shown=named, url=found["module"], ref=found["commit"])
+
+
 GO_MOD = manifest_reader(
     name="Go module requirements",
     manager="Go modules",
     files=("go.mod",),
     declares=lambda _path, text: bool(REQUIRE.search(text)),
     lists=_go_requirements,
+    fetches=_go_fetches,
 )
 GO_SUM = lockfile_reader(manager="Go modules", files=("go.sum",))
 GO_MODULES_MANAGER = PackageManager(

@@ -312,6 +312,7 @@
           {
             "answer": "yes",
             "declared": [],
+            "fetched": [],
             "language": "C",
             "lock_required": false,
             "locked": [],

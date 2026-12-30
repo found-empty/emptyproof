@@ -671,6 +671,7 @@
                 "manifest": "Package.swift"
               }
             ],
+            "fetched": [],
             "language": "Swift",
             "lock_required": true,
             "locked": [

@@ -188,6 +188,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Zig",
             "lock_required": false,
             "locked": [],

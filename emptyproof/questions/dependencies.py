@@ -6,14 +6,17 @@ lockfile locks its members); an untracked lockfile locks nothing.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from emptyproof.facts import Command, Facts, Unknown
+from emptyproof import policy_tables
+from emptyproof.facts import Command, Facts, Origin, Unknown
 from emptyproof.facts.auxiliary import selectors
 from emptyproof.facts.dependencies import (
     Application,
     Declared,
+    Fetched,
     Library,
     Lock,
     Locked,
@@ -26,7 +29,21 @@ from emptyproof.facts.repository import Untracked
 from emptyproof.facts.roles import role
 from emptyproof.facts.structure import Unit
 from emptyproof.facts.tools import owner, within
+from emptyproof.facts.updates import GIT_SUBMODULES
 from emptyproof.questions import Answer, LanguageAnswers, Question, answer_dict, per_unit, unread
+from emptyproof.questions.pinning import fetch_pin
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Fetch:
+    """A dependency a manifest fetches itself (#985): where, as written, and the kind of pin it has
+    (`policy/fetches.toml`'s `pins`)."""
+
+    origin: Origin
+    shown: str
+    pin: str
+    manager: str = ""
+    note: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -45,6 +62,7 @@ class DependencyAnswer:
     lock_hints: tuple[str, ...] = ()
     suggested: tuple[str, ...] = ()
     unknowns: tuple[str, ...] = ()
+    fetched: tuple[Fetch, ...] = ()
 
     @property
     def none_declared(self) -> bool:
@@ -65,6 +83,9 @@ class DependencyAnswer:
             declared=[{"manager": manager, "manifest": path} for manager, path in self.declared],
             locked=list(self.locked),
             lock_required=self.lock_required,
+            fetched=[
+                {"manifest": found.origin.path, "dependency": found.shown, "pin": found.pin} for found in self.fetched
+            ],
             unknowns=list(self.unknowns),
         )
 
@@ -104,15 +125,18 @@ def _hidden(path: str) -> bool:
     return any(part.startswith(".") for part in PurePosixPath(path).parent.parts)
 
 
+def _lockfiles(managers: tuple[PackageManager, ...], facts: Facts, place: _Unit) -> Iterator[Locked]:
+    """The lockfiles of `managers` that lock the unit."""
+    nested = {manager.name: manager.nested_locks for manager in managers}
+    for fact in facts.of(Locked):
+        if fact.manager in nested and place.locked_by(fact.origin.path, nested=nested[fact.manager]):
+            yield fact
+
+
 def _locks(managers: tuple[PackageManager, ...], facts: Facts, place: _Unit) -> tuple[str, ...]:
     """What locks the unit's dependencies: its lockfiles (those in hidden, CI-owned directories only when no other
     does) and CI commands that verify them."""
-    nested = {manager.name: manager.nested_locks for manager in managers}
-    found = [
-        fact.origin.path
-        for fact in facts.of(Locked)
-        if fact.manager in nested and place.locked_by(fact.origin.path, nested=nested[fact.manager])
-    ]
+    found = [fact.origin.path for fact in _lockfiles(managers, facts, place)]
     files = [path for path in found if not _hidden(path)] or found
     verified = (
         f"CI ({command.origin.path})"
@@ -126,6 +150,54 @@ def _declared(names: set[str], facts: Facts, place: _Unit) -> tuple[tuple[str, s
     found = facts.of(Declared)
     return tuple(
         (fact.manager, fact.origin.path) for fact in found if fact.manager in names and place.owns(fact.origin.path)
+    )
+
+
+def _fetched(managers: tuple[PackageManager, ...], facts: Facts, place: _Unit) -> tuple[Fetch, ...]:
+    """What the unit's manifests fetch themselves, each with the kind of pin it has: `locked` where its manager's
+    lockfile settles it (one that records what was resolved: `Locked.resolves`)."""
+    names = {manager.name for manager in managers}
+    locked = {lock.manager for lock in _lockfiles(managers, facts, place) if lock.resolves}
+    return tuple(
+        Fetch(origin=fact.origin, shown=fact.shown, pin="locked" if fact.manager in locked else fetch_pin(fact))
+        for fact in facts.of(Fetched)
+        if fact.manager in names and place.owns(fact.origin.path)
+    )
+
+
+_REPOSITORY = policy_tables.load("fetches")["repository"]
+
+
+def _in_order(words: list[str], wanted: list[str]) -> bool:
+    """Whether a command is of `wanted`'s program and holds the rest of `wanted` in that order, whatever lies between
+    (`git -C ext submodule update --init --remote`)."""
+    rest = iter(words[1:])
+    return words[:1] == wanted[:1] and all(word in rest for word in wanted[1:])
+
+
+def _followed(facts: Facts) -> str:
+    """The kind of pin every submodule has where a command moves them to whatever their branches have (`git submodule
+    update --remote`), or where a command CI runs could not be read and may; "" where the recorded commits hold."""
+    commands = [" ".join(command.argv).split() for command in facts.of(Command)]
+    if any(_in_order(words, follows) for words in commands for follows in _REPOSITORY["follows"]):
+        return "followed"
+    return "unread" if any(unknown.hides == "commands" for unknown in facts.of(Unknown)) else ""
+
+
+def repository_fetches(facts: Facts) -> tuple[Fetch, ...]:
+    """What the repository itself fetches, outside any package manager (pre-commit hooks, dev container features,
+    submodules), each with the kind of pin it has (#985)."""
+    followed = _followed(facts)
+    return tuple(
+        Fetch(
+            origin=fact.origin,
+            shown=fact.shown,
+            pin=followed if followed and fact.manager == GIT_SUBMODULES else fetch_pin(fact),
+            manager=fact.manager,
+            note=fact.note,
+        )
+        for fact in facts.of(Fetched)
+        if fact.manager in _REPOSITORY["fetched"]
     )
 
 
@@ -165,6 +237,7 @@ def dependency_answer(
         lock_hints=tuple(dict.fromkeys(manager.lock_hint for manager in declaring if manager.lock_hint)),
         suggested=tuple(manager.name for manager in known if manager.suggested),
         unknowns=unknowns,
+        fetched=_fetched(declaring, facts, place),
     )
 
 
@@ -183,6 +256,8 @@ DEPENDENCY_MANAGEMENT_QUESTION = Question(
 __all__ = [
     "DEPENDENCY_MANAGEMENT_QUESTION",
     "DependencyAnswer",
+    "Fetch",
     "dependency_answer",
     "dependency_management",
+    "repository_fetches",
 ]

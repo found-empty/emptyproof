@@ -500,6 +500,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Emacs Lisp",
             "lock_required": false,
             "locked": [],

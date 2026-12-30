@@ -492,6 +492,7 @@
           {
             "answer": "impossible",
             "declared": [],
+            "fetched": [],
             "language": "Common Lisp",
             "lock_required": false,
             "locked": [],

@@ -10,21 +10,23 @@ output directories are build trees.
 from __future__ import annotations
 
 import posixpath
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from functools import partial
 from pathlib import Path
 from typing import cast
 
-from emptyproof.build_systems.bazel.syntax import Rule, rules
+from emptyproof import policy_tables
+from emptyproof.build_systems.bazel.syntax import Opaque, Rule, Value, constants, rules
 from emptyproof.build_systems.model import BuildSystem
 from emptyproof.facts import Command, Fact, Facts, Origin, PartlyRead, Setting, Unknown, resolved
 from emptyproof.facts.arguments import option_values, program
 from emptyproof.facts.build import BuildUse, CompilerOption, disjuncts
 from emptyproof.facts.conditions import only
+from emptyproof.facts.dependencies import Declared, Fetched, Lock, PackageManager, fetched_from, lockfile_reader
 from emptyproof.facts.settings import SettingsReader, unreadable
 from emptyproof.facts.testing import test_runner, tested
 from emptyproof.facts.tools import Definition, Run
-from emptyproof.parsing import ParseError
+from emptyproof.parsing import ParseError, Problem, Span
 
 BAZEL_NAME = "Bazel"
 _PROGRAMS = frozenset({"bazel", "bazelisk"})
@@ -110,6 +112,12 @@ def _test_rule(path: str, rule: Rule, name: str) -> Iterator[Fact]:
 _OPTIONS = ("copts", "linkopts")
 
 
+def _partly_read(path: str, problems: tuple[Problem, ...]) -> Iterator[PartlyRead]:
+    """A file read in part: the rules read are kept (#853)."""
+    for problem in problems:
+        yield PartlyRead(origin=Origin(path=path, span=problem.span), subject=f"the file {path}", reason=problem.reason)
+
+
 def _read_build_file(path: str, text: str) -> Iterator[Fact]:
     """The kinds of rule a BUILD file calls, its test rules, and the compiler and linker options its rules list."""
     found, problems = rules(text)
@@ -118,8 +126,7 @@ def _read_build_file(path: str, text: str) -> Iterator[Fact]:
         line = first.span.line if first.span else None  # pragma: no mutate (`rules` gives each problem a span)
         yield unreadable(BAZEL_NAME, path, ParseError(first.reason, line))
         return
-    for problem in problems:  # read in part: the rules read are kept (#853)
-        yield PartlyRead(origin=Origin(path=path, span=problem.span), subject=f"the file {path}", reason=problem.reason)
+    yield from _partly_read(path, problems)
     kinds = tuple(sorted({rule.kind for rule in found if rule.kind != "load"}))
     if kinds:
         yield Setting(origin=Origin(path=path), tool=BAZEL_NAME, key="rules", value=kinds)
@@ -151,6 +158,51 @@ def _options(path: str, rule: Rule) -> Iterator[BuildUse | CompilerOption]:
                 )
 
 
+_RULES = policy_tables.load("fetches")["bazel"]
+BAZEL_MODULES, REPOSITORY_RULES = "Bazel modules", "Bazel repository rules"
+
+
+def _as_written(value: Value, constants: Mapping[str, str]) -> Value:
+    """An attribute's value for the pin scale, each of a list's too: a name the file sets to a string is that string;
+    anything else computed is a pin nothing here resolves."""
+    if isinstance(value, list):
+        return [_as_written(item, constants) for item in value]
+    if isinstance(value, Opaque):
+        return constants.get(value.text, f"${{{value.text}}}")
+    return value
+
+
+def _read_workspace_file(path: str, text: str) -> Iterator[Fact]:
+    """What a MODULE.bazel or WORKSPACE file declares: registry versions (`bazel_dep`), and what its repository rules
+    fetch themselves (#985)."""
+    found, problems = rules(text)
+    yield from _partly_read(path, problems)
+    if any(rule.kind in _RULES["registry"] for rule in found):
+        yield Declared(origin=Origin(path=path), manager=BAZEL_MODULES)
+    fetched: list[Fetched] = []
+    set_here = constants(text)
+    for rule in found:
+        if rule.kind in _RULES["fetching"]:
+            name = rule.name or rule.attributes.get("module_name")
+            attributes = {key: _as_written(value, set_here) for key, value in rule.attributes.items()}
+            origin = Origin(path=path, span=Span(rule.line))
+            fetched += fetched_from(origin, REPOSITORY_RULES, name if isinstance(name, str) else rule.kind, attributes)
+    if fetched:
+        yield Declared(origin=Origin(path=path), manager=REPOSITORY_RULES)
+    yield from fetched
+
+
+# The languages Bazel is a build system of here.
+_BUILT = ("C", "C++", "Objective-C", "Objective-C++", "Swift")
+BAZEL_WORKSPACE_FILES = SettingsReader(name="Bazel dependencies", files=WORKSPACE_FILES, read=_read_workspace_file)
+BAZEL_LOCKFILE = lockfile_reader(manager=BAZEL_MODULES, files=("MODULE.bazel.lock",))
+BAZEL_MODULES_MANAGER = PackageManager(
+    name=BAZEL_MODULES,
+    languages=frozenset(_BUILT),
+    lock_hint="commit MODULE.bazel.lock (bazel mod deps --lockfile_mode=update) and build with --lockfile_mode=error",
+)
+# A repository rule pins what it fetches itself: there is no lockfile for it.
+BAZEL_REPOSITORY_RULES_MANAGER = PackageManager(name=REPOSITORY_RULES, languages=frozenset(_BUILT), lock=Lock.NEVER)
 BAZEL_BUILD_FILES = SettingsReader(name=BAZEL_NAME, files=("BUILD", "BUILD.bazel"), read=_read_build_file)
 
 
@@ -187,15 +239,19 @@ BAZEL_TEST = tuple(
         ),
         reads=(BAZEL_NAME,),
     )
-    for language in ("C", "C++", "Objective-C", "Objective-C++", "Swift")
+    for language in _BUILT
 )
 
 
 __all__ = [
     "BAZEL",
     "BAZEL_BUILD_FILES",
+    "BAZEL_LOCKFILE",
+    "BAZEL_MODULES_MANAGER",
     "BAZEL_NAME",
+    "BAZEL_REPOSITORY_RULES_MANAGER",
     "BAZEL_TEST",
+    "BAZEL_WORKSPACE_FILES",
     "WORKSPACE_FILES",
     "bazel_build_types",
     "bazel_command",

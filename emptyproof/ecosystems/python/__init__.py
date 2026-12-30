@@ -6,6 +6,7 @@ import posixpath
 import re
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
+from itertools import takewhile
 from pathlib import PurePosixPath
 
 from emptyproof import yaml_support
@@ -19,9 +20,12 @@ from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, floors, measured, reported, thresholds
 from emptyproof.facts.dependencies import (
     Dependencies,
+    Fetched,
     Locked,
     PackageManager,
     declared,
+    fetched_specifier,
+    fetched_tables,
     lockfile_reader,
     manifest_reader,
 )
@@ -654,6 +658,7 @@ PYTHON_VERSION_FILE = declared_version_reader(
 
 LOCKFILES = ("uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock", "pylock.toml", "pylock.*.toml")
 HASH = re.compile(r"--hash[=\s]+\w+:")
+_EDITABLE = ("-e", "--editable")
 SETUP_REQUIRES = re.compile(r"\binstall_requires\s*=")
 PYTHON_PACKAGES = "Python packages"
 
@@ -750,12 +755,48 @@ def _requirements_dependencies(path: str, text: str) -> Dependencies:
     return ([], found) if _DEVELOPMENT_FILE.search(PurePosixPath(path).name) else (found, [])
 
 
+def _requirement_fetches(origin: Origin, requirement: str, *, hashed: bool = False) -> Iterator[Fetched]:
+    """What one requirement fetches itself: `name @ git+https://...@ref`, or a git or archive URL alone."""
+    name, at, address = requirement.partition("@")
+    if not at or ":" in name:
+        name, address = "", requirement
+    yield from fetched_specifier(origin, PYTHON_PACKAGES, name.strip(), address, hashed=hashed)
+
+
+def _listed(manifest: dict[str, object]) -> Iterator[object]:
+    """Every list of requirements a pyproject.toml holds: `[project]`'s, its extras, and the dependency groups."""
+    yield nested(manifest, "project", "dependencies")
+    yield from _groups(nested(manifest, "project", "optional-dependencies"))
+    yield from _groups(nested(manifest, "dependency-groups"))
+
+
+def _tabled(manifest: dict[str, object]) -> Iterator[object]:
+    """Every table of dependencies by name a pyproject.toml holds: Poetry's, and uv's sources."""
+    yield nested(manifest, "tool", "poetry", "dependencies")
+    yield nested(manifest, "tool", "poetry", "dev-dependencies")
+    yield from (nested(group, "dependencies") for group in _groups(nested(manifest, "tool", "poetry", "group")))
+    yield nested(manifest, "tool", "uv", "sources")
+
+
+def _pyproject_fetches(origin: Origin, text: str) -> Iterator[Fetched]:
+    """The git repositories and archives a pyproject.toml's requirements and dependency tables name."""
+    manifest = read_toml(text)
+    if isinstance(manifest, Unreadable):
+        return
+    for requirements in _listed(manifest):
+        for requirement in requirements if isinstance(requirements, list) else ():
+            if isinstance(requirement, str):
+                yield from _requirement_fetches(origin, requirement)
+    yield from fetched_tables(PYTHON_PACKAGES, _tabled)(origin, text)
+
+
 PYPROJECT_DEPENDENCIES = manifest_reader(
     name="Python dependencies",
     manager=PYTHON_PACKAGES,
     files=("pyproject.toml",),
     declares=_pyproject_declares,
     lists=_pyproject_dependencies,
+    fetches=_pyproject_fetches,
 )
 SETUP_PY_DEPENDENCIES = manifest_reader(
     name="setup.py dependencies",
@@ -770,8 +811,13 @@ def _read_requirements(path: str, text: str) -> Iterator[Fact]:
     origin = Origin(path=path)
     if not path.startswith("."):
         yield declared(origin, PYTHON_PACKAGES, text, _requirements_dependencies)
+        # A requirement with its options (`--hash`), which may follow on continued lines; a comment starts ` #`.
+        for line in text.replace("\\\n", " ").splitlines():
+            words = [word for word in line.split(" #")[0].split() if word not in _EDITABLE]
+            requirement = " ".join(takewhile(lambda word: not word.startswith("--"), words))
+            yield from _requirement_fetches(origin, requirement, hashed=bool(HASH.search(line)))
     if HASH.search(text):
-        yield Locked(origin=origin, manager=PYTHON_PACKAGES)
+        yield Locked(origin=origin, manager=PYTHON_PACKAGES, resolves=False)
 
 
 REQUIREMENTS = SettingsReader(

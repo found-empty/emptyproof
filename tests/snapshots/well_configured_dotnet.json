@@ -757,6 +757,7 @@
                 "manifest": "tests/App.Tests/App.Tests.csproj"
               }
             ],
+            "fetched": [],
             "language": "C#",
             "lock_required": true,
             "locked": [

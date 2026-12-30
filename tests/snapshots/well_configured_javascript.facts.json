@@ -3039,7 +3039,8 @@
     {
       "kind": "Locked",
       "manager": "npm packages",
-      "origin": "package-lock.json"
+      "origin": "package-lock.json",
+      "resolves": true
     },
     {
       "kind": "ConfigurationFile",

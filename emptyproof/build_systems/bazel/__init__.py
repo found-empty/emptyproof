@@ -3,7 +3,25 @@
 
 from __future__ import annotations
 
-from emptyproof.build_systems.bazel.build import BAZEL, BAZEL_BUILD_FILES, BAZEL_TEST
+from emptyproof.build_systems.bazel.build import (
+    BAZEL,
+    BAZEL_BUILD_FILES,
+    BAZEL_LOCKFILE,
+    BAZEL_MODULES_MANAGER,
+    BAZEL_REPOSITORY_RULES_MANAGER,
+    BAZEL_TEST,
+    BAZEL_WORKSPACE_FILES,
+)
 from emptyproof.build_systems.bazel.rc import BAZELRC, BAZELRC_FILES
 
-__all__ = ["BAZEL", "BAZELRC", "BAZELRC_FILES", "BAZEL_BUILD_FILES", "BAZEL_TEST"]
+__all__ = [
+    "BAZEL",
+    "BAZELRC",
+    "BAZELRC_FILES",
+    "BAZEL_BUILD_FILES",
+    "BAZEL_LOCKFILE",
+    "BAZEL_MODULES_MANAGER",
+    "BAZEL_REPOSITORY_RULES_MANAGER",
+    "BAZEL_TEST",
+    "BAZEL_WORKSPACE_FILES",
+]
