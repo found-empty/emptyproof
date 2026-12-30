@@ -119,12 +119,22 @@ def _mypy_disabled(setting: Setting) -> Iterator[tuple[str, str]]:
 
 
 MYPY_DISABLED = Disabler(tool="mypy", settings="mypy", disabled=_mypy_disabled)
+# Codes are apart by commas or spaces; one after a space has its number, or it is a word of the reason.
+_MORE = r"(?:(?:\s*,\s*|[ \t]+)[A-Z]+\d+)*"
+_CODES = rf"(?P<codes>[A-Z]+\d*{_MORE})"
 # flake8 and ruff read `noqa` in any case (#904).
-_NOQA = re.compile(r"#\s*(?i:noqa)(?::\s*(?P<codes>[A-Z]+\d*(?:\s*,\s*[A-Z]+\d*)*))?(?P<reason>[^\n]*)")
-# A whole file's `# flake8: noqa`, which ruff reads too, as it does its own; one naming codes is no blanket.
-_FLAKE8_FILE = r"(?im)^#\s*flake8[:=]\s*noqa\s*$"
+_NOQA = re.compile(rf"#\s*(?i:noqa)(?::\s*{_CODES})?(?P<reason>[^\n]*)")
+# A whole file's `# flake8: noqa`: flake8 skips the file whatever follows on the line, reading no codes (#1024).
+_FLAKE8_FILE = r"(?im)^\s*# flake8[:=]\s*noqa"
+# ruff reads flake8's form and its own (`lex_file_exemption` in its noqa.rs), alone on a line: the tool's name in
+# lower case, the rules named after a colon, each with its number; with anything else after it, every rule.
+_RUFF_FILE = r"(?m)^[ \t]*#\s*(?:ruff|flake8)\s*:\s*(?i:noqa)"
 NOQA_RUFF = Marker(
-    tool="ruff check", languages=PYTHON, pattern=_NOQA, blanket=re.compile(r"(?im)^#\s*(?:ruff|flake8):\s*noqa\s*$")
+    tool="ruff check",
+    languages=PYTHON,
+    pattern=_NOQA,
+    blanket=re.compile(_RUFF_FILE + r"(?=\s|$)(?![ \t]*:)"),
+    whole=re.compile(_RUFF_FILE + rf"\s*:\s*(?P<codes>[A-Z]+\d+{_MORE})(?P<reason>[^\n]*)"),
 )
 # black's markers, which ruff format obeys too (`policy/suppression_checks.toml`): comments on lines of their own.
 FMT_OFF = formatter_marker("black", PYTHON, "Python", switches=(r"^\s*#\s*fmt:\s*off\b", r"^\s*#\s*fmt:\s*on\b"))

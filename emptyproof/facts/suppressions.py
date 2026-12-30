@@ -152,7 +152,9 @@ class Disabler:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Marker:
     """An inline suppression syntax: `pattern` (with `codes` and `reason` groups) finds one, or `find` finds them in a
-    file's text; `blanket` finds a whole-file one. `enforced` says whether CI makes each give a reason in a path."""
+    file's text; `blanket` finds a whole-file one, and `whole` (with the same groups) one that names the rules it turns
+    off for the whole file (`# ruff: noqa: F401`, #1024). `enforced` says whether CI makes each give a reason in a
+    path."""
 
     tool: str
     languages: frozenset[str]
@@ -160,6 +162,7 @@ class Marker:
     find: Callable[[str], Iterable[Suppression]] | None = None
     enforced: Callable[[Facts, str], bool] | None = None
     blanket: re.Pattern[str] | None = None
+    whole: re.Pattern[str] | None = None
     prefix: str = ""  # code prefix the policy's names omit (`-W`, `clippy::`)
     # The tool a suppression naming no `prefix` code silences instead (rustc for `#[allow(dead_code)]`); "" for none.
     unprefixed: str = ""
@@ -398,18 +401,27 @@ def _found(text: str, marker: Marker, language: str | None) -> tuple[tuple[Suppr
         return tuple(marker.find(_blanked(text, literals))), blanket
     found = []
     lines = text.splitlines()
-    for match in _outside(marker.pattern, text, literals) if marker.pattern else ():
+    patterns = [(pattern, whole) for pattern, whole in ((marker.pattern, False), (marker.whole, True)) if pattern]
+    for match, whole in ((match, whole) for pattern, whole in patterns for match in _outside(pattern, text, literals)):
         codes = match.groupdict().get("codes") or ""
         own = _OWN_REASON.search(codes)
         line = text[: match.start()].count("\n") + 1
         reason = _given(match["reason"] or "", own["text"] if own else "", _reason_above(lines, line, language))
+        what = f"`{_shown(text[match.start() : match.start('reason')])}` for the whole file" if whole else ""
         for tool, part in _by_tool(marker, _OWN_REASON.sub("", codes)):
             rules = marker.rules(part)
             kind = KEY if finding_bugs(tool, rules) else STYLISTIC
             found.append(
-                Suppression(rules=rules, justified=bool(reason), kind=kind, line=line, tool=tool, reason=reason)
+                Suppression(
+                    rules=rules, justified=bool(reason), kind=kind, line=line, tool=tool, reason=reason, what=what
+                )
             )
     return tuple(found), blanket
+
+
+def _shown(marker: str) -> str:
+    """A marker as shown: without its comment's opener (not Rust's `#![`)."""
+    return re.sub(r"^(?:#(?!!)|//|/\*)\s*", "", marker.strip())
 
 
 def _by_tool(marker: Marker, codes: str) -> tuple[tuple[str, str], ...]:
@@ -461,8 +473,7 @@ def _file_wide(
     """A formatter marker covering the rest of a file, with the reason after it on its line or above it."""
     after = _COMMENT_TEXT.sub("", after)
     reason = _given(after, _reason_above(lines, number, language))
-    shown = re.sub(r"^(?:#(?!!)|//|/\*)\s*", "", marker.strip())  # a comment's opener; not Rust's `#![`
-    what = f"`{shown}` {'never turned back on' if unclosed else 'skipping the whole file'}"
+    what = f"`{_shown(marker)}` {'never turned back on' if unclosed else 'skipping the whole file'}"
     return Suppression(justified=bool(reason), kind=BLANKET, line=number, reason=reason, what=what)
 
 

@@ -113,8 +113,9 @@ if TYPE_CHECKING:
 # Conan and vcpkg are asked for a lock (conan.lock, a vcpkg baseline), and a Conan reference without its recipe
 # revision is a version on the pin scale (#986); 91 a documentation site's dependencies are judged by its generator's
 # manifest, in the site's place (#987); 92 Bazel's dependencies and dev container features want an updater (#988); 93
-# dependency-audit is unknown where a unit's only manifests could not be read (#1022).
-SCORE_VERSION = "93"
+# dependency-audit is unknown where a unit's only manifests could not be read (#1022); 94 a whole file's noqa that names
+# rules is read (#1024).
+SCORE_VERSION = "94"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "79fac74ffe180881"

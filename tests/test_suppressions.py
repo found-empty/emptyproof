@@ -495,9 +495,86 @@ class SuppressionTests(unittest.TestCase):
         ):
             with self.subTest(source=source, tool=tool):
                 self.assertEqual(_suppressions({"app.py": source}).get(("app.py", tool)), found)
-        for source, tool in (("# ruff: noqa\nx = 1\n", "flake8"), ("# flake8: noqa: E501\nx = 1\n", "flake8")):
-            with self.subTest(source=source, tool=tool):
-                self.assertIsNone(_suppressions({"app.py": source}).get(("app.py", tool)))
+        self.assertIsNone(_suppressions({"app.py": "# ruff: noqa\nx = 1\n"}).get(("app.py", "flake8")))
+
+    def test_a_whole_file_s_noqa_naming_rules_turns_those_off_for_ruff(self) -> None:
+        """#1024: ruff reads its own form and flake8's; the comment is on a line of its own."""
+        for source, rules, reason in (
+            ("# ruff: noqa: F401\nimport os\n", ("F401",), ""),
+            ('"""Doc."""\n# flake8: noqa: E501, F401\nimport os\n', ("E501", "F401"), ""),
+            ("# ruff: noqa:F841 the generator writes unused names\n", ("F841",), "the generator writes unused names"),
+            ("import os\n\n# ruff: noqa: F401 the names are re-exported\n", ("F401",), "the names are re-exported"),
+            (
+                "# the generator writes unused names\n# ruff: noqa: F841\n",
+                ("F841",),
+                "the generator writes unused names",
+            ),
+        ):
+            with self.subTest(source=source):
+                [fact] = [
+                    each for each in project_facts({"app.py": source}).of(Suppressions) if each.tool == "ruff check"
+                ]
+                line = source.splitlines().index(next(each for each in source.splitlines() if "noqa" in each)) + 1
+                shown = source.splitlines()[line - 1].removeprefix("# ").partition(" the ")[0]
+                self.assertEqual(
+                    [(each.rules, each.line, each.reason, each.justified, each.what) for each in fact.found],
+                    [(rules, line, reason, bool(reason), f"`{shown}` for the whole file")],
+                )
+                self.assertFalse(fact.blanket)
+
+    def test_ruff_s_whole_file_noqa_in_each_spelling_it_reads(self) -> None:
+        """ruff's `lex_file_exemption` (noqa.rs): indented, spaces around the colons, codes apart by spaces or commas,
+        `noqa` in any case; anything else after `noqa` leaves every rule off."""
+        for source, rules in (
+            ("if True:\n    # ruff: noqa: F401\n", [("F401",)]),
+            ("# ruff : noqa : F401\n", [("F401",)]),
+            ("# ruff: NOQA: F401 F841\n", [("F401", "F841")]),
+            ("# ruff: noqa: F401 F841 both are generated\n", [("F401", "F841")]),
+            ("# flake8: noqa: F401,F841\n", [("F401", "F841")]),
+        ):
+            with self.subTest(source=source):
+                facts = [
+                    fact for fact in project_facts({"app.py": source}).of(Suppressions) if fact.tool == "ruff check"
+                ]
+                self.assertEqual([each.rules for fact in facts for each in fact.found], rules)
+                self.assertEqual([fact.blanket for fact in facts], [False])
+        for source in ("# ruff: noqa generated file\n", "    # flake8: noqa generated file\n", "# ruff : noqa\n"):
+            with self.subTest(source=source):
+                self.assertEqual(_suppressions({"app.py": source}).get(("app.py", "ruff check")), (0, 0, True))
+
+    def test_what_ruff_does_not_read_as_a_whole_file_s_noqa_is_none(self) -> None:
+        """The tool's name is in lower case, a code has its number, and `noqa` ends the word."""
+        for source in ("# RUFF: noqa: F401\n", "# Flake8: noqa\n", "# ruff: noqa: E\n", "# ruff: noqas\n"):
+            with self.subTest(source=source):
+                self.assertIsNone(_suppressions({"app.py": source}).get(("app.py", "ruff check")))
+
+    def test_codes_apart_by_spaces_are_each_named_on_a_line_too(self) -> None:
+        facts = project_facts({"app.py": "import os  # noqa: F401 E501 see the plugin\n"}).of(Suppressions)
+        self.assertEqual(
+            {(fact.tool, each.rules, each.reason) for fact in facts for each in fact.found},
+            {(tool, ("F401", "E501"), "see the plugin") for tool in ("ruff check", "flake8")},
+        )
+
+    def test_a_whole_file_s_noqa_after_code_or_in_a_string_is_none(self) -> None:
+        for source in ("x = 1  # ruff: noqa: F401\n", 'x = """\n# ruff: noqa: F401\n"""\n'):
+            with self.subTest(source=source):
+                self.assertEqual(_suppressions({"app.py": source}), {})
+
+    def test_a_bug_finding_rule_off_for_a_whole_file_is_a_key_suppression(self) -> None:
+        found = {
+            each.rules: each.kind
+            for source in ("# ruff: noqa: F401\n", "# ruff: noqa: E501\n")
+            for fact in project_facts({"app.py": source}).of(Suppressions)
+            for each in fact.found
+        }
+        self.assertEqual(found, {("F401",): KEY, ("E501",): STYLISTIC})
+
+    def test_flake8_skips_a_file_whatever_follows_its_noqa(self) -> None:
+        """flake8 matches `# flake8: noqa` at the start of a line and reads no codes: the whole file is skipped."""
+        for source in ("# flake8: noqa: E501\nx = 1\n", "  # flake8=noqa\n", "# flake8: noqa and more\n"):
+            with self.subTest(source=source):
+                self.assertEqual(_suppressions({"app.py": source}).get(("app.py", "flake8")), (0, 0, True))
+        self.assertIsNone(_suppressions({"app.py": "x = 1  # flake8: noqa\n"}).get(("app.py", "flake8")))
 
     def test_pylint_s_rules_listed_with_spaces_are_each_named(self) -> None:
         facts = project_facts({"app.py": "x = 1  # pylint: disable=a, b\n"}).of(Suppressions)

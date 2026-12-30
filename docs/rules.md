@@ -882,3 +882,6 @@ None.
 - 2026-12-30: `dependency-audit` is unknown too where a unit's only manifests could not be read and CI runs no audit
   (#1022): nothing read declares a dependency, so nothing shows an audit is missing. A manifest that is read, declares
   dependencies and has no audit is still a failure, whatever else is unread.
+- 2026-12-30: A whole file's `# ruff: noqa: F401` or `# flake8: noqa: F401`, on a line of its own, is a suppression of
+  the rules it names for ruff, which reads both forms (#1024); its reason follows it or is on the line above. flake8
+  reads no codes there: any line starting `# flake8: noqa` skips the whole file, so for flake8 it is a blanket.
