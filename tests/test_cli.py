@@ -105,6 +105,24 @@ class CliTests(unittest.TestCase):
                     status = "PASS" if found.languages & languages else "SKIP"
                     self.assertIn(f"[{status}] {found.name}:", output)
 
+    def test_a_run_that_fails_names_the_checks_that_fail_it(self) -> None:
+        job = "on: push\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: python -W error -m pytest\n"
+        failed = "emptyproof: 1 check failed: license\n"
+        both = "emptyproof: 2 checks failed: license, security-policy\n"
+        unknown = "emptyproof: 1 check could not be judged: compiler-warnings\n"
+        warned = "emptyproof: 1 check warned, which --strict counts as a failure: compiler-warnings\n"
+        for ci, options, checks, code, said in (
+            (job, (), "compiler-warnings", EXIT_SUCCESS, ""),
+            (job, ("--strict",), "compiler-warnings", EXIT_FAILURE, warned),
+            (job, ("--strict",), "compiler-warnings,license", EXIT_FAILURE, failed + warned),
+            (job, (), "license,security-policy", EXIT_FAILURE, both),
+            ("jobs: [\n", (), "compiler-warnings,license", EXIT_FAILURE, failed + unknown),
+        ):
+            files = {"a.py": "x = 1\n", "tests/test_a.py": "def test_a(): pass\n", ".github/workflows/ci.yml": ci}
+            with self.subTest(said=said, options=options), temp_project(files) as root:
+                found, _, errors = run_cli(*options, "--only", checks, str(root))
+                self.assertEqual((found, errors), (code, said))
+
     def test_mixed_language_project_passes_when_every_language_is_well_configured(self) -> None:
         python = {
             "pyproject.toml": "[tool.coverage.run]\nbranch = true\n[tool.coverage.report]\nfail_under = 80\n",
