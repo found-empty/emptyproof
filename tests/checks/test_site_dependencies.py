@@ -87,8 +87,9 @@ class SiteDependencyTests(unittest.TestCase):
         book = {"book.toml": "[book]\ntitle = 'x'\n", "src/SUMMARY.md": "# s\n", "Cargo.toml": "[package]\nname='a'\n"}
         nothing = (Status.SKIP, "no dependencies are declared")
         self.assertEqual(_place(_run(dependency_management, MKDOCS)), nothing)
-        self.assertNotIn(_place(_run(dependency_management, book)), (nothing, None))
-        self.assertEqual(_status(_run(dependency_management, book)), Status.SKIP)
+        # mdBook has no manager to ask: the check has no place for its site (#993).
+        self.assertIsNone(_place(_run(dependency_management, book)))
+        self.assertEqual(_run(dependency_management, book).status, Status.SKIP)
 
     def test_a_site_always_needs_a_lock_whatever_the_product_beside_it_is(self) -> None:
         """A gem need not lock; the site beside it is built, never depended on."""

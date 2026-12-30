@@ -891,3 +891,6 @@ None.
   ESLint object's `files`) are not told apart, and take a reason from outside the entries. A path of stars alone
   (`"**"`) names no rule. A comment that is a suppression marker of any tool, or closes one's region
   (`// NOLINTEND(x)`), is no reason for the suppression below it.
+- 2026-12-30: A check asks an ecosystem only where the project has a language or format the check asks of it (#993).
+  Plain Markdown documentation is no generator's site, so the checks of a site's build add no place, and no note, for
+  it.
