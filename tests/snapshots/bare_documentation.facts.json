@@ -68,6 +68,7 @@
       "paths": [
         "docs/index.md",
         "mkdocs.yml",
+        "requirements.txt",
         "site/index.html"
       ]
     },
@@ -88,6 +89,25 @@
       "kind": "ConfigurationFile",
       "origin": "mkdocs.yml",
       "reader": "mkdocs plugins"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "requirements.txt",
+      "reader": "requirement pins"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "requirements.txt",
+      "reader": "requirements files"
+    },
+    {
+      "development": [],
+      "direct": [
+        "mkdocs-material"
+      ],
+      "kind": "Declared",
+      "manager": "Python packages",
+      "origin": "requirements.txt"
     },
     {
       "kind": "ConfigurationFile",

@@ -16,6 +16,21 @@
     },
     {
       "data": {
+        "declared": [
+          "requirements.txt"
+        ],
+        "development": [],
+        "direct": [
+          "mkdocs-material"
+        ],
+        "locked": []
+      },
+      "group": "Dependencies",
+      "subject": "Python packages",
+      "text": "1 direct dependency, declared in requirements.txt; no lockfile"
+    },
+    {
+      "data": {
         "generators": [
           "MkDocs"
         ]
@@ -40,7 +55,7 @@
             ],
             "inside": 1,
             "language": "MkDocs",
-            "tracked": 3,
+            "tracked": 4,
             "unit": "."
           }
         ]
@@ -400,22 +415,6 @@
       "unit": null
     },
     {
-      "check": "dependency-management",
-      "ecosystem": "",
-      "file": null,
-      "line": null,
-      "text": "not applicable to a project of no recognised language",
-      "unit": null
-    },
-    {
-      "check": "dependency-updates",
-      "ecosystem": "",
-      "file": null,
-      "line": null,
-      "text": "no recognised ecosystem in the project",
-      "unit": null
-    },
-    {
       "check": "file-soundness",
       "ecosystem": "",
       "file": null,
@@ -640,14 +639,18 @@
       "status": "SKIP"
     },
     "dependency-management": {
-      "details": [],
-      "message": "not applicable to a project of no recognised language",
-      "status": "SKIP"
+      "details": [
+        "lock them: commit uv.lock (uv lock), poetry.lock, pdm.lock or pylock.toml, or pin requirements with hashes (pip-compile --generate-hashes) and install them with --require-hashes"
+      ],
+      "message": "dependencies are declared in requirements.txt (Python packages) but not locked",
+      "status": "WARN"
     },
     "dependency-updates": {
-      "details": [],
-      "message": "no recognised ecosystem in the project",
-      "status": "SKIP"
+      "details": [
+        "add .github/dependabot.yml with an entry for `pip` or `uv` in `/`; or add a Renovate configuration (renovate.json)"
+      ],
+      "message": "no automated dependency updates configured",
+      "status": "FAIL"
     },
     "file-soundness": {
       "details": [],

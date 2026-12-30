@@ -865,3 +865,10 @@ None.
   recipe's folder, and a baseline is of its own manifest. A Python recipe that does not parse (Python 2, for Conan 1)
   is still a recipe; that its requirements are not read is a note. Both managers' locks are told by
   `policy/package_managers.toml`.
+- 2026-12-30: A documentation site's dependencies are judged by its generator's package manager
+  (`policy/site_dependencies.toml`), in the site's own place (#987). Its manifests are those in the site's folder or
+  below, the deepest site's where one is below another; with none there, those above it in its unit. A manifest in a
+  site's folder is the site's alone, not the product's, unless that folder is the unit's own: then both share it and
+  it is judged in each place. Checks that ask no site (`dependency-audit`) still take it as the unit's. A site is
+  built, never depended on, so it always needs a lock; what locks the unit's manager at or above the site locks it,
+  as for a unit. A site that declares nothing is skipped, as a unit of code is.

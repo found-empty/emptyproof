@@ -1,0 +1,9 @@
+# The package manager that holds each site generator's dependencies (#987): the site's are judged by that manager's
+# manifests and locks, in the site's own place. A generator not listed (mdBook) has none to judge.
+[managers]
+Hugo = "Go modules"
+MkDocs = "Python packages"
+Sphinx = "Python packages"
+Docusaurus = "npm packages"
+VitePress = "npm packages"
+Jekyll = "Bundler"

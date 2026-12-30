@@ -6,17 +6,13 @@ from __future__ import annotations
 from dataclasses import replace
 
 from emptyproof.core import Check, Context, Placed, Result, Status
-from emptyproof.facts.dependencies import known_package_managers
+from emptyproof.facts.dependencies import managed_languages
 from emptyproof.judging import answered_check, combined
 from emptyproof.policy.updates import judge_reused, judge_updates
 from emptyproof.questions.updates import configured, reused_answers
 from emptyproof.questions.updates import dependency_updates as updates_answers
 
 PACKAGES = "packages"
-
-
-def _languages() -> frozenset[str]:
-    return frozenset().union(*(manager.languages for manager in known_package_managers()))
 
 
 def _nothing_configured(places: tuple[Placed, ...]) -> Result:
@@ -57,7 +53,7 @@ dependency_updates = _with_reused(
     answered_check(
         name="dependency-updates",
         description="Automated dependency updates cover each unit's dependencies and what CI and pre-commit reuse",
-        languages=_languages,
+        languages=managed_languages,
         answers=updates_answers,
         judge=judge_updates,
     )

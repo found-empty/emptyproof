@@ -251,7 +251,7 @@ class UpdatesAnswer:
 def updates_answer(language: str, facts: Facts, unit: str) -> UpdatesAnswer:
     """Whether `language`'s dependencies in `unit` are updated automatically."""
     found = configured(facts)
-    asked = dependency_answer(language, facts, known_package_managers(), unit)
+    asked = dependency_answer(language, facts, known_package_managers(), unit, apart=True)
     declared = tuple(dict.fromkeys(asked.declared))
     updatable = tuple(
         _updatable(manager, directory_of(path), (path,), found) for manager, path in declared if updated_by(manager)

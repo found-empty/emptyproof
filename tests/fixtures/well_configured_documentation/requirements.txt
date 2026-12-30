@@ -1,0 +1,2 @@
+mkdocs-material==9.6.14 \
+    --hash=sha256:db91759624d1647f3f34aa0c3f327dd2601beae39a366d6e064c03468d35c20e

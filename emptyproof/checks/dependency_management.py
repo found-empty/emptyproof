@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 
 from emptyproof import policy_tables
 from emptyproof.core import Check, Context, Placed, Result, Status, merged, relined, scaled, worst
-from emptyproof.facts.dependencies import known_package_managers
+from emptyproof.facts.dependencies import known_package_managers, managed_languages
 from emptyproof.facts.roles import VENDOR_DIRECTORIES
 from emptyproof.facts.submodules import GITMODULES, submodules
 from emptyproof.facts.tools import within
@@ -20,10 +20,6 @@ from emptyproof.questions.dependencies import dependency_management as dependenc
 from emptyproof.questions.dependencies import repository_fetches
 
 VENDOR_HINT = "fetch third-party code with the ecosystem's package manager instead of committing a copy of it"
-
-
-def _languages() -> frozenset[str]:
-    return frozenset().union(*(manager.languages for manager in known_package_managers()))
 
 
 def _vendored(context: Context) -> list[str]:
@@ -111,7 +107,7 @@ def _vendored_run(managed: Check, context: Context) -> Result:
 _MANAGED = answered_check(
     name="dependency-management",
     description="Dependencies come from a package manager (CPM, vcpkg, uv, Cargo) and are locked, not vendored",
-    languages=_languages,
+    languages=managed_languages,
     answers=dependency_answers,
     judge=judge_dependencies,
 )

@@ -44,6 +44,19 @@ One that fails on a broken link: lychee (or `lycheeverse/lychee-action` unless `
 build` with the `htmlproofer` plugin, linkinator, muffet, htmltest, HTMLProofer or LinkChecker. Docusaurus's
 `onBrokenLinks: 'throw'` checks internal links only and does not count.
 
+## `dependency-management`
+
+A site's dependencies are those of its generator's package manager: MkDocs and Sphinx `requirements.txt` and
+`pyproject.toml` (Python packages), Docusaurus and VitePress `package.json` (npm), Hugo Modules `go.mod` with
+`go.sum`, Jekyll `Gemfile` with `Gemfile.lock`. The site's manifests are those in its configuration's folder or
+below, or, with none there, those above it. One in a site's folder below the unit's is the site's alone, not the
+product's. A site is built, never depended on, so what it declares needs a lock.
+mdBook and plain Markdown declare none and are not asked.
+
+## `dependency-updates`
+
+An updater covers the site's manifests, as it would the same manager's for code.
+
 ## `vcs-ignore`
 
 The built site (table above).
