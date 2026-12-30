@@ -163,7 +163,7 @@ class SqlTests(unittest.TestCase):
             self._run(dependency_management, {"dependencies.yml": "packages:\n  - local: ../shared\n"}).status,
             Status.WARN,
         )
-        self.assertEqual(self._run(dependency_management, {}).status, Status.PASS)
+        self.assertEqual(self._run(dependency_management, {}).status, Status.SKIP)
 
     def test_a_dbt_project_ignores_what_dbt_writes(self) -> None:
         ignoring = {".gitignore": "target/\ndbt_packages/\nlogs/\n"}

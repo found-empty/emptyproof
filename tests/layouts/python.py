@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -10,13 +10,13 @@ LAYOUTS = (
         files={"pyproject.toml": "", "src/app/__init__.py": ""},
         languages=frozenset({"Python"}),
         build_systems=frozenset({"Python packaging"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="Python setup.py",
         files={"setup.py": "", "app/__init__.py": ""},
         languages=frozenset({"Python"}),
         build_systems=frozenset({"Python packaging"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
 )

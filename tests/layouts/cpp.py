@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.c import NOTHING_DECLARED
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 CXX = frozenset({"C++"})
 
@@ -21,7 +20,7 @@ LAYOUTS = (
         files={"CMakeLists.txt": "", "pyproject.toml": "", "src/module.cpp": "", "python/app/__init__.py": ""},
         languages=CXX | {"Python"},
         build_systems=frozenset({"CMake", "Python packaging"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="Meson C++",

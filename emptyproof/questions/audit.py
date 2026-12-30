@@ -55,8 +55,7 @@ def audit_answer(asked: ToolAnswer, facts: Facts) -> AuditAnswer:
     """`asked`, with whether the unit declares no dependencies: not so where no tool audits the language, no package
     manager of it is known (a Dockerfile's packages), or a manifest could not be read."""
     found = dependency_answer(asked.language, facts, known_package_managers(), asked.unit, asked.auxiliary)
-    possible = Answer.IMPOSSIBLE not in (asked.answer, found.answer)
-    none = possible and not found.declared and not found.unknowns
+    none = asked.answer is not Answer.IMPOSSIBLE and found.none_declared
     managers = found.managers()
     unread = managers if managers and not found.unknowns and not set(managers) - _UNREAD else ()
     unlocked = _unlocked(found.declared, facts)

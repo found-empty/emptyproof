@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 C = frozenset({"C"})
-# A layout declares no dependencies, so there are none to audit (#734).
-NOTHING_DECLARED = frozenset({"dependency-audit"})
-
 # CMake files have no project() or settings, so the files a test adds decide what is checked.
 LAYOUTS = (
     ProjectLayout(

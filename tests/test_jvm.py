@@ -730,7 +730,8 @@ class DependencyAndOutputTests(unittest.TestCase):
         )
         unverified = _gradle_kotlin(self, DEPENDENCY_MANAGEMENT, build)
         self.assertEqual(unverified.details, (GRADLE_PACKAGES.lock_hint,))
-        self.assertEqual(_gradle_kotlin(self, DEPENDENCY_MANAGEMENT, {}).message, "no dependencies are declared")
+        result = _gradle_kotlin(self, DEPENDENCY_MANAGEMENT, {})
+        self.assertEqual((result.status, result.message), (Status.SKIP, "no dependencies are declared"))
 
     def test_each_build_system_ignores_its_own_output_and_the_class_files(self) -> None:
         self.assertEqual(_maven(self, VCS_IGNORE, {".gitignore": "target/\n*.class\n"}).status, Status.PASS)

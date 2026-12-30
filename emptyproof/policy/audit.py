@@ -6,6 +6,7 @@ import posixpath
 
 from emptyproof.core import Result, Status
 from emptyproof.facts.audit import RUNS
+from emptyproof.policy import nothing_declared
 from emptyproof.policy.tooling import required
 from emptyproof.questions.audit import AuditAnswer
 from emptyproof.words import together
@@ -22,7 +23,7 @@ _audited = required(
 def judge_audit(answer: AuditAnswer, *, allow_unknown: bool) -> Result:
     """Skip a unit that declares no dependencies; else pass when CI audits them, and fail when it does not."""
     if answer.none_declared:
-        return Result.skipped("no dependencies are declared, so there are none to audit")
+        return nothing_declared(so="audit")
     if answer.unread:
         return Result.skipped(
             f"dependencies are declared only with {together(answer.unread)}, which no known auditor reads"

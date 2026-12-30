@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -10,6 +10,6 @@ LAYOUTS = (
         files={"go.mod": "module example.com/app\n", "main.go": "package main\n"},
         languages=frozenset({"Go"}),
         build_systems=frozenset({"Go modules"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
 )

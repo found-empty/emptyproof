@@ -28,7 +28,7 @@ from tests.test_project import git
 C_HINT = (
     "if the project has dependencies, consider a dependency manager: CPM, FetchContent, Meson wraps, vcpkg or Conan"
 )
-NO_DEPENDENCIES = Result.passed("no dependencies are declared")
+NO_DEPENDENCIES = Result.skipped("no dependencies are declared")
 PYTHON_MANIFEST = {"pyproject.toml": "[project]\ndependencies = ['requests']\n"}
 
 
@@ -78,6 +78,7 @@ class DependencyManagementTests(unittest.TestCase):
 
 class VendoringTests(unittest.TestCase):
     def test_committed_third_party_code_warns(self) -> None:
+        """Also where nothing is declared: the committed code is judged before that skip (#984)."""
         for directory in ("third_party", "third-party", "3rdparty", "external", "extern", "vendor"):
             with self.subTest(directory):
                 result = run_in_every_layout(self, dependency_management, {f"{directory}/lib/lib.c": ""})
@@ -144,7 +145,7 @@ class VendoringTests(unittest.TestCase):
         self.assertEqual(run_as(self, dependency_management, files, PYTHON).status, Status.UNKNOWN)
 
     def test_a_file_named_like_a_vendor_directory_is_not_one(self) -> None:
-        self.assertEqual(run_in_every_layout(self, dependency_management, {"vendor": ""}).status, Status.PASS)
+        self.assertEqual(run_in_every_layout(self, dependency_management, {"vendor": ""}).status, Status.SKIP)
 
     def test_go_mod_vendor_output_is_not_vendored_code(self) -> None:
         files = {"go.mod": "module m\n", "go.sum": "", "vendor/modules.txt": "", "vendor/x/y.go": ""}
@@ -160,7 +161,7 @@ class CAndCxxTests(unittest.TestCase):
         return run_in_every_layout(self, dependency_management, files)
 
     def test_passes_with_a_note_without_a_dependency_manager(self) -> None:
-        self.assertEqual(self._run({}), Result.passed("no dependencies are declared", C_HINT))
+        self.assertEqual(self._run({}), Result.skipped("no dependencies are declared", C_HINT))
 
     def test_names_every_dependency_manager(self) -> None:
         files = {

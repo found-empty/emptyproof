@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -10,6 +10,6 @@ LAYOUTS = (
         files={"composer.json": "{}\n", "src/App.php": ""},
         languages=frozenset({"PHP"}),
         build_systems=frozenset({"Composer"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
 )

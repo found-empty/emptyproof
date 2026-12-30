@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import UNMANAGED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
         name="R package",
+        skipped=UNMANAGED,
         files={
             "DESCRIPTION": "Package: shop\nVersion: 0.1.0\nTitle: Prices of the Shop's Items\nLicense: MIT\n",
             "NAMESPACE": "export(total)\n",
@@ -17,6 +18,7 @@ LAYOUTS = (
     ),
     ProjectLayout(
         name="R scripts",
+        skipped=UNMANAGED,
         files={"analysis/shop.R": "total <- function(prices) sum(prices)\n"},
         languages=frozenset({"R"}),
         build_systems=frozenset(),

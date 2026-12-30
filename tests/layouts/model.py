@@ -7,6 +7,11 @@ from dataclasses import dataclass
 
 from emptyproof.ecosystems import C_FAMILY
 
+# What a layout whose files declare no dependencies skips: there are none to manage (#984) or to audit (#722).
+NOTHING_DECLARED = frozenset({"dependency-audit", "dependency-management"})
+# The same, where the audit is skipped or failed for a reason of the language's own.
+UNMANAGED = frozenset({"dependency-management"})
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProjectLayout:
@@ -21,7 +26,7 @@ class ProjectLayout:
     build_systems: frozenset[str]
     formats: frozenset[str] = frozenset()
     # Checks that apply to the layout's languages and are reported as SKIP here: ones its profile cannot judge, and
-    # the dependency audit where its files declare no dependency (upstream #722).
+    # the dependency checks where its files declare no dependency (upstream #722, #984).
     skipped: frozenset[str] = frozenset()
     # The profile module the layout belongs to (it names the fixtures); set when layouts are collected.
     profile: str = ""

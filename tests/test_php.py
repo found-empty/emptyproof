@@ -282,7 +282,7 @@ class DependencyTests(unittest.TestCase):
         library = _composer(type="library", require={"psr/log": "^3"})
         self.assertEqual(self._run(library), Result.passed("dependencies are declared in composer.json (Composer)"))
         platform = _composer(require={"php": ">=8.3", "ext-mbstring": "*"})
-        self.assertEqual(self._run(platform), Result.passed("no dependencies are declared"))
+        self.assertEqual(self._run(platform), Result.skipped("no dependencies are declared"))
 
     def test_a_list_of_licenses_is_a_choice(self) -> None:
         mit = "Permission is hereby granted, free of charge, to any person obtaining a copy\n"

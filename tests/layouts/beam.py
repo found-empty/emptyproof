@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, UNMANAGED, ProjectLayout
 
 LAYOUTS = (
     ProjectLayout(
@@ -13,10 +13,11 @@ LAYOUTS = (
         },
         languages=frozenset({"Elixir"}),
         build_systems=frozenset({"Mix"}),
-        skipped=frozenset({"dependency-audit"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="rebar3 Erlang",
+        skipped=UNMANAGED,
         files={"rebar.config": "{erl_opts, [debug_info]}.\n", "src/shop.erl": "-module(shop).\n"},
         languages=frozenset({"Erlang"}),
         build_systems=frozenset({"rebar3"}),

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from emptyproof.core import Result
-from emptyproof.policy import either, skipped_or_unknown
+from emptyproof.policy import either, nothing_declared, skipped_or_unknown
 from emptyproof.policy import files as files_listed
 from emptyproof.questions.dependencies import DependencyAnswer
 
@@ -13,7 +13,7 @@ def _declared(answer: DependencyAnswer) -> str:
 
 
 def judge_dependencies(answer: DependencyAnswer, *, allow_unknown: bool) -> Result:
-    """Pass when declared and locked (or no lock asked), or nothing declared; declared but not locked warns."""
+    """Skip a unit that declares nothing; pass when declared and locked (or no lock asked); not locked warns."""
     settled = skipped_or_unknown(
         answer.answer,
         answer.unknowns,
@@ -24,13 +24,9 @@ def judge_dependencies(answer: DependencyAnswer, *, allow_unknown: bool) -> Resu
     if settled is not None:
         return settled
     if not answer.declared:
-        if not answer.suggested:
-            return Result.passed("no dependencies are declared")
         suggested = either(answer.suggested)
-        return Result.passed(
-            "no dependencies are declared",
-            f"if the project has dependencies, consider a dependency manager: {suggested}",
-        )
+        hint = f"if the project has dependencies, consider a dependency manager: {suggested}"
+        return nothing_declared(*((hint,) if answer.suggested else ()))
     if not answer.lock_required:
         return Result.passed(_declared(answer))
     if answer.locked:

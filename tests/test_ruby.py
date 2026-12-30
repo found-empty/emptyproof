@@ -430,7 +430,7 @@ class DependencyTests(unittest.TestCase):
     def test_a_gem_need_not_lock(self) -> None:
         gemspec = {"app.gemspec": 'Gem::Specification.new { |s| s.add_dependency "rack" }\n'}
         self.assertEqual(self._run(gemspec), Result.passed("dependencies are declared in app.gemspec (Bundler)"))
-        self.assertEqual(self._run({}), Result.passed("no dependencies are declared"))
+        self.assertEqual(self._run({}), Result.skipped("no dependencies are declared"))
 
     def test_the_gemspec_licenses_are_a_choice(self) -> None:
         mit = "Permission is hereby granted, free of charge, to any person obtaining a copy\n"

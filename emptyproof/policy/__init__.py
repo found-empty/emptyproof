@@ -85,6 +85,12 @@ def skipped_or_unknown(
     return None
 
 
+def nothing_declared(*details: str, so: str = "") -> Result:
+    """The answer of every dependency check where a unit declares no dependencies: nothing to judge, so skipped
+    (#984). `so` is what there is then none to do (`audit`, `update`)."""
+    return Result.skipped("no dependencies are declared" + (f", so there are none to {so}" if so else ""), *details)
+
+
 def either(items: Iterable[str]) -> str:
     """`a`, `a or b`, `a, b or c`."""
     items = list(items)

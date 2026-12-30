@@ -15,7 +15,7 @@ from emptyproof import policy_tables
 from emptyproof.core import Detail
 from emptyproof.evidence import PRE_COMMIT_CONFIGURATION
 from emptyproof.facts import ActionStep, CiConfiguration, CiJob, Facts, Origin, StepReference, Unknown
-from emptyproof.facts.dependencies import directory_of
+from emptyproof.facts.dependencies import directory_of, known_package_managers
 from emptyproof.facts.roles import role
 from emptyproof.facts.tools import within
 from emptyproof.facts.updates import (
@@ -31,7 +31,7 @@ from emptyproof.facts.updates import (
     versioned_image,
 )
 from emptyproof.questions import Answer, LanguageAnswers, Question, answer_dict, units_of, unread
-from emptyproof.questions.dependencies import declared_in
+from emptyproof.questions.dependencies import dependency_answer
 from emptyproof.questions.pinning import LOCAL_PREFIXES
 from emptyproof.remote import is_remote
 from emptyproof.tools.updaters import (
@@ -226,13 +226,16 @@ def _answer(found: Iterable[Updatable], unknowns: tuple[Detail, ...]) -> Answer:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UpdatesAnswer:
     """Whether `language`'s dependencies in `unit` are updated: `found`, each updatable manifest; `declared`, the
-    managers declared for. Impossible when no updater can update any (R packages); yes when nothing is declared."""
+    managers declared for; `unread`, the unit's manifests that could not be read. Impossible when no updater can
+    update any (R packages); yes when nothing is declared; unknown, where nothing read is left out, when a manifest
+    could not be read."""
 
     language: str
     unit: str = "."
     answer: Answer
     found: tuple[Updatable, ...] = ()
     declared: tuple[str, ...] = ()
+    unread: tuple[str, ...] = ()
     configured: Configured
 
     def as_dict(self) -> dict[str, object]:
@@ -241,24 +244,28 @@ class UpdatesAnswer:
             self.answer,
             declared=list(self.declared),
             found=[updatable.as_dict() for updatable in self.found],
-            unknowns=list(self.configured.unknowns),
+            unknowns=[*self.unread, *self.configured.unknowns],
         )
 
 
-def updates_answer(language: str, facts: Facts, unit: str = ".") -> UpdatesAnswer:
+def updates_answer(language: str, facts: Facts, unit: str) -> UpdatesAnswer:
     """Whether `language`'s dependencies in `unit` are updated automatically."""
     found = configured(facts)
-    declared = tuple(dict.fromkeys(declared_in(language, facts, unit)))
+    asked = dependency_answer(language, facts, known_package_managers(), unit)
+    declared = tuple(dict.fromkeys(asked.declared))
     updatable = tuple(
         _updatable(manager, directory_of(path), (path,), found) for manager, path in declared if updated_by(manager)
     )
     answer = Answer.IMPOSSIBLE if declared and not updatable else _answer(updatable, found.unknowns)
+    if asked.unknowns and answer is Answer.YES:
+        answer = Answer.UNKNOWN  # a manifest that could not be read may declare some that nothing updates (#984)
     return UpdatesAnswer(
         language=language,
         unit=unit,
         answer=answer,
         found=updatable,
         declared=tuple(dict.fromkeys(manager for manager, _ in declared)),
+        unread=asked.unknowns,
         configured=found,
     )
 
