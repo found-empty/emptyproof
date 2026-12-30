@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import json
 import unittest
 from collections.abc import Mapping
@@ -14,8 +15,10 @@ from emptyproof.ecosystems.rust import RUST
 from emptyproof.facts import Facts
 from emptyproof.facts.audit import AUDIT, RUNS
 from emptyproof.policy.audit import judge_audit
+from emptyproof.questions import Answer
 from emptyproof.questions.audit import audit_answer
-from emptyproof.questions.tooling import tool_answer
+from emptyproof.questions.audit import dependency_audit as dependency_audit_answers
+from emptyproof.questions.tooling import ToolAnswer, tool_answer
 from tests.support import (
     CI_FILES,
     GITHUB_WORKFLOW,
@@ -24,6 +27,7 @@ from tests.support import (
     ci_running,
     github_job,
     make_context,
+    project_facts,
     run_as,
     temp_project,
 )
@@ -136,6 +140,54 @@ class DependencyAuditTests(unittest.TestCase):
     def test_passes_with_the_well_configured_fixture(self) -> None:
         result = self._run(PYTHON, dict(WELL_CONFIGURED_PYTHON))
         self.assertEqual(result, Result.passed("CI audits the dependencies with pip-audit"))
+
+
+class UnreadManifestTests(unittest.TestCase):
+    """Upstream #1022: a manifest that could not be read is unknown, as for the other dependency checks."""
+
+    UNREAD: ClassVar = {"pyproject.toml": "[project\n", "a.py": "x = 1\n"}
+
+    def _run(self, files: dict[str, str], options: Options | None = None) -> Result:
+        return run_as(self, dependency_audit, {**files, **_steps({"run": "pytest"})}, PYTHON, options=options)
+
+    def test_nothing_read_declares_a_dependency_so_no_audit_is_known_to_be_missing(self) -> None:
+        result = self._run(self.UNREAD)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertEqual(
+            result.message, "whether CI audits the dependencies is unknown: some of what it runs could not be read"
+        )
+        self.assertIn("(pyproject.toml)", result.details[0])
+        [answer] = dependency_audit_answers("Python", project_facts({**self.UNREAD, **_steps({"run": "pytest"})})).units
+        self.assertEqual(answer.as_dict()["unreadable"], list(answer.unreadable))
+        self.assertEqual(len(answer.unreadable), 1)
+        allowed = self._run(self.UNREAD, Options(allow_unknown=True))
+        self.assertEqual(allowed, Result.skipped("no dependencies are declared, so there are none to audit"))
+
+    def test_what_ci_runs_and_could_not_be_read_is_named_too(self) -> None:
+        jobs = {"t": {"steps": [{"run": "pytest"}]}, "r": {"uses": "some/org/.github/workflows/audit.yml@v1"}}
+        result = run_as(self, dependency_audit, {**self.UNREAD, GITHUB_WORKFLOW: json.dumps({"jobs": jobs})}, PYTHON)
+        self.assertEqual(result.status, Status.UNKNOWN)
+        self.assertIn("(pyproject.toml)", result.details[0])
+        self.assertIn("some/org/.github/workflows/audit.yml@v1", result.details[1])
+
+    def test_a_language_no_tool_audits_has_no_manifest_to_name(self) -> None:
+        facts = project_facts({**self.UNREAD, **_steps({"run": "pytest"})})
+        [found] = dependency_audit_answers("Python", facts).units
+        asked = ToolAnswer(**{field.name: getattr(found, field.name) for field in dataclasses.fields(ToolAnswer)})
+        answer = audit_answer(dataclasses.replace(asked, answer=Answer.IMPOSSIBLE), facts)
+        self.assertEqual((audit_answer(asked, facts).unreadable != (), answer.unreadable), (True, ()))
+
+    def test_what_is_read_and_not_audited_fails_whatever_else_is_unread(self) -> None:
+        result = self._run({**self.UNREAD, "requirements.txt": "requests==2.0\n"})
+        self.assertEqual(
+            (result.status, result.message),
+            (Status.FAIL, "no dependency vulnerability audit found in what CI runs"),
+        )
+
+    def test_an_audit_ci_runs_passes_beside_a_manifest_not_read(self) -> None:
+        audited = {**self.UNREAD, **_steps({"run": "pip-audit"})}
+        result = run_as(self, dependency_audit, audited, PYTHON)
+        self.assertEqual(result.status, Status.PASS)
 
 
 class ConanAuditTests(unittest.TestCase):

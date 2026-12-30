@@ -879,3 +879,6 @@ None.
   it is judged in each place. Checks that ask no site (`dependency-audit`) still take it as the unit's. A site is
   built, never depended on, so it always needs a lock; what locks the unit's manager at or above the site locks it,
   as for a unit. A site that declares nothing is skipped, as a unit of code is.
+- 2026-12-30: `dependency-audit` is unknown too where a unit's only manifests could not be read and CI runs no audit
+  (#1022): nothing read declares a dependency, so nothing shows an audit is missing. A manifest that is read, declares
+  dependencies and has no audit is still a failure, whatever else is unread.
