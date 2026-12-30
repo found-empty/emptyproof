@@ -56,7 +56,9 @@ class DependencyManagementTests(unittest.TestCase):
 
     def test_the_fixtures(self) -> None:
         cases = {
-            "well_configured_cpp": _declared("cmake/Dependencies.cmake, conanfile.txt", "Conan, FetchContent"),
+            "well_configured_cpp": _declared(
+                "cmake/Dependencies.cmake, conanfile.txt", "Conan, FetchContent", "conan.lock"
+            ),
             "well_configured_python": _declared("pyproject.toml", "Python packages", "uv.lock"),
             # The fuzz crate is a unit of its own, not judged for the product's dependencies (upstream #188): its
             # fuzz/Cargo.toml is not named. A library need not commit its lock file.
@@ -122,11 +124,11 @@ class VendoringTests(unittest.TestCase):
         result = run_in_every_layout(
             self, dependency_management, {**WELL_CONFIGURED, ".gitmodules": '[submodule "x"]\n\tpath = x\n'}
         )
-        expected = Result.passed(
-            "dependencies are declared in cmake/Dependencies.cmake, conanfile.txt (Conan, FetchContent); the "
-            "repository fetches git submodules"
+        message = (
+            "dependencies are declared in cmake/Dependencies.cmake, conanfile.txt (Conan, FetchContent) and locked "
+            "in conan.lock; the repository fetches git submodules"
         )
-        self.assertEqual(result, expected)
+        self.assertEqual((result.status, result.message, result.details), (Status.PASS, message, ()))
 
     def test_an_unknown_answer_stays_an_error_whatever_is_vendored(self) -> None:
         files = {"pyproject.toml": "[project\n", ".gitmodules": ""}
@@ -159,12 +161,13 @@ class CAndCxxTests(unittest.TestCase):
             "conanfile.txt": "",
             "subprojects/zlib.wrap": "",
         }
+        result = self._run(files)
+        where = "cmake/deps.cmake, conanfile.txt, subprojects/zlib.wrap and 1 more"
         self.assertEqual(
-            self._run(files),
-            _declared(
-                "cmake/deps.cmake, conanfile.txt, subprojects/zlib.wrap and 1 more", "CPM, Conan, Meson wraps, vcpkg"
-            ),
+            (result.status, result.message),
+            (Status.WARN, f"dependencies are declared in {where} (CPM, Conan, Meson wraps, vcpkg) but not locked"),
         )
+        self.assertEqual(len(result.details), 2)  # vcpkg's baseline and Conan's lockfile (#986)
 
     def test_commented_out_calls_declare_nothing(self) -> None:
         self.assertEqual(self._run({"CMakeLists.txt": "# FetchContent_Declare(x)\n"}).message, NO_DEPENDENCIES.message)

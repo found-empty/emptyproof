@@ -1,0 +1,22 @@
+# dependency-management: package managers whose lock is a file, or a key of their manifest, told by this table alone
+# (#986). `lock`: when a lock is asked (always, applications or never, as `facts.dependencies.Lock`). `lockfiles`:
+# files that lock by being committed. `lock_keys`: for each file, the keys any one of which, set, locks. `nested_locks`:
+# whether a lock in a folder below a unit's locks the unit. `lock_hint`: what to do where the lock is missing.
+
+# A baseline is the registry commit every port version is taken from.
+[vcpkg]
+lock = "always"
+# A baseline is of its own manifest.
+nested_locks = false
+lock_hint = "set builtin-baseline in vcpkg.json (vcpkg x-update-baseline --add-initial-baseline), so every build takes its ports from one registry commit"
+
+[vcpkg.lock_keys]
+"vcpkg.json" = [["builtin-baseline"], ["vcpkg-configuration", "default-registry", "baseline"]]
+"vcpkg-configuration.json" = [["default-registry", "baseline"]]
+
+[Conan]
+lock = "always"
+# Conan takes conan.lock from the recipe's folder.
+nested_locks = false
+lockfiles = ["conan.lock"]
+lock_hint = "commit conan.lock (conan lock create), so every build resolves the recipe revisions it was tested with"

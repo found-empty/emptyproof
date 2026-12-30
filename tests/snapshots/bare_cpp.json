@@ -342,16 +342,22 @@
         "language": "C++",
         "units": [
           {
-            "answer": "yes",
+            "answer": "no",
             "declared": [
               {
                 "manager": "Conan",
                 "manifest": "conanfile.txt"
               }
             ],
-            "fetched": [],
+            "fetched": [
+              {
+                "dependency": "zlib/1.3.1",
+                "manifest": "conanfile.txt",
+                "pin": "version"
+              }
+            ],
             "language": "C++",
-            "lock_required": false,
+            "lock_required": true,
             "locked": [],
             "unit": ".",
             "unknowns": []
@@ -1400,9 +1406,12 @@
     },
     "dependency-management": {
       "details": [
+        "conanfile.txt: zlib/1.3.1 is a version, not a recipe revision",
+        "commit conan.lock (conan lock create), so every build resolves the recipe revisions it was tested with",
+        "lock them, or pin each to its recipe revision (name/version#revision)",
         "fetch third-party code with the ecosystem's package manager instead of committing a copy of it"
       ],
-      "message": "third-party code is committed (third_party/); dependencies are declared in conanfile.txt (Conan)",
+      "message": "third-party code is committed (third_party/); dependencies are declared in conanfile.txt (Conan) but not locked; of the 1 fetched, 1 is loosely pinned",
       "status": "WARN"
     },
     "dependency-updates": {

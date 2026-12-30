@@ -7,7 +7,7 @@ required). A `PackageManager` says how its facts are judged.
 from __future__ import annotations
 
 import enum
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from emptyproof import policy_tables
 from emptyproof.components import known
 from emptyproof.facts import Command, Fact, Origin
-from emptyproof.facts.manifests import load_toml
+from emptyproof.facts.manifests import load_toml, nested, read_json
 from emptyproof.facts.paths import directory_of
 from emptyproof.facts.settings import Read, SettingsReader, unreadable
 
@@ -80,7 +80,7 @@ class Library(Fact):
 
 class Lock(enum.StrEnum):
     """When a lock is required: `always` (the lockfile is not published, so libraries commit one too), for
-    `applications` only, or `never` (no lockfile exists)."""
+    `applications` only, or `never` (the manager has no lock)."""
 
     ALWAYS = "always"
     APPLICATIONS = "applications"
@@ -124,8 +124,8 @@ type Dependencies = tuple[Iterable[str], Iterable[str]]
 type ListDependencies = Callable[[str, str], Dependencies]
 
 
-# What a manifest fetches itself.
-type Fetches = Callable[[Origin, str], Iterable[Fetched]]
+# What a manifest fetches itself, and what of it could be read only in part.
+type Fetches = Callable[[Origin, str], Iterable[Fact]]
 _TABLES = policy_tables.load("fetches")["tables"]
 _SPECIFIERS = policy_tables.load("fetches")["specifiers"]
 
@@ -191,7 +191,9 @@ def fetched_specifier(
         yield Fetched(origin=origin, manager=manager, shown=named, url=address, archive=True, hashed=hashed)
 
 
-def fetched_tables(manager: str, tables: Callable[[dict[str, object]], Iterable[object]]) -> Fetches:
+def fetched_tables(
+    manager: str, tables: Callable[[dict[str, object]], Iterable[object]]
+) -> Callable[[Origin, str], Iterator[Fetched]]:
     """What a TOML manifest of `manager` fetches: each entry of the dependency `tables` it holds. One that does not
     parse raises the ValueError its reader reports."""
 
@@ -263,6 +265,18 @@ def manifest_reader(
     itself), and is an application or library. An unparsable manifest is unknown."""
     read = _manifest(manager, declares, application, library, lists, fetches)
     return SettingsReader(name=name, files=files, read=read)
+
+
+def key_lock_reader(*, manager: str, keys: Mapping[str, Iterable[Iterable[str]]]) -> SettingsReader:
+    """A reader of the JSON files of `manager` that lock where one of their `keys` is set (vcpkg's baseline). One
+    that does not parse locks nothing: its manifest's reader, or data-wellformed, reports it."""
+
+    def read(path: str, text: str) -> Iterator[Fact]:
+        document = read_json(text)
+        if any(nested(document, *key) for key in keys[PurePosixPath(path).name]):
+            yield Locked(origin=Origin(path=path), manager=manager)
+
+    return SettingsReader(name=f"{manager} lock settings", files=tuple(keys), read=read)
 
 
 def lockfile_reader(*, manager: str, files: tuple[str, ...], name: str = "") -> SettingsReader:

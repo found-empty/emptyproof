@@ -858,3 +858,10 @@ None.
   unseen, but nothing records their origin or keeps them current. `branch =` alone passes, with a note. `--remote`
   behind a command that is not read is unknown. `actions/checkout`'s `submodules:` uses the recorded commit, so it does
   not float. A same-owner submodule (a relative URL included) is a dependency too; its code's role is unchanged.
+- 2026-12-30: Conan and vcpkg are asked for a lock, as Cargo and npm are (#986): `conan.lock` is Conan's, and vcpkg's is
+  a baseline (`builtin-baseline`, or the default registry's in `vcpkg-configuration.json`). Without one the dependencies
+  are declared but not locked (WARN). A Conan reference without its recipe revision is a version on the pin scale
+  (WARN), which `conan.lock` settles. A lock in a folder below locks nothing above it: Conan takes `conan.lock` from the
+  recipe's folder, and a baseline is of its own manifest. A Python recipe that does not parse (Python 2, for Conan 1)
+  is still a recipe; that its requirements are not read is a note. Both managers' locks are told by
+  `policy/package_managers.toml`.
