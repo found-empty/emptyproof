@@ -21,6 +21,8 @@ PRE_COMMIT_HOOKS = "pre-commit hooks"
 # What the repository itself fetches besides (#985).
 GIT_SUBMODULES = "git submodules"
 DEVCONTAINER_FEATURES = "dev container features"
+# One pinned by digest, which fewer updaters move (#988).
+PINNED_FEATURES = "dev container features at a digest"
 # Container images named at a version (`postgres:16`, `python:3.13-slim@sha256:…`).
 GITHUB_IMAGES = "GitHub Actions images"
 GITLAB_IMAGES = "GitLab images"
@@ -101,6 +103,7 @@ __all__ = [
     "GITLAB_IMAGES",
     "GITLAB_PROJECT_INCLUDES",
     "GIT_SUBMODULES",
+    "PINNED_FEATURES",
     "PRE_COMMIT_HOOKS",
     "BaseImage",
     "Reused",

@@ -865,6 +865,13 @@ None.
   recipe's folder, and a baseline is of its own manifest. A Python recipe that does not parse (Python 2, for Conan 1)
   is still a recipe; that its requirements are not read is a note. Both managers' locks are told by
   `policy/package_managers.toml`.
+- 2026-12-30: `dependency-updates` asks for an updater of each manager and fetch kind one supports (#988), by
+  Dependabot's and Renovate's documentation and source: vcpkg's baseline (Dependabot), Conan (Renovate), Bazel's
+  `bazel_dep` and a WORKSPACE file's rules (both, Dependabot in its entry's own directory), git submodules, pre-commit
+  hooks and dev container features at a tag (both; Renovate's `git-submodules` and `pre-commit` are opt-in), a feature
+  at a digest (Renovate). Neither lists CMake or Meson, and a MODULE.bazel's overrides are moved by neither in full,
+  so CPM, FetchContent, wraps and overrides are skipped, and said beside what an updater does update. The table is
+  `policy/dependency_updates.toml`.
 - 2026-12-30: A documentation site's dependencies are judged by its generator's package manager
   (`policy/site_dependencies.toml`), in the site's own place (#987). Its manifests are those in the site's folder or
   below, the deepest site's where one is below another; with none there, those above it in its unit. A manifest in a

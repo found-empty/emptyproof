@@ -133,7 +133,10 @@ def judge_updates(answer: UpdatesAnswer, *, allow_unknown: bool) -> Result:
     )
     if settled is not None:
         return settled
-    return _judged(answer.found, answer.configured, "dependencies", named=True)
+    # What no updater supports is said beside what one does (#988).
+    none = tuple(manager for manager in answer.declared if manager not in {found.subject for found in answer.found})
+    result = _judged(answer.found, answer.configured, "dependencies", named=True)
+    return result.with_details(f"no updater can update the dependencies ({both(none)})") if none else result
 
 
 def judge_reused(answer: ReusedAnswer, *, allow_unknown: bool) -> Result:

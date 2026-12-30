@@ -335,6 +335,11 @@ def _job_images(facts: Facts) -> Iterator[tuple[str, str, str]]:
             yield from ((kind, ".", job.origin.path) for image in images if versioned_image(image))
 
 
+def _read_from(kind: str, path: str) -> str:
+    """The directory an updater's entry names to read a `kind` reference in `path`."""
+    return "." if kind in _strings(_table()["dependabot"]["from_the_root"]) else directory_of(path)
+
+
 def _references(facts: Facts) -> Iterator[tuple[str, str, str]]:
     """(kind, directory, path) of each versioned reference the project reuses in code it runs as its own. Only the
     root's pre-commit configuration counts."""
@@ -342,7 +347,7 @@ def _references(facts: Facts) -> Iterator[tuple[str, str, str]]:
         *_github_references(facts),
         *_job_images(facts),
         *(
-            (fact.kind, directory_of(fact.origin.path), fact.origin.path)
+            (fact.kind, _read_from(fact.kind, fact.origin.path), fact.origin.path)
             for fact in facts.of(Reused)
             if fact.kind != PRE_COMMIT_HOOKS or fact.origin.path in _PRE_COMMIT_FILES
         ),
