@@ -35,6 +35,7 @@ combination could also run, and what the project could also use.
 | gate CI | `--strict`, `--require`, `--require-tier`, `--min-completeness` ([gates](score.md#gates)); `--compare`, `--no-regression` ([since an earlier score](score.md#since-an-earlier-score)) |
 | choose what is read | `--allow-unknown`, `--plugin-dir` ([plugins](plugins.md)) |
 | see the validator's own view | `--map`, `--facts`, `--answers` ([the architecture](architecture.md)) |
+| see what the project silences | `--silences` ([silences](#silences)) |
 
 What `--help` leaves out:
 
@@ -74,10 +75,42 @@ What `--help` leaves out:
 - **Same output every run.** Two runs of one commit print the same bytes in every format: no timings, clock or
   absolute paths. Timings show only in the progress on stderr and in the TUI.
 
+## Silences
+
+`--silences` lists every way the project silences its own checks, with what each one reaches
+([#974](https://github.com/found-empty/emptyproof/issues/974)). It runs no check and gives no score. It takes
+`--format`, `--exclude`, `--auxiliary` and `--primary`; `--html FILE` also writes its page to a file.
+
+- **Configuration first**, since one line there silences many files: rules a tool's settings turn off, and compiler
+  warnings a build file or a CI command line turns off. Each lists the files it reaches with their line counts: a
+  tool's every file, the files its paths match, or the files of the targets a build option applies to.
+- **Inline markers**, by tool: how many, how many turn everything off or give no reason, how many in a thousand
+  lines of their languages, and each reason with its places.
+- **CI**: commands and steps whose failure can't fail their job, and test runs that select no test. A command that
+  only runs late (after merge, by hand) is not one: its failure still fails its run.
+- **Totals by role**, so silenced test code doesn't hide in the product's numbers. A file's lines count once. Code
+  `--auxiliary` or `--primary` names is under `auxiliary`; silences that reach no file are under `no file`.
+
+- **Not read**: each file or CI job the tool could not read. A silence written there is not listed, so a report
+  with anything here does not show that there are no more.
+
+What it does not work out:
+
+- **A region or an item.** A marker that opens a region (`NOLINTBEGIN`, `#pragma ... push`) or sits on a function
+  or item (`#[allow]`) counts as its own line. One that covers the rest of its file (`# fmt: off` never turned back
+  on) counts from its line to the end.
+- **Some reaches.** A compiler warning a CI command line turns off, a build option whose targets aren't known, and
+  a setting that names code and no path (mutant_strain `arid`, cargo-mutants `exclude_re`) say their reach is not
+  worked out.
+- **Some lines.** A marker for the whole file (`# ruff: noqa`) has no line. A setting's line is the first line of
+  code naming its rule under the setting's key; it has none where the rule is not written out.
+
+Lines are a file's physical lines, not only its code.
+
 ## JSON outputs
 
-Every JSON output (`--format json`, `--map`, `--facts`, `--answers`, and `--list` or `--support-matrix` with `--format
-json`) is an envelope naming its format and version, `{"format": "results", "version": "11", "results": [...]}`, with a
-JSON Schema in `emptyproof/schemas`. In `results`, each check, place and next step has a stable `id`, and each
-detail the `file` and `line` it is about ([Ids and locations](architecture.md#ids-and-locations)); `about` holds what is
-shown without being judged.
+Every JSON output (`--format json`, `--map`, `--facts`, `--answers`, and `--list`, `--support-matrix` or `--silences`
+with `--format json`) is an envelope naming its format and version, `{"format": "results", "version": "11", "results":
+[...]}`, with a JSON Schema in `emptyproof/schemas`. In `results`, each check, place and next step has a stable `id`,
+and each detail the `file` and `line` it is about ([Ids and locations](architecture.md#ids-and-locations)); `about`
+holds what is shown without being judged.

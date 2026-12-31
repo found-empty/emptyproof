@@ -115,10 +115,10 @@ if TYPE_CHECKING:
 # manifest, in the site's place (#987); 92 Bazel's dependencies and dev container features want an updater (#988); 93
 # dependency-audit is unknown where a unit's only manifests could not be read (#1022); 94 a whole file's noqa that names
 # rules is read (#1024); 95 a reason justifies only what it is written for (#1023).
-SCORE_VERSION = "95"
+SCORE_VERSION = "96"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
-POLICY_DIGEST = "79fac74ffe180881"
+POLICY_DIGEST = "31e981628c9a3892"
 
 # The policy tables, with their reasons: policy/score.toml (upstream #440).
 _TABLE = policy_tables.load("score")

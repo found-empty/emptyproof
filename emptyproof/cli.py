@@ -121,6 +121,11 @@ def _add_listing_options(parser: argparse.ArgumentParser) -> None:
     for name, what in _DUMPS.items():
         parser.add_argument(f"--{name}", action="store_true", help=f"print {what} as JSON and exit")
     parser.add_argument(
+        "--silences",
+        action="store_true",
+        help="print every way the project silences its own checks, with what each reaches, and exit (see --format)",
+    )
+    parser.add_argument(
         "--explain",
         metavar="CHECK",
         help="explain a check: what it looks for, why it matters, and the tools it recognises for each language",
@@ -354,6 +359,17 @@ def _dump(context: Context, arguments: argparse.Namespace) -> object:
     return versioned("map", context.structure.as_dict())
 
 
+def _dumped(context: Context, arguments: argparse.Namespace) -> str:
+    """What replaces the analysis: --silences in its --format (its page also written to --html), or a JSON dump."""
+    if arguments.silences:
+        found = api.silences_of(context.facts)
+        if arguments.html is not None:
+            page = api.rendered_silences(found, "html", __version__)
+            arguments.html.write_text(page, encoding="utf-8")  # pragma: no mutate (UTF-8 by any spelling)
+        return api.rendered_silences(found, arguments.format, __version__)
+    return json.dumps(_dump(context, arguments), indent=2) + "\n"
+
+
 def _utf8_output() -> None:
     """Reports piped or redirected are UTF-8 files, whatever the locale's code page (Windows' cp1252 has no ✅)."""
     if not sys.stdout.isatty() and isinstance(sys.stdout, io.TextIOWrapper):
@@ -417,9 +433,9 @@ def _run(
     before = _earlier_score(arguments, dump)
     if isinstance(before, str):
         return _usage_error(parser, before)
-    if arguments.facts or arguments.map or arguments.answers:
+    if arguments.facts or arguments.map or arguments.answers or arguments.silences:
         try:
-            print(json.dumps(_dump(context, arguments), indent=2))
+            print(_dumped(context, arguments), end="")
         except ExtractionError as failed:
             return _extraction_failed(parser, failed)
         return EXIT_SUCCESS
@@ -506,7 +522,9 @@ def _holds_ground(parser: argparse.ArgumentParser, arguments: argparse.Namespace
 
 def _unscored(arguments: argparse.Namespace) -> str:
     """The option replacing the analysis (so no score), or ""."""
-    return next((f"--{name}" for name in ("facts", "map", "answers", "tui") if getattr(arguments, name)), "")
+    names = ("facts", "map", "answers", "silences", "tui")
+    given = (f"--{name}" for name in names if getattr(arguments, name))
+    return next(given, "")  # pragma: no mutate (None reads the same: no such option)
 
 
 def _meets_floors(parser: argparse.ArgumentParser, arguments: argparse.Namespace, analysis: Analysis) -> bool:

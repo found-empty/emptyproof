@@ -34,6 +34,11 @@ print(api.render(analysis, "markdown", scored=True))
 - **`render(analysis, format, *, scored=False) -> str`:** the report as `--format text|markdown|json|html` prints it,
   without colour; `scored=True` adds the score, as `--score` does.
 
+- **`silences(analysis) -> Silences`:** every way the project silences its own checks, one `Silence` record each
+  with the files it reaches, the `Total`s by role, and `incomplete`: what was not read, where a silence would not
+  be listed. `Silences.as_dict()` is `--silences --format json`.
+- **`render_silences(analysis, format) -> str`:** what `--silences --format text|markdown|json|html` prints.
+
 Nothing extracts again after `analyse`: the other functions read the same analysis.
 
 ## Errors
@@ -50,8 +55,8 @@ Nothing extracts again after `analyse`: the other functions read the same analys
 
 ## Views
 
-Views of what emptyproof read (silences, code roles, CI compilers, warning settings, warnings as errors) are added
-one at a time: [#974](https://github.com/found-empty/emptyproof/issues/974),
+`silences` is the first view of what emptyproof read. The others (code roles, CI compilers, warning settings,
+warnings as errors) are added one at a time:
 [#989](https://github.com/found-empty/emptyproof/issues/989),
 [#990](https://github.com/found-empty/emptyproof/issues/990),
 [#991](https://github.com/found-empty/emptyproof/issues/991) and

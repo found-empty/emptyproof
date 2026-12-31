@@ -80,6 +80,11 @@ key = ["*"]
 [PIT]
 key = ["*"]
 
+# mutant_strain: `exclude` and `arid` keep code from mutation, `ignore.mutants` accepts survivors, and a safety net
+# set below its default lets a broken mutant pass (`strength.toml` lists the nets that only warn by default).
+[mutant_strain]
+key = ["*"]
+
 # The tools below are named for their inline suppressions (`eslint-disable`, `//nolint`, `rubocop:disable`) and
 # ESLint's path switch-offs: one that turns off only rules not listed here turns off lint rules that find no bugs, which
 # costs nothing. A tool not named in this file finds bugs with every rule (cppcheck, Error Prone, PHPStan).

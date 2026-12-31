@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from functools import cache
 from itertools import dropwhile
@@ -26,6 +26,7 @@ from emptyproof.facts.arguments import COMPILERS
 from emptyproof.facts.paths import directory_of
 from emptyproof.facts.roles import fixture_data
 from emptyproof.facts.tools import GLOB, pattern_matches
+from emptyproof.parsing import Span
 
 BLANKET, KEY, STYLISTIC = "blanket", "key", "stylistic"
 GLOBAL, FILE = "global", "file"
@@ -249,18 +250,38 @@ def _entry(lines: list[str], glob: str) -> range:
     return range(start, (closes[0] if "[" in code[start] and closes else start) + 1)
 
 
+def _written(lines: list[str], diagnostic: str, glob: str, globs: Iterable[str]) -> Iterator[tuple[int, str]]:
+    """Each line (from 0) that turns `diagnostic` off for `glob`, with how it names it: a line of the glob's entry,
+    or for one off everywhere, or for paths with no entry of their own, a line of no path's entry."""
+    scoped = {number for each in globs for number in _entry(lines, each)}
+    own = _entry(lines, glob) if glob else range(0)
+    for number in own or [number for number in range(len(lines)) if number not in scoped]:
+        if (name := _named(lines[number], diagnostic)) is not None:
+            yield number, name
+
+
+def _placed(setting: Setting, text: str | None, diagnostic: str, glob: str, globs: Iterable[str]) -> Origin:
+    """The setting's origin with the line that turns `diagnostic` off, where its reader kept none and one names it:
+    the first line of code naming it at or after the setting's own key, or with no such key in the file, the first."""
+    if setting.origin.span or text is None:
+        return setting.origin
+    lines = text.splitlines()
+    code = [
+        number for number, _ in _written(lines, diagnostic, glob, globs) if not _COMMENT.match(lines[number].strip())
+    ]
+    key = re.compile(rf"""^\s*(?:[\w"'-]+\.)*["']?{re.escape(setting.key.split(".")[-1])}["']?\s*[=:]""")
+    keyed = [number for number, line in enumerate(lines) if key.search(line)]
+    under = [number for number in code if keyed and number >= keyed[0]]
+    return replace(setting.origin, span=Span((under or code)[0] + 1)) if code else setting.origin
+
+
 def _justified(text: str, diagnostic: str, glob: str, globs: Iterable[str]) -> bool:
     """Whether a comment on the line naming `diagnostic`, or the line above, gives a reason. For a rule off for the
     paths `glob` names, a line of that entry; for one off everywhere, or for paths with no entry of their own, a
     line of no path's entry (`globs`: every path's of the file), so a reason is of what it is written for (#1023)."""
     lines = text.splitlines()
-    scoped = {number for each in globs for number in _entry(lines, each)}
-    own = _entry(lines, glob) if glob else range(0)
-    rows = own or [number for number in range(len(lines)) if number not in scoped]
-    for number in rows:
+    for number, name in _written(lines, diagnostic, glob, globs):
         line = lines[number]
-        if (name := _named(line, diagnostic)) is None:
-            continue
         here = _COMMENT.search(line.split(name, 1)[1])
         above = _COMMENT.match(lines[number - 1].strip()) if number else None
         if any(found and _REASON.search(found["text"].replace(name, "")) for found in (here, above)):
@@ -281,12 +302,12 @@ def disabled_facts(project: Project, facts: Facts, disablers: Iterable[Disabler]
     globs = {path: {glob for _, setting, _, _, glob in found if glob and setting.path == path} for path in paths}
     for disabler, setting, diagnostic, scope, glob in found:
         yield Disabled(
-            origin=setting.origin,
+            origin=_placed(setting, texts.get(setting.path), diagnostic, glob, globs[setting.path]),
             tool=disabler.tool,
             diagnostic=diagnostic,
             kind=disabler.kind(diagnostic),
             scope=scope,
-            # A setting of no file (one a plugin gives) has no comment to give a reason.
+            # A setting of no file (one a plugin gives) has no comment to give a reason, nor a line.
             justified=setting.path in texts and _justified(texts[setting.path], diagnostic, glob, globs[setting.path]),
             why=disabler.why(diagnostic),
             glob=glob,
@@ -307,6 +328,12 @@ _COMPILER_OFF = re.compile(
 )
 
 
+def compiler_off(word: str) -> str | None:
+    """The kind of warnings a compiler option turns off (`BLANKET` for all of them); None for any other option."""
+    found = _COMPILER_OFF.match(word)
+    return None if found is None else diagnostics("compiler").kind(found["gnu"] or found["msvc"] or "*")
+
+
 def compiler_disabled(commands: Iterable[Command]) -> Iterator[Disabled]:
     """Compiler warnings turned off on CI compiler command lines; only compilers, as `-w` means other things
     elsewhere (`grep -w`)."""
@@ -315,13 +342,8 @@ def compiler_disabled(commands: Iterable[Command]) -> Iterator[Disabled]:
         if not argv or not COMPILERS.match(argv[0]):
             continue
         for word in argv[1:]:
-            found = _COMPILER_OFF.match(word)
-            if found is None:
-                continue
-            name = found["gnu"] or found["msvc"] or "*"
-            yield Disabled(
-                origin=command.origin, tool="compiler", diagnostic=word, kind=diagnostics("compiler").kind(name)
-            )
+            if (kind := compiler_off(word)) is not None:
+                yield Disabled(origin=command.origin, tool="compiler", diagnostic=word, kind=kind)
 
 
 # A reason in the suppression's own syntax, inside its codes (Rust `reason = "..."`).
@@ -600,6 +622,7 @@ __all__ = [
     "Suppression",
     "Suppressions",
     "compiler_disabled",
+    "compiler_off",
     "configured_off",
     "diagnostics",
     "finding_bugs",

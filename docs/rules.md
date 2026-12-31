@@ -409,9 +409,10 @@ narrow nothing.
   use needs a reason, a `// SAFETY:` comment (or `clippy::undocumented_unsafe_blocks` denied before merge). An
   `unsafe fn` or `unsafe trait` may give it in a doc comment's `# Safety` section instead (the Rust norm,
   `clippy::missing_safety_doc`). One without breaches `compiler-warnings`, the silenced tool's check (#661).
-- Mutation skip markers (mutmut `# pragma: no mutate`, Stryker `// Stryker disable`, cargo-mutants
-  `#[mutants::skip]`; in configuration cargo-mutants `exclude_re` and `exclude_globs`, PIT `excludedMethods` and
-  `excludedClasses`) switch off the mutation tool: suppressions. An equivalent mutant is the legitimate case, so each
+- Mutation skip markers (mutmut `# pragma: no mutate`, Stryker `// Stryker disable`, cargo-mutants `#[mutants::skip]`,
+  mutant_strain `// mutate-off`; in configuration cargo-mutants `exclude_re` and `exclude_globs`, PIT
+  `excludedMethods` and `excludedClasses`, mutant_strain `exclude`, `arid`, `ignore.mutants` and a safety net set
+  below its default) switch off the mutation tool: suppressions. An equivalent mutant is the legitimate case, so each
   needs a reason; a marker without one breaches `mutation-testing`.
 
 A suppression is an allowed exception only when it:

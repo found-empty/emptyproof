@@ -45,6 +45,7 @@ DEFAULTS = {
     "exclude": [],
     "auxiliary": [],
     "strict": False,
+    "silences": False,
     "plugin_dir": [],
     "max_file_size": DEFAULT_MAX_FILE_SIZE,
     "allow_official_tags": False,
