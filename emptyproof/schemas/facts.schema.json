@@ -6,7 +6,7 @@
   "type": "object",
   "properties": {
     "format": { "const": "facts" },
-    "version": { "const": "2" },
+    "version": { "const": "3" },
     "facts": { "$ref": "#/$defs/facts" }
   },
   "required": ["format", "version", "facts"],

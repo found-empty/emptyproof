@@ -31,12 +31,13 @@ SNAPSHOTS = Path(__file__).parent / "snapshots"
 # version in `JSON_FORMATS`, note it in the changelog, then update the pin.
 PINNED = {
     "results": ("12", "03e1536578181640b6423ebb618971ab1e115731d5df6859ccec2681c482c598"),
-    "facts": ("2", "f355451963d0c45c29910bd4e338d582b0ddd885d613502b1cdcdfbe9b919c79"),
+    "facts": ("3", "729bcb1e99514249715a0591c97fa7ca4d257ae78b0068857401d7337c54f269"),
     "answers": ("2", "d9c34496760eff907a93106bfd4fb37c1b91c2834c6f04118b93a98f54e2c893"),
     "map": ("1", "948c665a690d4bdfaa7ee31871feb726f591f63ffee09f57c72bbc653b8f0e01"),
     "checks": ("1", "ed6edb997191987f1d3d5cc210591cd533061950e69a2dd008bb706010ed789d"),
     "support-matrix": ("1", "2bde7f8bcab43d427175efe1b27cb15c08c2b89eec0a381d57bebc4e3c48235b"),
     "project-reports": ("1", "d227659d641b1e47902a02c54b60982e28c588ad7020d53dfef3488d7464bf12"),
+    "code-roles": ("1", "ceb0dd26c08d11ceb1c6e51f262790ce9ab0354cc9647250f11e7c24f3419bbe"),
     "silences": ("1", "64c00c9bc2a1461b9d762efbdfa324d11f16bc68e276e20b9b945b356112f20e"),
 }
 # Per snapshot file: the definition it follows, and whether it holds one item per key (results, by check).

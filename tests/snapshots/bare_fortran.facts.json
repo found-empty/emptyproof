@@ -10,6 +10,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Fortran",
@@ -20,6 +21,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "TOML",
@@ -30,6 +32,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Fortran",
@@ -40,6 +43,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Fortran",

@@ -10,6 +10,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "YAML",
@@ -20,6 +21,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "YAML",
@@ -30,6 +32,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "JSON",
@@ -48,6 +51,7 @@
     },
     {
       "ambiguous": true,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "SQL",
@@ -58,6 +62,7 @@
     },
     {
       "ambiguous": true,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "SQL",

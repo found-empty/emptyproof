@@ -37,6 +37,16 @@ print(api.render(analysis, "markdown", scored=True))
 - **`silences(analysis) -> Silences`:** every way the project silences its own checks, one `Silence` record each
   with the files it reaches, the `Total`s by role, and `incomplete`: what was not read, where a silence would not
   be listed. `Silences.as_dict()` is `--silences --format json`.
+- **`code_roles(analysis) -> CodeRoles`:** each source file as a `CodeRole`: its role (`product`, `test`, `example`,
+  `docs`, `tooling`, `benchmark`, `ci`, `template`, `vendored`) and what tells it, whether the report counts it as
+  auxiliary and what names it so, and for generated code whether an outside generator or the project's own wrote
+  it. `CodeRoles.as_dict()` is its JSON form (format `code-roles`, with a schema).
+  - **Generated code** is told by a header in the file's first lines, in the forms
+    `policy/generated_headers.toml` lists. `generated` is empty where none is recognised, which is not proof the
+    file is hand-written; vendored code is not looked at. A generator that is neither known nor a path of the
+    project's code is `unknown`, with a note in the file's `unread`; so is one named by an import path.
+  - **`incomplete`** names the code whose files are not listed: test data, excluded paths, what a build generates,
+    and files no ecosystem reads.
 - **`render_silences(analysis, format) -> str`:** what `--silences --format text|markdown|json|html` prints.
 
 Nothing extracts again after `analyse`: the other functions read the same analysis.
@@ -55,9 +65,8 @@ Nothing extracts again after `analyse`: the other functions read the same analys
 
 ## Views
 
-`silences` is the first view of what emptyproof read. The others (code roles, CI compilers, warning settings,
-warnings as errors) are added one at a time:
-[#989](https://github.com/found-empty/emptyproof/issues/989),
+`silences` and `code_roles` are the first views of what emptyproof read. The others (CI compilers, warning
+settings, warnings as errors) are added one at a time:
 [#990](https://github.com/found-empty/emptyproof/issues/990),
 [#991](https://github.com/found-empty/emptyproof/issues/991) and
 [#992](https://github.com/found-empty/emptyproof/issues/992).

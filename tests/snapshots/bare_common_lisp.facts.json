@@ -10,6 +10,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Common Lisp",
@@ -20,6 +21,7 @@
     },
     {
       "ambiguous": true,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": null,

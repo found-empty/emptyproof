@@ -14,6 +14,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "YAML",
@@ -24,6 +25,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "YAML",
@@ -34,6 +36,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "YAML",
@@ -44,6 +47,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "YAML",
@@ -54,6 +58,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Meson",
@@ -64,6 +69,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Meson",
@@ -74,6 +80,7 @@
     },
     {
       "ambiguous": true,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": null,

@@ -10,6 +10,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "JSON",
@@ -20,6 +21,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Perl",
@@ -30,6 +32,7 @@
     },
     {
       "ambiguous": true,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": null,
