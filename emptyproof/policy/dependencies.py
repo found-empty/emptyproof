@@ -81,12 +81,13 @@ def _short(result: Result, judged: list[tuple[Fetch, str]], status: Status) -> R
         for found, cause in judged
         if cause == wanted
     ]
+    hints = dict.fromkeys(_PINS[found.pin].get("hint", PIN_HINT) for found, cause in judged if cause)
     if status is Status.UNKNOWN:
         because = next(_PINS[found.pin]["because"] for found, cause in judged if cause == "unknown")
-        return unknown(_ASKS, (), *details, *result.details, PIN_HINT, because=because)
+        return unknown(_ASKS, (), *details, *result.details, *hints, because=because)
     message = f"{result.message}; of the {len(judged)} fetched, {_counts([cause for _, cause in judged])}"
     made = Result.warned if status is Status.WARN else Result.failed
-    return made(message, *details, *result.details, PIN_HINT, **_cause(status))
+    return made(message, *details, *result.details, *hints, **_cause(status))
 
 
 def _cause(status: Status) -> dict[str, str]:

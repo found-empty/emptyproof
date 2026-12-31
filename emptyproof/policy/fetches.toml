@@ -15,6 +15,10 @@ release = { cause = "core-only", said = "is an archive with no content hash" }
 branch = { cause = "absent", said = "is pinned to a branch" }
 none = { cause = "absent", said = "is not pinned" }
 made-up = { cause = "absent", said = "is pinned to a made-up commit: its SHA repeats a pattern" }
+# A Conan reference: with its recipe revision (`name/version#revision`) it is one recipe; without, whichever recipe
+# that version has when it is resolved (#986). `hint` replaces the advice a result gives for the other kinds.
+revision = { cause = "", said = "is pinned to a recipe revision" }
+version = { cause = "core-only", said = "is a version, not a recipe revision", hint = "lock them, or pin each to its recipe revision (name/version#revision)" }
 unresolved = { cause = "unknown", said = "is pinned by a variable nothing sets", because = "a variable names the pin" }
 unparsed = { cause = "unknown", said = "could not be read", because = "a file naming what is fetched does not parse" }
 # A submodule that a command moves to whatever its branch has (`git submodule update --remote`), and one that a
@@ -37,6 +41,14 @@ refs = { tag = "refs/tags/", branch = "refs/heads/" }
 # What an archive's URL ends with.
 suffixes = [".zip", ".tgz", ".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"]
 newest = ["latest", "nightly", "snapshot", "head"]
+
+# Conan: the sections of a conanfile.txt, and the attributes and methods of a conanfile.py, that list references;
+# and what marks a reference's recipe revision.
+[conan]
+requires = ["requires", "tool_requires", "build_requires", "test_requires"]
+# Conan 1: `self.requires.add("zlib/1.2.11")`.
+adds = "add"
+revision = "#"
 
 # CPM and FetchContent: the arguments naming a git repository (with the host a short one stands for), its ref, a
 # version CPM takes the tag from, an archive and its hash; and the hosts of CPM's one-word form (`gh:owner/repo#ref`).

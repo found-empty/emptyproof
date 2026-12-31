@@ -109,8 +109,10 @@ if TYPE_CHECKING:
 # a documentation site's build copies or loads is the site's code (#979); 86 a boolean CMake cache variable is the
 # switch an `option()` is (#996); 87 mutant_strain is a mutation tool for C and C++ (#981); 88 a unit that declares no
 # dependencies skips dependency-management, as it does the other two dependency checks (#984); 89 each dependency
-# fetched outside a registry is a line of dependency-management on the pin scale, submodules included (#985).
-SCORE_VERSION = "89"
+# fetched outside a registry is a line of dependency-management on the pin scale, submodules included (#985); 90
+# Conan and vcpkg are asked for a lock (conan.lock, a vcpkg baseline), and a Conan reference without its recipe
+# revision is a version on the pin scale (#986).
+SCORE_VERSION = "90"
 # Digest of the scored policy files (`policy_tables.SCORED`): a test fails if they change without a new SCORE_VERSION
 # and prints the new digest.
 POLICY_DIGEST = "79fac74ffe180881"
