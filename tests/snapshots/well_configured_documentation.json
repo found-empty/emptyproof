@@ -2,6 +2,23 @@
   "about": [
     {
       "data": {
+        "declared": [
+          "requirements.txt"
+        ],
+        "development": [],
+        "direct": [
+          "mkdocs-material"
+        ],
+        "locked": [
+          "requirements.txt"
+        ]
+      },
+      "group": "Dependencies",
+      "subject": "Python packages",
+      "text": "1 direct dependency, declared in requirements.txt; locked by requirements.txt"
+    },
+    {
+      "data": {
         "declared": {},
         "files": {
           "LICENSE": [
@@ -87,7 +104,7 @@
             "committed": [],
             "inside": 0,
             "language": "MkDocs",
-            "tracked": 13,
+            "tracked": 14,
             "unit": "."
           }
         ]
@@ -502,14 +519,6 @@
       "unit": null
     },
     {
-      "check": "dependency-management",
-      "ecosystem": "",
-      "file": null,
-      "line": null,
-      "text": "not applicable to a project of no recognised language",
-      "unit": null
-    },
-    {
       "check": "file-soundness",
       "ecosystem": "",
       "file": null,
@@ -731,14 +740,14 @@
     },
     "dependency-management": {
       "details": [],
-      "message": "not applicable to a project of no recognised language",
-      "status": "SKIP"
+      "message": "dependencies are declared in requirements.txt (Python packages) and locked in requirements.txt",
+      "status": "PASS"
     },
     "dependency-updates": {
       "details": [
-        ".github/dependabot.yml"
+        "GitHub Actions and packages: .github/dependabot.yml"
       ],
-      "message": "the references are updated by Dependabot (github-actions)",
+      "message": "packages: the dependencies are updated by Dependabot (pip); GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"
     },
     "file-soundness": {

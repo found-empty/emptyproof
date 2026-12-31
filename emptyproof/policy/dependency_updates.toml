@@ -6,8 +6,9 @@
 #
 # Package dependencies are keyed by package manager (as its profile names it): a unit is updated when every manager with
 # dependencies there has its manifest directory updated. CI and pre-commit references are keyed by what reuses them
-# (`facts.updates`), as are git submodules. Anything not listed (R packages, CPM, Meson wraps, ...) has no updater and is
-# not judged.
+# (`facts.updates`), as are git submodules and dev container features. Anything not listed has no updater and is not
+# judged: R packages, and CMake's CPM and FetchContent and Meson's wraps, which neither Dependabot's nor Renovate's
+# documentation lists (read 2026-12-30, #988).
 [updated_by."Python packages"]
 Dependabot = ["pip", "uv"]
 Renovate = ["pep621", "pip_requirements", "pip-compile", "pip_setup", "pipenv", "poetry", "setup-cfg"]
@@ -71,11 +72,23 @@ Renovate = ["haskell-cabal"]
 Dependabot = ["terraform", "opentofu"]
 Renovate = ["terraform"]
 
+# Dependabot moves the `builtin-baseline`.
 [updated_by.vcpkg]
 Dependabot = ["vcpkg"]
 
 [updated_by.Conan]
 Renovate = ["conan"]
+
+# Dependabot's `bazel` reads a MODULE.bazel's `bazel_dep` and a WORKSPACE file's `http_archive` and `git_repository`;
+# Renovate has a manager for each file. A MODULE.bazel's overrides are not listed: Dependabot reads none, and Renovate
+# moves a `git_override` only on GitHub and no `archive_override`.
+[updated_by."Bazel modules"]
+Dependabot = ["bazel"]
+Renovate = ["bazel-module"]
+
+[updated_by."Bazel repository rules"]
+Dependabot = ["bazel"]
+Renovate = ["bazel"]
 
 # Actions and reusable workflows used by workflows and the project's composite actions.
 [updated_by."GitHub Actions"]
@@ -130,10 +143,31 @@ Renovate = ["pre-commit"]
 Dependabot = ["gitsubmodule"]
 Renovate = ["git-submodules"]
 
+# A feature at a tag; one with neither tag nor digest has no version to move. Dependabot skips one pinned by digest.
+[updated_by."dev container features"]
+Dependabot = ["devcontainers"]
+Renovate = ["devcontainer"]
+
+[updated_by."dev container features at a digest"]
+Renovate = ["devcontainer"]
+
 # dependency-updates: what Dependabot reads only in the named directory, not below it (`github-actions` at `/` reads
 # `/.github/workflows` and the root action.yml). Package manager entries also cover manifests below (workspace members).
 [dependabot]
-exact_directories = ["GitHub Actions", "pre-commit hooks", "git submodules", "Dockerfile images", "Compose images"]
+exact_directories = [
+    "GitHub Actions",
+    "pre-commit hooks",
+    "git submodules",
+    "Dockerfile images",
+    "Compose images",
+    "Bazel modules",
+    "Bazel repository rules",
+    "dev container features",
+    "dev container features at a digest",
+]
+# What it reads from the root wherever the file is: an entry at `/` finds `.devcontainer.json`,
+# `.devcontainer/devcontainer.json` and `.devcontainer/<name>/devcontainer.json`.
+from_the_root = ["dev container features", "dev container features at a digest"]
 
 # dependency-updates: Renovate managers that are off unless enabled; all others are on unless disabled (`enabled`, or
 # `enabledManagers` naming others).

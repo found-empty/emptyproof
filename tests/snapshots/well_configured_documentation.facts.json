@@ -6,7 +6,7 @@
       "kind": "SourceFile",
       "language": "YAML",
       "license": "",
-      "lines": 8,
+      "lines": 14,
       "origin": ".github/dependabot.yml",
       "role": "ci"
     },
@@ -190,7 +190,8 @@
         "SECURITY.md",
         "docs/index.md",
         "docs/prices.md",
-        "mkdocs.yml"
+        "mkdocs.yml",
+        "requirements.txt"
       ]
     },
     {
@@ -464,7 +465,9 @@
       "argv": [
         "pip",
         "install",
-        "mkdocs-material"
+        "--require-hashes",
+        "-r",
+        "requirements.txt"
       ],
       "condition": null,
       "directory": null,
@@ -474,7 +477,7 @@
       "included": [],
       "job": ".github/workflows/ci.yml:build",
       "kind": "Command",
-      "line": "pip install mkdocs-material",
+      "line": "pip install --require-hashes -r requirements.txt",
       "origin": ".github/workflows/ci.yml:14:9 (jobs.build.steps[2].run)",
       "piped": [],
       "requires": "",
@@ -808,6 +811,21 @@
       "updater": "Dependabot"
     },
     {
+      "cooldown": "yes",
+      "directories": [
+        "."
+      ],
+      "ecosystem": "pip",
+      "enabled": true,
+      "kind": "Updates",
+      "off": [],
+      "on": [],
+      "only": null,
+      "origin": ".github/dependabot.yml:9:5 (updates[1])",
+      "switched_off": "",
+      "updater": "Dependabot"
+    },
+    {
       "kind": "ConfigurationFile",
       "origin": ".gitignore",
       "reader": ".gitignore entries"
@@ -860,6 +878,37 @@
       "kind": "ConfigurationFile",
       "origin": "mkdocs.yml",
       "reader": "mkdocs plugins"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "requirements.txt",
+      "reader": "requirement pins"
+    },
+    {
+      "kind": "PinnedTool",
+      "origin": "requirements.txt",
+      "package": "mkdocs-material",
+      "version": "9.6.14"
+    },
+    {
+      "kind": "ConfigurationFile",
+      "origin": "requirements.txt",
+      "reader": "requirements files"
+    },
+    {
+      "development": [],
+      "direct": [
+        "mkdocs-material"
+      ],
+      "kind": "Declared",
+      "manager": "Python packages",
+      "origin": "requirements.txt"
+    },
+    {
+      "kind": "Locked",
+      "manager": "Python packages",
+      "origin": "requirements.txt",
+      "resolves": false
     },
     {
       "advisory": "",

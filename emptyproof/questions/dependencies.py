@@ -14,6 +14,7 @@ from emptyproof import policy_tables
 from emptyproof.facts import Command, Facts, Origin, Unknown
 from emptyproof.facts.auxiliary import selectors
 from emptyproof.facts.dependencies import (
+    SITE_MANAGERS,
     Application,
     Declared,
     Fetched,
@@ -27,7 +28,7 @@ from emptyproof.facts.dependencies import (
 )
 from emptyproof.facts.repository import Untracked
 from emptyproof.facts.roles import role
-from emptyproof.facts.structure import Unit
+from emptyproof.facts.structure import ContentLanguages, Unit
 from emptyproof.facts.tools import owner, within
 from emptyproof.facts.updates import GIT_SUBMODULES
 from emptyproof.questions import Answer, LanguageAnswers, Question, answer_dict, per_unit, unread
@@ -90,31 +91,80 @@ class DependencyAnswer:
         )
 
 
+type _Managers = tuple[PackageManager, ...]
+type _Named = tuple[str, ...]
+
+
 class _Unit:
     """Where facts belong among the units of the project."""
 
-    def __init__(self, facts: Facts, unit: str, auxiliary: tuple[str, ...] = ()) -> None:
+    def __init__(self, facts: Facts, unit: str, auxiliary: _Named = (), *, sites_apart: bool = False) -> None:
         self.unit = unit
-        self.units = tuple(found.directory for found in facts.of(Unit)) or (".",)
+        self.units = tuple(found.directory for found in facts.of(Unit))
         self.concerns, self.named = frozenset(auxiliary), selectors(facts)
         self.untracked = {fact.origin.path for fact in facts.of(Untracked)}
+        # Each manifest in a documentation site's folder, with that site; none while they are being found.
+        self.sites_apart, self.sited = sites_apart, dict[str, str]()
+        self.sited = self._sited(facts)
+
+    def _sited(self, facts: Facts) -> dict[str, str]:
+        """Each of the unit's manifests that is in a documentation site's folder, by its generator's manager, with the
+        deepest such site (#987): that site's own, and the unit's too only where the site is the unit's folder."""
+        found: dict[str, str] = {}
+        for content in facts.of(ContentLanguages):
+            for holds in {SITE_MANAGERS[name] for name in content.languages if name in SITE_MANAGERS}:
+                for fact in facts.where(Declared, manager=holds):
+                    path, site = fact.origin.path, content.origin.path
+                    deeper = within(site, found.get(path, "."))
+                    if within(directory_of(path), site) and deeper and _Unit.owns(self, path):
+                        found[path] = site
+        return found
 
     def owns(self, path: str) -> bool:
         """Whether a manifest is the unit's own: in its directory, not in a unit below, and not vendored or auxiliary
-        code (see `Selectors.apart`) the answer is not about (`concerns`)."""
+        code (see `Selectors.apart`) the answer is not about (`concerns`). Where the unit's sites are asked apart, a
+        manifest in the folder of a site below the unit's is that site's alone."""
         by = self.named.apart(path, self.unit)
         apart = role(path) == "vendored" or (by != "" and by not in self.concerns)
-        return owner(directory_of(path), self.units) == self.unit and not apart
+        sited = self.sites_apart and self.sited.get(path, self.unit) != self.unit
+        return owner(directory_of(path), self.units) == self.unit and not apart and not sited
 
-    def locked_by(self, path: str, *, nested: bool = True) -> bool:
-        """Whether a committed lockfile locks the unit: at or above its directory, or, with `nested` (such as
+    def under(self, directory: str) -> bool:
+        """Whether the place is in `directory` or below it."""
+        return within(self.unit, directory)
+
+    def locked_by(self, path: str, *, nested: bool) -> bool:
+        """Whether a committed lockfile locks the place: at or above its directory, or, with `nested` (such as
         `requirements/*.txt`), anywhere the unit owns."""
-        return path not in self.untracked and (within(self.unit, directory_of(path)) or (nested and self.owns(path)))
+        return path not in self.untracked and (self.under(directory_of(path)) or (nested and _Unit.owns(self, path)))
+
+
+class _Site(_Unit):
+    """Where a site generator's facts belong in a unit (#987): the manifests in a site's folder or below, or, where
+    there are none, those above it. What locks the unit locks its sites, as a lock between the two does."""
+
+    def __init__(self, facts: Facts, unit: str, generator: str) -> None:
+        super().__init__(facts, unit)
+        found = facts.of(ContentLanguages)
+        sites = [each.origin.path for each in found if generator in each.languages]
+        self.sites = tuple(site for site in sites if owner(site, self.units) == unit)
+        # The manifests of the sites that have their own, and the sites left to the manifests above them.
+        self.own = {path for path, site in self.sited.items() if site in self.sites}
+        self.bare = tuple(site for site in self.sites if site not in {self.sited[path] for path in self.own})
+
+    def owns(self, path: str) -> bool:
+        above = any(within(site, directory_of(path)) for site in self.bare)
+        return path in self.own or (above and super().owns(path))
+
+    def under(self, directory: str) -> bool:
+        return any(within(site, directory) for site in self.sites)
 
 
 def _lock_required(manager: PackageManager, facts: Facts, place: _Unit) -> bool:
     if manager.lock is not Lock.APPLICATIONS:
         return manager.lock is Lock.ALWAYS
+    if isinstance(place, _Site):
+        return True  # built, never depended on: an application (#987)
     if any(place.owns(fact.origin.path) for fact in facts.where(Application, manager=manager.name)):
         return True
     library = any(place.owns(fact.origin.path) for fact in facts.where(Library, manager=manager.name))
@@ -213,14 +263,21 @@ def _answer(declared: bool, settled: bool, unknown: bool) -> Answer:
     return Answer.YES if settled else Answer.NO
 
 
+def _place(facts: Facts, unit: str, language: str, auxiliary: _Named, *, apart: bool) -> _Unit:
+    """Where `language`'s facts belong in `unit`: a site generator's are its sites'."""
+    site = language in SITE_MANAGERS
+    return _Site(facts, unit, language) if site else _Unit(facts, unit, auxiliary, sites_apart=apart)
+
+
 def dependency_answer(
-    language: str, facts: Facts, managers: tuple[PackageManager, ...], unit: str = ".", auxiliary: tuple[str, ...] = ()
+    language: str, facts: Facts, managers: _Managers, unit: str = ".", auxiliary: _Named = (), *, apart: bool = False
 ) -> DependencyAnswer:
-    """Whether `language`'s dependencies in `unit` (or its `auxiliary` code) are managed and locked."""
+    """Whether `language`'s dependencies in `unit` (or its `auxiliary` code) are managed and locked. With `apart`,
+    for a check that asks each documentation site too: a site's own manifest is then not the unit's."""
     known = managers_of(language, managers)
     if not known:
         return DependencyAnswer(language=language, unit=unit, answer=Answer.IMPOSSIBLE)
-    place = _Unit(facts, unit, auxiliary)
+    place = _place(facts, unit, language, auxiliary, apart=apart)
     names = {manager.name for manager in known}
     declared = _declared(names, facts, place)
     declaring = tuple(manager for manager in known if manager.name in {name for name, _ in declared})
@@ -244,7 +301,11 @@ def dependency_answer(
 def dependency_management(language: str, facts: Facts) -> LanguageAnswers[DependencyAnswer]:
     """Whether `language`'s dependencies are managed and locked in each unit that has it."""
     managers = known_package_managers()
-    return per_unit(language, facts, lambda unit, named: dependency_answer(language, facts, managers, unit, named))
+    return per_unit(
+        language,
+        facts,
+        lambda unit, named: dependency_answer(language, facts, managers, unit, named, apart=True),
+    )
 
 
 DEPENDENCY_MANAGEMENT_QUESTION = Question(

@@ -152,7 +152,9 @@ class Disabler:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Marker:
     """An inline suppression syntax: `pattern` (with `codes` and `reason` groups) finds one, or `find` finds them in a
-    file's text; `blanket` finds a whole-file one. `enforced` says whether CI makes each give a reason in a path."""
+    file's text; `blanket` finds a whole-file one, and `whole` (with the same groups) one that names the rules it turns
+    off for the whole file (`# ruff: noqa: F401`, #1024). `enforced` says whether CI makes each give a reason in a
+    path."""
 
     tool: str
     languages: frozenset[str]
@@ -160,9 +162,17 @@ class Marker:
     find: Callable[[str], Iterable[Suppression]] | None = None
     enforced: Callable[[Facts, str], bool] | None = None
     blanket: re.Pattern[str] | None = None
+    whole: re.Pattern[str] | None = None
+    # What ends a region the marker opens (`NOLINTEND`): with `pattern`, what makes a comment a marker's own.
+    closes: re.Pattern[str] | None = None
+    switches: tuple[re.Pattern[str], ...] = ()  # the comments `find` looks for (a formatter's off and on)
     prefix: str = ""  # code prefix the policy's names omit (`-W`, `clippy::`)
     # The tool a suppression naming no `prefix` code silences instead (rustc for `#[allow(dead_code)]`); "" for none.
     unprefixed: str = ""
+
+    def marks(self) -> tuple[re.Pattern[str], ...]:
+        """Every pattern a comment of this marker matches."""
+        return tuple(filter(None, (self.pattern, self.blanket, self.whole, self.closes, *self.switches)))
 
     def rules(self, codes: str | None) -> tuple[str, ...]:
         """The diagnostics `codes` name, as the policy names them."""
@@ -217,13 +227,38 @@ def _named(line: str, diagnostic: str) -> str | None:
     """How `line` names `diagnostic`: itself or a covering glob; None if not."""
     if re.search(rf"(?<!\w){re.escape(diagnostic)}(?![\w-])", line):
         return diagnostic
-    return next((glob for glob in _GLOB.findall(line) if glob != "*" and fnmatchcase(diagnostic, glob)), None)
+    # Stars alone name a path (`"**" = [...]`), not every rule (#1023).
+    return next((glob for glob in _GLOB.findall(line) if set(glob) != {"*"} and fnmatchcase(diagnostic, glob)), None)
 
 
-def _justified(text: str, diagnostic: str) -> bool:
-    """Whether a comment on the line naming `diagnostic`, or the line above, gives a reason."""
+# A comment after a setting on its line: its brackets are not the setting's.
+_TRAILING = re.compile(r"\s#.*")
+
+
+def _entry(lines: list[str], glob: str) -> range:
+    """The lines of the entry that turns rules off for the paths `glob` names: the line where the glob is a key
+    (`"a/*" = [...]`, `a/*: E501`), through the line closing a list it opens and leaves open. None where it is no
+    key (an object's `files: ["a/*"]`, a folder's own settings): nothing there says which lines are its own."""
+    key = re.compile(rf"""(?<![\w/*.-]){re.escape(glob)}["']?\s*[=:]""")
+    code = [_TRAILING.split(line)[0] for line in lines]
+    keyed = [number for number, line in enumerate(code) if key.search(line)]
+    if not keyed:
+        return range(0)
+    start = keyed[0]
+    closes = [number for number in range(start, len(lines)) if "]" in code[number]]
+    return range(start, (closes[0] if "[" in code[start] and closes else start) + 1)
+
+
+def _justified(text: str, diagnostic: str, glob: str, globs: Iterable[str]) -> bool:
+    """Whether a comment on the line naming `diagnostic`, or the line above, gives a reason. For a rule off for the
+    paths `glob` names, a line of that entry; for one off everywhere, or for paths with no entry of their own, a
+    line of no path's entry (`globs`: every path's of the file), so a reason is of what it is written for (#1023)."""
     lines = text.splitlines()
-    for number, line in enumerate(lines):
+    scoped = {number for each in globs for number in _entry(lines, each)}
+    own = _entry(lines, glob) if glob else range(0)
+    rows = own or [number for number in range(len(lines)) if number not in scoped]
+    for number in rows:
+        line = lines[number]
         if (name := _named(line, diagnostic)) is None:
             continue
         here = _COMMENT.search(line.split(name, 1)[1])
@@ -235,22 +270,27 @@ def _justified(text: str, diagnostic: str) -> bool:
 
 def disabled_facts(project: Project, facts: Facts, disablers: Iterable[Disabler]) -> Iterator[Disabled]:
     """Each diagnostic the tools' settings turn off, with kind, scope and justification."""
-    texts: dict[str, str] = {}
-    for disabler in disablers:
-        for setting in facts.where(Setting, tool=disabler.settings):
-            for diagnostic, scope, *glob in disabler.disabled(setting):
-                if setting.path not in texts:
-                    texts[setting.path] = project.read_text(setting.path) if project.exists(setting.path) else ""
-                yield Disabled(
-                    origin=setting.origin,
-                    tool=disabler.tool,
-                    diagnostic=diagnostic,
-                    kind=disabler.kind(diagnostic),
-                    scope=scope,
-                    justified=_justified(texts[setting.path], diagnostic),
-                    why=disabler.why(diagnostic),
-                    glob="".join(glob),
-                )
+    found = [
+        (disabler, setting, diagnostic, scope, "".join(glob))  # pragma: no mutate (none or one: joined is the one)
+        for disabler in disablers
+        for setting in facts.where(Setting, tool=disabler.settings)
+        for diagnostic, scope, *glob in disabler.disabled(setting)
+    ]
+    paths = {setting.path for _, setting, *_ in found}
+    texts = {path: project.read_text(path) for path in paths if project.exists(path)}
+    globs = {path: {glob for _, setting, _, _, glob in found if glob and setting.path == path} for path in paths}
+    for disabler, setting, diagnostic, scope, glob in found:
+        yield Disabled(
+            origin=setting.origin,
+            tool=disabler.tool,
+            diagnostic=diagnostic,
+            kind=disabler.kind(diagnostic),
+            scope=scope,
+            # A setting of no file (one a plugin gives) has no comment to give a reason.
+            justified=setting.path in texts and _justified(texts[setting.path], diagnostic, glob, globs[setting.path]),
+            why=disabler.why(diagnostic),
+            glob=glob,
+        )
 
 
 # Compiler warnings turned off on a command line: all (policy/command_lines.toml's `all_warnings_off`) or one
@@ -312,15 +352,22 @@ def _in_run(line: str, language: str | None) -> bool:
     return any(pattern.match(line.strip()) for pattern in _run(language))
 
 
+@cache
+def _marks(language: str | None) -> tuple[re.Pattern[str], ...]:
+    """What a comment of any known marker in `language` matches."""
+    return tuple(mark for marker in known_markers() if language in marker.languages for mark in marker.marks())
+
+
 def _reason_above(lines: list[str], number: int, language: str | None) -> str:
     """The reason a comment above line `number` (1-based) gives, or "" (docs/rules.md section 7): a comment in
     `language`, so neither C's `#pragma` nor Rust's `#[inline]`, on the line above, or above the unbroken run of such
-    lines that line `number` is one of."""
+    lines that line `number` is one of. A comment that is a marker of any tool is that marker's own, no reason
+    (#1023)."""
     above: Iterator[str] = reversed(lines[: number - 1])
     if _in_run(lines[number - 1], language):
         above = dropwhile(lambda line: _in_run(line, language), above)
     nearest = next(above, None)
-    if nearest is None:
+    if nearest is None or any(mark.search(nearest) for mark in _marks(language)):
         return ""
     found = next(filter(None, (pattern.match(nearest.strip()) for pattern in _comments(language))), None)
     return found["text"].strip() if found is not None and _REASON.search(found["text"]) else ""
@@ -396,20 +443,54 @@ def _found(text: str, marker: Marker, language: str | None) -> tuple[tuple[Suppr
     blanket = marker.blanket is not None and next(_outside(marker.blanket, text, literals), None) is not None
     if marker.find is not None:
         return tuple(marker.find(_blanked(text, literals))), blanket
-    found = []
     lines = text.splitlines()
-    for match in _outside(marker.pattern, text, literals) if marker.pattern else ():
-        codes = match.groupdict().get("codes") or ""
-        own = _OWN_REASON.search(codes)
-        line = text[: match.start()].count("\n") + 1
-        reason = _given(match["reason"] or "", own["text"] if own else "", _reason_above(lines, line, language))
-        for tool, part in _by_tool(marker, _OWN_REASON.sub("", codes)):
-            rules = marker.rules(part)
-            kind = KEY if finding_bugs(tool, rules) else STYLISTIC
-            found.append(
-                Suppression(rules=rules, justified=bool(reason), kind=kind, line=line, tool=tool, reason=reason)
-            )
+    patterns = [(pattern, whole) for pattern, whole in ((marker.pattern, False), (marker.whole, True)) if pattern]
+    found = [
+        suppression
+        for pattern, whole in patterns
+        for match in _outside(pattern, text, literals)
+        for suppression in _suppressed(
+            marker,
+            text,
+            match,
+            above=_reason_above(lines, _line(text, match), language),
+            what=_whole(text, match) if whole else "",
+        )
+    ]
     return tuple(found), blanket
+
+
+def _line(text: str, match: re.Match[str]) -> int:
+    return text[: match.start()].count("\n") + 1
+
+
+def _whole(text: str, match: re.Match[str]) -> str:
+    return f"`{_shown(text[match.start() : match.start('reason')])}` for the whole file"
+
+
+def _suppressed(marker: Marker, text: str, match: re.Match[str], *, above: str, what: str) -> Iterator[Suppression]:
+    """The suppressions one match of a marker is, one for each tool its codes silence, with the reason it gives: after
+    it, in its own syntax, or `above` it."""
+    codes = match.groupdict().get("codes") or ""
+    inside = _OWN_REASON.search(codes)
+    reason = _given(match["reason"] or "", inside["text"] if inside else "", above)
+    for tool, part in _by_tool(marker, _OWN_REASON.sub("", codes)):
+        rules = marker.rules(part)
+        kind = KEY if finding_bugs(tool, rules) else STYLISTIC
+        yield Suppression(
+            rules=rules,
+            justified=bool(reason),
+            kind=kind,
+            line=_line(text, match),
+            tool=tool,
+            reason=reason,
+            what=what,
+        )
+
+
+def _shown(marker: str) -> str:
+    """A marker as shown: without its comment's opener (not Rust's `#![`)."""
+    return re.sub(r"^(?:#(?!!)|//|/\*)\s*", "", marker.strip())
 
 
 def _by_tool(marker: Marker, codes: str) -> tuple[tuple[str, str], ...]:
@@ -452,7 +533,7 @@ def formatter_marker(
         if left is not None:
             yield _file_wide(lines, *left[:2], language, left[2], unclosed=True)
 
-    return Marker(tool=tool, languages=languages, find=find)
+    return Marker(tool=tool, languages=languages, find=find, switches=tuple(filter(None, (toggles,))))
 
 
 def _file_wide(
@@ -461,8 +542,7 @@ def _file_wide(
     """A formatter marker covering the rest of a file, with the reason after it on its line or above it."""
     after = _COMMENT_TEXT.sub("", after)
     reason = _given(after, _reason_above(lines, number, language))
-    shown = re.sub(r"^(?:#(?!!)|//|/\*)\s*", "", marker.strip())  # a comment's opener; not Rust's `#![`
-    what = f"`{shown}` {'never turned back on' if unclosed else 'skipping the whole file'}"
+    what = f"`{_shown(marker)}` {'never turned back on' if unclosed else 'skipping the whole file'}"
     return Suppression(justified=bool(reason), kind=BLANKET, line=number, reason=reason, what=what)
 
 

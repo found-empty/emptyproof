@@ -13,7 +13,7 @@ from emptyproof.facts.dependencies import Fetched
 from emptyproof.facts.manifests import load_json
 from emptyproof.facts.settings import SettingsReader
 from emptyproof.facts.submodules import GITMODULES, read_submodules
-from emptyproof.facts.updates import DEVCONTAINER_FEATURES, GIT_SUBMODULES, Reused
+from emptyproof.facts.updates import DEVCONTAINER_FEATURES, GIT_SUBMODULES, PINNED_FEATURES, Reused
 
 
 def _unparsed(path: str, manager: str) -> Fetched:
@@ -66,6 +66,9 @@ def _features(path: str, text: str) -> Iterator[Fact]:
             ref = tag[1] if tag else ""
             pin = "digest" if digest else ""
             yield Fetched(origin=origin, manager=DEVCONTAINER_FEATURES, shown=feature, url=name, ref=ref, pin=pin)
+            if ref or digest:  # a version an updater can move (#988)
+                kind = PINNED_FEATURES if digest else DEVCONTAINER_FEATURES
+                yield Reused(origin=origin, kind=kind, reference=feature)
 
 
 GITMODULES_READER = SettingsReader(name="git submodules", files=(GITMODULES,), read=_submodules)

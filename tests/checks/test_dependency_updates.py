@@ -15,6 +15,7 @@ from emptyproof.facts.updates import (
     CIRCLECI_IMAGES,
     CIRCLECI_ORBS,
     COMPOSE_IMAGES,
+    DEVCONTAINER_FEATURES,
     DOCKERFILE_IMAGES,
     GIT_SUBMODULES,
     GITHUB_ACTIONS,
@@ -22,6 +23,7 @@ from emptyproof.facts.updates import (
     GITLAB_COMPONENTS,
     GITLAB_IMAGES,
     GITLAB_PROJECT_INCLUDES,
+    PINNED_FEATURES,
     PRE_COMMIT_HOOKS,
     UpdatesNothing,
     versioned_image,
@@ -628,8 +630,13 @@ class PolicyTableTests(unittest.TestCase):
             AZURE_REPOSITORIES,
             PRE_COMMIT_HOOKS,
             GIT_SUBMODULES,
+            DEVCONTAINER_FEATURES,
+            PINNED_FEATURES,
         }
-        self.assertLessEqual(set(load("dependency_updates")["updated_by"]), managers | kinds)
+        table = load("dependency_updates")
+        self.assertLessEqual(set(table["updated_by"]), managers | kinds)
+        for key in ("exact_directories", "from_the_root"):
+            self.assertLessEqual(set(table["dependabot"][key]), set(table["updated_by"]), key)
 
     def test_the_renovate_managers_off_by_default_are_named(self) -> None:
         named = {

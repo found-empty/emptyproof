@@ -92,6 +92,7 @@ NOLINT = Marker(
     tool="clang-tidy",
     languages=C_FAMILY,
     pattern=re.compile(r"\bNOLINT(?:NEXTLINE|BEGIN)?\b(?:\((?P<codes>[^)]*)\))?(?P<reason>[^\n]*)"),
+    closes=re.compile(r"\bNOLINTEND\b"),
 )
 CPPCHECK_SUPPRESS = Marker(
     tool="cppcheck",

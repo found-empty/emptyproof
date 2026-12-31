@@ -288,11 +288,23 @@ def lockfile_reader(*, manager: str, files: tuple[str, ...], name: str = "") -> 
     )
 
 
+# Site generator -> the package manager that holds its dependencies (#987).
+SITE_MANAGERS: Mapping[str, str] = policy_tables.load("site_dependencies")["managers"]
+
+
 def managers_of(language: str, managers: Iterable[PackageManager]) -> tuple[PackageManager, ...]:
-    return tuple(manager for manager in managers if language in manager.languages)
+    """The managers of `language`'s dependencies, or of a site generator's."""
+    held_by = SITE_MANAGERS.get(language)
+    return tuple(manager for manager in managers if language in manager.languages or manager.name == held_by)
+
+
+def managed_languages() -> frozenset[str]:
+    """Every language and site generator a known package manager holds the dependencies of."""
+    return frozenset(SITE_MANAGERS).union(*(manager.languages for manager in known_package_managers()))
 
 
 __all__ = [
+    "SITE_MANAGERS",
     "Application",
     "Declared",
     "Dependencies",
@@ -310,6 +322,7 @@ __all__ = [
     "fetched_tables",
     "known_package_managers",
     "lockfile_reader",
+    "managed_languages",
     "managers_of",
     "manifest_reader",
     "shown",

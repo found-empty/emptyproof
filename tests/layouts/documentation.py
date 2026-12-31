@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.layouts.model import ProjectLayout
+from tests.layouts.model import NOTHING_DECLARED, ProjectLayout
 
 MKDOCS = "site_name: Shop\nnav:\n  - Home: index.md\n  - Prices: prices.md\n"
 PAGES = {"docs/index.md": "# Shop\n\nPrices of the shop.\n", "docs/prices.md": "# Prices\n\nA total is a sum.\n"}
@@ -15,6 +15,7 @@ LAYOUTS = (
         languages=frozenset(),
         build_systems=frozenset(),
         formats=frozenset({"MkDocs", "YAML"}),
+        skipped=NOTHING_DECLARED,
     ),
     ProjectLayout(
         name="mdBook",

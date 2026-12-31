@@ -22,10 +22,12 @@ class AuditAnswer(ToolAnswer):
     package managers are known and the unit declares nothing for any, so there is nothing to audit (#722). `unread`:
     the managers declaring them, when no known auditor reads any (FetchContent, #734). `unlocked`: (manager, lock file,
     command writing it, a manifest) for each manager whose auditors read only a lock file not committed (Conan's).
+    `unreadable`: the unit's manifests that could not be read, where nothing read declares a dependency (#1022).
     """
 
     none_declared: bool
     unread: tuple[str, ...] = ()
+    unreadable: tuple[str, ...] = ()
     unlocked: tuple[tuple[str, str, str, str], ...] = ()
 
     def as_dict(self) -> dict[str, object]:
@@ -33,7 +35,8 @@ class AuditAnswer(ToolAnswer):
         unread = {"unread": list(self.unread)} if self.unread else {}
         unlocked = {"unlocked": [list(found) for found in self.unlocked]} if self.unlocked else {}
         none = {"none_declared": True} if self.none_declared else {}
-        return {**ToolAnswer.as_dict(self), **none, **unread, **unlocked}
+        unreadable = {"unreadable": list(self.unreadable)} if self.unreadable else {}
+        return {**ToolAnswer.as_dict(self), **none, **unread, **unlocked, **unreadable}
 
 
 # Package managers no known auditor reads (`policy/audits.toml`).
@@ -59,7 +62,8 @@ def audit_answer(asked: ToolAnswer, facts: Facts) -> AuditAnswer:
     managers = found.managers()
     unread = managers if managers and not found.unknowns and not set(managers) - _UNREAD else ()
     unlocked = _unlocked(found.declared, facts)
-    return with_fields(AuditAnswer, asked, none_declared=none, unread=unread, unlocked=unlocked)
+    unreadable = () if found.declared or asked.answer is Answer.IMPOSSIBLE else found.unknowns
+    return with_fields(AuditAnswer, asked, none_declared=none, unread=unread, unlocked=unlocked, unreadable=unreadable)
 
 
 # Whether CI audits a language's dependencies in each unit that has it, with whether the unit declares any.

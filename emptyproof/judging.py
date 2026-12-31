@@ -233,7 +233,10 @@ def check_each_ecosystem[Rules](
 ) -> Result:
     """Judge each ecosystem the project uses by its rules; the worst result wins (see `_companions`). In a project of
     several languages, the result names those `asks` gives (docs/rules.md, G5, #738)."""
-    used = ecosystems_for(context.structure.languages_and_formats, rules)
+    # An ecosystem is asked where the project has a language or format the check asks it: plain Markdown is no site of
+    # a generator's (#993).
+    present = context.structure.languages_and_formats
+    used = [ecosystem for ecosystem in ecosystems_for(present, rules) if asks(ecosystem, rules[ecosystem]) & present]
     results = {ecosystem: judge(rules[ecosystem], context) for ecosystem in used}
     languages = context.structure.languages
     asked = {ecosystem: asks(ecosystem, rules[ecosystem]) & languages for ecosystem in used}

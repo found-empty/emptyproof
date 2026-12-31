@@ -865,3 +865,32 @@ None.
   recipe's folder, and a baseline is of its own manifest. A Python recipe that does not parse (Python 2, for Conan 1)
   is still a recipe; that its requirements are not read is a note. Both managers' locks are told by
   `policy/package_managers.toml`.
+- 2026-12-30: `dependency-updates` asks for an updater of each manager and fetch kind one supports (#988), by
+  Dependabot's and Renovate's documentation and source: vcpkg's baseline (Dependabot), Conan (Renovate), Bazel's
+  `bazel_dep` and a WORKSPACE file's rules (both, Dependabot in its entry's own directory), git submodules, pre-commit
+  hooks and dev container features at a tag (both; Renovate's `git-submodules` and `pre-commit` are opt-in), a feature
+  at a digest (Renovate). Neither lists CMake or Meson, and a MODULE.bazel's overrides are moved by neither in full,
+  so CPM, FetchContent, wraps and overrides are skipped, and said beside what an updater does update. The table is
+  `policy/dependency_updates.toml`.
+- 2026-12-30: A documentation site's dependencies are judged by its generator's package manager
+  (`policy/site_dependencies.toml`), in the site's own place (#987). Its manifests are those in the site's folder or
+  below, the deepest site's where one is below another; with none there, those above it in its unit. A manifest in a
+  site's folder is the site's alone, not the product's, unless that folder is the unit's own: then both share it and
+  it is judged in each place. Checks that ask no site (`dependency-audit`) still take it as the unit's. A site is
+  built, never depended on, so it always needs a lock; what locks the unit's manager at or above the site locks it,
+  as for a unit. A site that declares nothing is skipped, as a unit of code is.
+- 2026-12-30: `dependency-audit` is unknown too where a unit's only manifests could not be read and CI runs no audit
+  (#1022): nothing read declares a dependency, so nothing shows an audit is missing. A manifest that is read, declares
+  dependencies and has no audit is still a failure, whatever else is unread.
+- 2026-12-30: A whole file's `# ruff: noqa: F401` or `# flake8: noqa: F401`, on a line of its own, is a suppression of
+  the rules it names for ruff, which reads both forms (#1024); its reason follows it or is on the line above. flake8
+  reads no codes there: any line starting `# flake8: noqa` skips the whole file, so for flake8 it is a blanket.
+- 2026-12-30: A reason is of what it is written for (#1023). A rule off for some paths is justified by a comment in
+  that path's entry or on the line above it, never by another path's; a rule off everywhere, by none written in a
+  path's entry. An entry is where the path is a key (`"a/*" = [...]`, `a/*: E501`); paths named another way (an
+  ESLint object's `files`) are not told apart, and take a reason from outside the entries. A path of stars alone
+  (`"**"`) names no rule. A comment that is a suppression marker of any tool, or closes one's region
+  (`// NOLINTEND(x)`), is no reason for the suppression below it.
+- 2026-12-30: A check asks an ecosystem only where the project has a language or format the check asks of it (#993).
+  Plain Markdown documentation is no generator's site, so the checks of a site's build add no place, and no note, for
+  it.

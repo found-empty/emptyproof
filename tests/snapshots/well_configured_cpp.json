@@ -2966,7 +2966,8 @@
     "dependency-updates": {
       "details": [
         "GitHub Actions and packages: .github/dependabot.yml",
-        "GitHub Actions and packages: renovate.json"
+        "GitHub Actions and packages: renovate.json",
+        "packages: no updater can update the dependencies (FetchContent)"
       ],
       "message": "packages: the dependencies are updated by Renovate; GitHub Actions: the references are updated by Dependabot (github-actions)",
       "status": "PASS"

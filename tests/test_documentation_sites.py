@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from collections.abc import Mapping
+from typing import ClassVar
 
 from emptyproof.about import about
 from emptyproof.checks.committed_artifacts import committed_artifacts
@@ -16,6 +17,8 @@ from emptyproof.checks.warnings_as_errors import warnings_as_errors
 from emptyproof.ci.read_the_docs import _generator
 from emptyproof.core import Check, Project, Result, Status
 from emptyproof.ecosystems.documentation import DOCUMENTATION, GENERATORS, site_code, site_code_unread
+from emptyproof.plugins import discover
+from emptyproof.runner import run_check
 from tests.layouts.documentation import BOOK, MKDOCS, PAGES
 from tests.support import ci, github_action, make_context, run_in_layout, temp_project, uses
 
@@ -118,6 +121,35 @@ class RecognitionTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertTrue(uses(DOCUMENTATION, text))
         self.assertFalse(uses(DOCUMENTATION, "npm test"))
+
+
+class PlainMarkdownTests(unittest.TestCase):
+    """Upstream #993: plain Markdown documentation is asked only what applies to it; the checks of a generator's site
+    name no Documentation site that the project lacks."""
+
+    FILES: ClassVar = {"docs/index.md": "# Shop\n", "app.py": "x = 1\n", ".gitignore": "__pycache__/\n"}
+    GENERATORS: ClassVar = (
+        "committed-artifacts",
+        "dependency-management",
+        "dependency-updates",
+        "tests-run",
+        "vcs-ignore",
+        "warnings-as-errors",
+    )
+
+    def _places(self, name: str) -> list[tuple[str, str]]:
+        with temp_project(self.FILES) as root:
+            context = make_context(root)
+            check = next(check for check in discover().checks if check.name == name)
+            return [(place.ecosystem, place.unit) for place in run_check(check, context).places]
+
+    def test_a_check_of_generators_alone_has_no_place_for_plain_markdown(self) -> None:
+        for name in self.GENERATORS:
+            with self.subTest(check=name):
+                self.assertNotIn("Documentation site", [ecosystem for ecosystem, _ in self._places(name)])
+
+    def test_a_check_plain_markdown_is_asked_keeps_its_place(self) -> None:
+        self.assertIn(("Documentation site", "."), self._places("link-check"))
 
 
 class MkDocsTests(unittest.TestCase):

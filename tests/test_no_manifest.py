@@ -82,8 +82,8 @@ class NoManifestTests(unittest.TestCase):
     def test_a_manifest_that_cannot_be_read_may_declare_some(self) -> None:
         files = {**SCRIPTS, "src/app.py": "print('x')\n", "pyproject.toml": "[project\n"}
         result = run_check(dependency_audit, files)
-        self.assertEqual(result.status, Status.FAIL, said(result))
-        self.assertEqual(result.message, "Python: no dependency vulnerability audit found in what CI runs")
+        self.assertEqual(result.status, Status.UNKNOWN, said(result))
+        self.assertIn("(pyproject.toml)", result.details[0])
 
     def test_nothing_is_installed_to_ignore_where_no_dependencies_are_declared(self) -> None:
         result = run_check(vcs_ignore, SCRIPTS)

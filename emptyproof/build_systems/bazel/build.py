@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import posixpath
 from collections.abc import Iterator, Mapping
+from dataclasses import replace
 from functools import partial
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import cast
 
 from emptyproof import policy_tables
@@ -55,7 +56,8 @@ def bazel_build_types(command: Command) -> frozenset[str]:
     return frozenset({_MODES[modes[-1]]}) if modes and modes[-1] in _MODES else frozenset()
 
 
-WORKSPACE_FILES = ("MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel")
+_MODULE_FILE = "MODULE.bazel"
+WORKSPACE_FILES = (_MODULE_FILE, "WORKSPACE", "WORKSPACE.bazel")
 
 
 def _is_build_tree(directory: Path) -> bool:
@@ -160,6 +162,9 @@ def _options(path: str, rule: Rule) -> Iterator[BuildUse | CompilerOption]:
 
 _RULES = policy_tables.load("fetches")["bazel"]
 BAZEL_MODULES, REPOSITORY_RULES = "Bazel modules", "Bazel repository rules"
+# What a MODULE.bazel fetches itself (`git_override`, `archive_override`): no updater reads these as it does a
+# WORKSPACE file's rules (#988).
+MODULE_OVERRIDES = "Bazel module overrides"
 
 
 def _as_written(value: Value, constants: Mapping[str, str]) -> Value:
@@ -181,14 +186,16 @@ def _read_workspace_file(path: str, text: str) -> Iterator[Fact]:
         yield Declared(origin=Origin(path=path), manager=BAZEL_MODULES)
     fetched: list[Fetched] = []
     set_here = constants(text)
+    manager = MODULE_OVERRIDES if PurePosixPath(path).name == _MODULE_FILE else REPOSITORY_RULES
     for rule in found:
         if rule.kind in _RULES["fetching"]:
             name = rule.name or rule.attributes.get("module_name")
             attributes = {key: _as_written(value, set_here) for key, value in rule.attributes.items()}
             origin = Origin(path=path, span=Span(rule.line))
-            fetched += fetched_from(origin, REPOSITORY_RULES, name if isinstance(name, str) else rule.kind, attributes)
+            found_ = fetched_from(origin, REPOSITORY_RULES, name if isinstance(name, str) else rule.kind, attributes)
+            fetched += [replace(fact, manager=manager) for fact in found_]
     if fetched:
-        yield Declared(origin=Origin(path=path), manager=REPOSITORY_RULES)
+        yield Declared(origin=Origin(path=path), manager=manager)
     yield from fetched
 
 
@@ -202,7 +209,10 @@ BAZEL_MODULES_MANAGER = PackageManager(
     lock_hint="commit MODULE.bazel.lock (bazel mod deps --lockfile_mode=update) and build with --lockfile_mode=error",
 )
 # A repository rule pins what it fetches itself: there is no lockfile for it.
-BAZEL_REPOSITORY_RULES_MANAGER = PackageManager(name=REPOSITORY_RULES, languages=frozenset(_BUILT), lock=Lock.NEVER)
+BAZEL_REPOSITORY_RULES_MANAGERS = tuple(
+    PackageManager(name=name, languages=frozenset(_BUILT), lock=Lock.NEVER)
+    for name in (REPOSITORY_RULES, MODULE_OVERRIDES)
+)
 BAZEL_BUILD_FILES = SettingsReader(name=BAZEL_NAME, files=("BUILD", "BUILD.bazel"), read=_read_build_file)
 
 
@@ -249,7 +259,7 @@ __all__ = [
     "BAZEL_LOCKFILE",
     "BAZEL_MODULES_MANAGER",
     "BAZEL_NAME",
-    "BAZEL_REPOSITORY_RULES_MANAGER",
+    "BAZEL_REPOSITORY_RULES_MANAGERS",
     "BAZEL_TEST",
     "BAZEL_WORKSPACE_FILES",
     "WORKSPACE_FILES",
