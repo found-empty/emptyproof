@@ -24,6 +24,9 @@ from typing import TYPE_CHECKING, Literal, TypedDict, Unpack
 from emptyproof import __version__, gitignore, yaml_support
 from emptyproof.addresses import check_id, place_id
 from emptyproof.analysis import analyse as _analyse
+from emptyproof.ci_compilers import JobCompilers
+from emptyproof.ci_compilers import ci_compilers as _ci_compilers
+from emptyproof.ci_compilers import incomplete as _jobs_incomplete
 from emptyproof.code_roles import CodeRole
 from emptyproof.code_roles import code_roles as _code_roles
 from emptyproof.code_roles import incomplete as _roles_incomplete
@@ -57,6 +60,7 @@ JSON_FORMATS = {
     "project-reports": "1",
     "silences": "1",
     "code-roles": "1",
+    "ci-compilers": "1",
 }
 
 type Format = Literal["text", "markdown", "json", "html"]
@@ -371,6 +375,29 @@ def code_roles(analysis: Analysis) -> CodeRoles:
     return CodeRoles(version=JSON_FORMATS["code-roles"], files=_code_roles(facts), incomplete=_roles_incomplete(facts))
 
 
+@dataclass(frozen=True, slots=True)
+class CiCompilers:
+    """Each CI job with the compilers it builds with (#990). `as_dict()` is its JSON form, format `ci-compilers`."""
+
+    version: str
+    jobs: tuple[JobCompilers, ...]
+    # What the jobs do not show (#975): jobs that are not listed, commands no listed job is known to run.
+    incomplete: tuple[Unread, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        unread = [asdict(each) for each in self.incomplete]
+        return versioned("ci-compilers", [each.as_dict() for each in self.jobs], incomplete=unread)
+
+
+def ci_compilers(analysis: Analysis) -> CiCompilers:
+    """The compilers CI builds with, per job: those a job names (its matrix, its toolchain setup, its commands),
+    else its runner's default; none where extraction failed."""
+    facts = analysis._found.facts
+    return CiCompilers(
+        version=JSON_FORMATS["ci-compilers"], jobs=_ci_compilers(facts), incomplete=_jobs_incomplete(facts)
+    )
+
+
 def versioned(kind: str, payload: object, **beside: object) -> dict[str, object]:
     """A JSON output tagged with its format and version, the payload under the format's name."""
     return {"format": kind, "version": JSON_FORMATS[kind], kind: payload, **beside}
@@ -434,10 +461,12 @@ __all__ = [
     "AnalyseOptions",
     "Analysis",
     "CheckResult",
+    "CiCompilers",
     "CodeRole",
     "CodeRoles",
     "ExtractionError",
     "Format",
+    "JobCompilers",
     "Marked",
     "Place",
     "Progress",
@@ -449,6 +478,7 @@ __all__ = [
     "Unread",
     "UsageError",
     "analyse",
+    "ci_compilers",
     "code_roles",
     "render",
     "render_silences",

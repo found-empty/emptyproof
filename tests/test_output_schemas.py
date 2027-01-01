@@ -37,6 +37,7 @@ PINNED = {
     "checks": ("1", "ed6edb997191987f1d3d5cc210591cd533061950e69a2dd008bb706010ed789d"),
     "support-matrix": ("1", "2bde7f8bcab43d427175efe1b27cb15c08c2b89eec0a381d57bebc4e3c48235b"),
     "project-reports": ("1", "d227659d641b1e47902a02c54b60982e28c588ad7020d53dfef3488d7464bf12"),
+    "ci-compilers": ("1", "9dbf56aa63135668d232414c1a7c29b5d1e27bc94689114a140b3de5c7aaa3b7"),
     "code-roles": ("1", "ceb0dd26c08d11ceb1c6e51f262790ce9ab0354cc9647250f11e7c24f3419bbe"),
     "silences": ("1", "64c00c9bc2a1461b9d762efbdfa324d11f16bc68e276e20b9b945b356112f20e"),
 }

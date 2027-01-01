@@ -47,6 +47,18 @@ print(api.render(analysis, "markdown", scored=True))
     project's code is `unknown`, with a note in the file's `unread`; so is one named by an import path.
   - **`incomplete`** names the code whose files are not listed: test data, excluded paths, what a build generates,
     and files no ecosystem reads.
+- **`ci_compilers(analysis) -> CiCompilers`:** each CI job that builds the project, one for each combination of its
+  matrix, as a `JobCompilers`: where it is written, its OS, its matrix values, and the C and C++ compilers it
+  builds with (and Fortran's), by family: versions are not given. `CiCompilers.as_dict()` is its JSON form (format
+  `ci-compilers`, with a schema).
+  - **`runner_default`** marks a job that names no compiler: it has its runner's, unless `unread` says one is set
+    where it is not read.
+  - **`unread`** says what of a job was not read, which may name other compilers: a command or a matrix, and a
+    compiler set where it is not read (a file such as a CMake preset or toolchain file, a Meson machine file or a
+    Conan profile; a variable, an image or a setup action's input with no value here).
+  - **Not listed:** a job that is not seen to build or test the project, unless something of it was not read.
+  - **`incomplete`** names what was not read that is no job's: jobs that could not be listed, and commands no
+    listed job is known to run.
 - **`render_silences(analysis, format) -> str`:** what `--silences --format text|markdown|json|html` prints.
 
 Nothing extracts again after `analyse`: the other functions read the same analysis.
@@ -65,8 +77,7 @@ Nothing extracts again after `analyse`: the other functions read the same analys
 
 ## Views
 
-`silences` and `code_roles` are the first views of what emptyproof read. The others (CI compilers, warning
+`silences`, `code_roles` and `ci_compilers` are the first views of what emptyproof read. The others (warning
 settings, warnings as errors) are added one at a time:
-[#990](https://github.com/found-empty/emptyproof/issues/990),
 [#991](https://github.com/found-empty/emptyproof/issues/991) and
 [#992](https://github.com/found-empty/emptyproof/issues/992).
