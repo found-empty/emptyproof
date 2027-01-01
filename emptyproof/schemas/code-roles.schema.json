@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/code-roles.schema.json",
+  "title": "emptyproof.api.code_roles",
+  "description": "Each source file's role (the product's, a test, an example, tooling, vendored code) with what tells it, and for generated code who wrote it. Nothing in it is judged.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "code-roles"
+    },
+    "version": {
+      "const": "1"
+    },
+    "code-roles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    },
+    "incomplete": {
+      "description": "What the roles do not show: code left out of the analysis or that no ecosystem reads, whose files are not listed, and roles that may be others.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unread"
+      }
+    }
+  },
+  "required": ["format", "version", "code-roles", "incomplete"],
+  "additionalProperties": false,
+  "$defs": {
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "role",
+        "reason",
+        "language",
+        "auxiliary",
+        "auxiliary_by",
+        "generated",
+        "generator",
+        "unread"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "role": {
+          "enum": ["product", "test", "example", "docs", "tooling", "benchmark", "ci", "template", "vendored"]
+        },
+        "reason": {
+          "description": "What tells the role: a directory as written, what the repository file says, or empty for the product's by default.",
+          "type": "string"
+        },
+        "language": {
+          "description": "Its language or format; null for a file that adds none.",
+          "type": ["string", "null"]
+        },
+        "auxiliary": {
+          "description": "Whether the report counts it as auxiliary code, not the product's, as it does tests.",
+          "type": "boolean"
+        },
+        "auxiliary_by": {
+          "description": "The option or repository-file entry that names it auxiliary; empty where none does.",
+          "type": "string"
+        },
+        "generated": {
+          "description": "Who wrote generated code: an outside generator known here, the project's own (a file or directory its header names), or unknown; empty where no header says the file is generated.",
+          "enum": ["", "outside", "own", "unknown"]
+        },
+        "generator": {
+          "description": "The generator's name, or the project's path to it; empty where none is named.",
+          "type": "string"
+        },
+        "unread": {
+          "description": "What was not worked out about the file.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line", "subject", "reason", "hides"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where no line is known.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "subject": {
+          "description": "What was not read.",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "hides": {
+          "description": "What it may hide: files that are not listed, or roles that may be others.",
+          "enum": ["files", "roles"]
+        }
+      }
+    }
+  }
+}

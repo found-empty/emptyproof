@@ -75,44 +75,71 @@ def _named_role(part: str) -> str | None:
 _WRAPPERS = frozenset({"mvnw", "mvnw.cmd", "gradlew", "gradlew.bat"})
 
 
-def _vendored(posix: PurePosixPath, parts: list[str], directory: bool) -> bool:
-    name = posix.name
-    return _in_vendor_directory(parts) or (not directory and (name in _WRAPPERS or bool(_MINIFIED.search(name))))
+MINIFIED, WRAPPER = "a minified bundle", "a build tool's wrapper script"
 
 
-def _in_vendor_directory(parts: list[str]) -> bool:
-    """Whether a vendor directory holds the path, outside a test directory, where `vendor` holds tests (upstream
-    #188)."""
-    for part in parts:
+def _named(part: str) -> str:
+    """A telling directory, as a reason."""
+    return f"{part}/"
+
+
+def _vendored(posix: PurePosixPath, parts: list[str], directory: bool) -> str:
+    """Why the path is vendored code ("" if it is not): the vendor directory holding it, or what its name tells."""
+    if holder := _vendor_directory(posix, parts):
+        return holder
+    if directory:
+        return ""
+    if posix.name in _WRAPPERS:
+        return WRAPPER
+    return MINIFIED if _MINIFIED.search(posix.name) else ""
+
+
+def _vendor_directory(posix: PurePosixPath, parts: list[str]) -> str:
+    """The vendor directory holding the path, outside a test directory, where `vendor` holds tests (upstream #188);
+    "" for none."""
+    for index, part in enumerate(parts):
         if _ROLES.get(part) == "vendored":
-            return True
+            return _named(posix.parts[index])
         if _named_role(part) == "test" or not {"test", "tests"}.isdisjoint(_WORD_BREAK.split(part)):
-            return False
-    return False
+            return ""
+    return ""
 
 
-def role(path: str, *, directory: bool = False) -> str:
-    """What the code at `path` is for.
+def told(path: str, *, directory: bool = False) -> tuple[str, str]:
+    """What the code at `path` is for, and what tells it: the directory, as written, or what the file's name tells; ""
+    where nothing does and it is the product's.
 
     `vendored` first; else the outermost telling directory above any source root. Below a source root only a test
     directory tells. A `directory`'s own name tells first (`internal/tools`).
     """
     posix = PurePosixPath(path)
-    parts = [part.lower() for part in (posix.parts if directory else posix.parts[:-1])]
-    if _vendored(posix, parts, directory):
-        return "vendored"
+    written = posix.parts if directory else posix.parts[:-1]
+    parts = [part.lower() for part in written]
+    if why := _vendored(posix, parts, directory):
+        return "vendored", why
     # A unit directory is told by its own name first (`internal/tools`, a Go tools module).
     if directory and parts and (own := _named_role(parts[-1])):
-        return own
+        return own, _named(written[-1])
     if parts and parts[0] in _TOP_LEVEL_ROLES:
-        return _TOP_LEVEL_ROLES[parts[0]]
+        return _TOP_LEVEL_ROLES[parts[0]], _named(written[0])
+    return _by_directory(written, parts)
+
+
+def _by_directory(written: tuple[str, ...], parts: list[str]) -> tuple[str, str]:
+    """The role the outermost telling directory gives, with that directory; the product's with none."""
     for index, part in enumerate(parts):
         if part in _SOURCE_ROOTS:
-            return "test" if _TESTS_BELOW_SOURCE_ROOTS.intersection(parts[index + 1 :]) else "product"
+            below = [name for name in written[index + 1 :] if name.lower() in _TESTS_BELOW_SOURCE_ROOTS]
+            return ("test", _named(below[0])) if below else ("product", _named(written[index]))
         if found := _named_role(part):
-            # A vendor directory here is inside a test directory (see `_in_vendor_directory`).
-            return "test" if found == "vendored" else found
-    return "product"
+            # A vendor directory here is inside a test directory (see `_vendor_directory`).
+            return ("test" if found == "vendored" else found), _named(written[index])
+    return "product", ""
+
+
+def role(path: str, *, directory: bool = False) -> str:
+    """What the code at `path` is for (see `told`)."""
+    return told(path, directory=directory)[0]
 
 
 # Each role in words.
@@ -132,10 +159,13 @@ ROLE_NAMES = {
 __all__ = [
     "AUXILIARY",
     "AUXILIARY_UNITS",
+    "MINIFIED",
     "ROLE_NAMES",
     "VENDOR_DIRECTORIES",
+    "WRAPPER",
     "fixture_data",
     "fixture_directory",
     "loose_example",
     "role",
+    "told",
 ]

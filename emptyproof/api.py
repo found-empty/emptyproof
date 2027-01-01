@@ -24,6 +24,9 @@ from typing import TYPE_CHECKING, Literal, TypedDict, Unpack
 from emptyproof import __version__, gitignore, yaml_support
 from emptyproof.addresses import check_id, place_id
 from emptyproof.analysis import analyse as _analyse
+from emptyproof.code_roles import CodeRole
+from emptyproof.code_roles import code_roles as _code_roles
+from emptyproof.code_roles import incomplete as _roles_incomplete
 from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Context, Detail, ExtractionError, Options, Progress, Project
 from emptyproof.facts import Facts
 from emptyproof.facts.auxiliary import COMMAND_LINE_KEY, Selectors
@@ -46,13 +49,14 @@ if TYPE_CHECKING:
 # schemas are in `emptyproof/schemas` (upstream #467).
 JSON_FORMATS = {
     "results": "12",
-    "facts": "2",
+    "facts": "3",
     "answers": "2",
     "map": "1",
     "checks": "1",
     "support-matrix": "1",
     "project-reports": "1",
     "silences": "1",
+    "code-roles": "1",
 }
 
 type Format = Literal["text", "markdown", "json", "html"]
@@ -346,6 +350,27 @@ def rendered_silences(found: Silences, format: Format, version: str) -> str:
     raise UsageError(f"unknown format {format!r}: one of {', '.join(FORMATS)}")
 
 
+@dataclass(frozen=True, slots=True)
+class CodeRoles:
+    """Each source file's role and why it has it (#989). `as_dict()` is its JSON form, format `code-roles`."""
+
+    version: str
+    files: tuple[CodeRole, ...]
+    # What the roles do not show (#975): files that are not listed, roles that may be others.
+    incomplete: tuple[Unread, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        unread = [asdict(each) for each in self.incomplete]
+        return versioned("code-roles", [each.as_dict() for each in self.files], incomplete=unread)
+
+
+def code_roles(analysis: Analysis) -> CodeRoles:
+    """Which files are the product's, tests, examples, tooling or vendored, with what tells each role, and which an
+    outside generator or the project's own wrote; none where extraction failed."""
+    facts = analysis._found.facts
+    return CodeRoles(version=JSON_FORMATS["code-roles"], files=_code_roles(facts), incomplete=_roles_incomplete(facts))
+
+
 def versioned(kind: str, payload: object, **beside: object) -> dict[str, object]:
     """A JSON output tagged with its format and version, the payload under the format's name."""
     return {"format": kind, "version": JSON_FORMATS[kind], kind: payload, **beside}
@@ -409,6 +434,8 @@ __all__ = [
     "AnalyseOptions",
     "Analysis",
     "CheckResult",
+    "CodeRole",
+    "CodeRoles",
     "ExtractionError",
     "Format",
     "Marked",
@@ -422,6 +449,7 @@ __all__ = [
     "Unread",
     "UsageError",
     "analyse",
+    "code_roles",
     "render",
     "render_silences",
     "results",

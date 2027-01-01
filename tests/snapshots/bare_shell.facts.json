@@ -2,6 +2,7 @@
   "facts": [
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "PowerShell",
@@ -12,6 +13,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Shell",

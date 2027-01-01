@@ -10,6 +10,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "TOML",
@@ -20,6 +21,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Rust",
@@ -30,6 +32,7 @@
     },
     {
       "ambiguous": false,
+      "generated_by": "",
       "generator": "",
       "kind": "SourceFile",
       "language": "Rust",
