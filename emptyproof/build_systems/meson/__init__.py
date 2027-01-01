@@ -53,6 +53,8 @@ _IMPLIED: dict[tuple[str, str], ByCompiler] = {
     ),
     ("werror", "true"): WARNINGS_AS_ERRORS_BY_COMPILER,
 }
+# The same table for the warning settings view, which lists what CI's command lines set the same way.
+IMPLIED = _IMPLIED
 
 
 @dataclass(slots=True)

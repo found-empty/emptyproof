@@ -46,6 +46,9 @@ from emptyproof.silences import silences as _silences
 from emptyproof.views import html as html_view
 from emptyproof.views import silences as silences_view
 from emptyproof.views import text as text_view
+from emptyproof.warning_settings import WarningSetting
+from emptyproof.warning_settings import incomplete as _warnings_incomplete
+from emptyproof.warning_settings import warning_settings as _warning_settings
 
 if TYPE_CHECKING:
     from emptyproof import analysis as internal
@@ -65,6 +68,7 @@ JSON_FORMATS = {
     "silence-counts": "1",
     "code-roles": "1",
     "ci-compilers": "1",
+    "warning-settings": "1",
 }
 
 type Format = Literal["text", "markdown", "json", "html"]
@@ -562,6 +566,31 @@ def ci_compilers(analysis: Analysis) -> CiCompilers:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class WarningSettings:
+    """Each warning flag the builds set (#991). `as_dict()` is its JSON form, format `warning-settings`."""
+
+    version: str
+    settings: tuple[WarningSetting, ...]
+    # What was not read that may set a warning flag (#975): a build file's settings, and what CI runs.
+    incomplete: tuple[Unread, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        unread = [asdict(each) for each in self.incomplete]
+        return versioned("warning-settings", [each.as_dict() for each in self.settings], incomplete=unread)
+
+
+def warning_settings(analysis: Analysis) -> WarningSettings:
+    """The warning flags the build files set, each with its target and the builds it applies to, and those on CI's
+    command lines; none where extraction failed."""
+    facts = analysis._found.facts
+    return WarningSettings(
+        version=JSON_FORMATS["warning-settings"],
+        settings=_warning_settings(facts),
+        incomplete=_warnings_incomplete(facts),
+    )
+
+
 def versioned(kind: str, payload: object, **beside: object) -> dict[str, object]:
     """A JSON output tagged with its format and version, the payload under the format's name."""
     return {"format": kind, "version": JSON_FORMATS[kind], kind: payload, **beside}
@@ -645,6 +674,8 @@ __all__ = [
     "Total",
     "Unread",
     "UsageError",
+    "WarningSetting",
+    "WarningSettings",
     "analyse",
     "ci_compilers",
     "code_roles",
@@ -657,4 +688,5 @@ __all__ = [
     "score",
     "silence_counts",
     "silences",
+    "warning_settings",
 ]

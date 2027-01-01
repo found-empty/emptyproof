@@ -40,6 +40,7 @@ PINNED = {
     "ci-compilers": ("1", "9dbf56aa63135668d232414c1a7c29b5d1e27bc94689114a140b3de5c7aaa3b7"),
     "code-roles": ("1", "ceb0dd26c08d11ceb1c6e51f262790ce9ab0354cc9647250f11e7c24f3419bbe"),
     "silences": ("1", "64c00c9bc2a1461b9d762efbdfa324d11f16bc68e276e20b9b945b356112f20e"),
+    "warning-settings": ("1", "d8d65e3116bd5a536f7d869411a5bcd1a80eb5d6b1bbef1493aff61e21f99821"),
     "silence-counts": ("1", "cca7c8ca6bd898477d55356258a0f5ca5ab7d0fb8d3fbd8f65b1de4eb6bd1de7"),
 }
 # Per snapshot file: the definition it follows, and whether it holds one item per key (results, by check).

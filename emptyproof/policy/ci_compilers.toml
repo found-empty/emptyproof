@@ -20,29 +20,36 @@ assigning = ["make", "gmake", "configure", "export", "declare", "typeset", "read
 unresolved = ["$", "`", "%"]
 inputs = ["compiler", "cc", "cxx"]
 
+# `file` is what it is, for the warning settings view, which says it is not read for flags, or what `flags` says.
 [[hidden.files]]
 program = "cmake"
 options = ["--preset", "--workflow"]
 unless = ["--build", "--install"]
+file = "CMake preset"
+flags = "its flags are listed; a toolchain file it names is not read"
 note = "the compiler its CMake preset sets: presets are not read for compilers"
 
 [[hidden.files]]
 program = "cmake"
 options = ["--toolchain"]
 defines = ["CMAKE_TOOLCHAIN_FILE"]
+file = "toolchain file"
 note = "the compiler its toolchain file sets: toolchain files are not read for compilers"
 
 [[hidden.files]]
 program = "cmake"
 attached = ["-C"]
+file = "CMake cache script"
 note = "the compiler its CMake cache script sets: cache scripts are not read for compilers"
 
 [[hidden.files]]
 program = "meson"
 options = ["--cross-file", "--native-file"]
+file = "Meson machine file"
 note = "the compiler its Meson machine file sets: machine files are not read for compilers"
 
 [[hidden.files]]
 program = "conan"
 options = ["--profile", "-pr", "--profile:host", "-pr:h", "--profile:all", "-pr:a"]
+file = "Conan profile"
 note = "the compiler its Conan profile sets: profiles are not read for compilers"

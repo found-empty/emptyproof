@@ -211,8 +211,12 @@ def _built(facts: Facts) -> Iterator[Silence]:
         )
 
 
-def _line(fact: Fact) -> int:
+def line_of(fact: Fact) -> int:
+    """The line a fact is written on; 0 where none is known."""
     return fact.origin.span.line if fact.origin.span else 0
+
+
+_line = line_of
 
 
 def _steps(facts: Facts) -> Iterator[tuple[Fact, str, str, str, str]]:

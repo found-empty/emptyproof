@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from emptyproof import policy_tables
 from emptyproof.build_systems.cmake.build import definitions
@@ -88,20 +88,20 @@ def _named(pairs: Iterable[tuple[str, str]], names: list[str], what: str = "{} n
             yield from _unresolved(what.format(name), value)
 
 
-def _files(argv: tuple[str, ...]) -> Iterator[str]:
-    """The files the command names that may set its compiler and are not read for it."""
+def files_not_read(argv: tuple[str, ...]) -> Iterator[dict[str, Any]]:
+    """The rows of `hidden.files` for the files the command names that set how it builds and are not read."""
     for each in _HIDDEN["files"]:
         if program(argv) != each["program"] or set(each.get("unless", ())) & set(argv):
             continue
         options = any(word.partition("=")[0] in each.get("options", ()) for word in argv)
         options = options or any(word.startswith(tuple(each.get("attached", ()))) for word in argv)
         if options or set(each.get("defines", ())) & definitions(argv).keys():
-            yield each["note"]
+            yield each
 
 
 def _command(command: Command) -> Iterator[str]:
     argv = command.argv
-    yield from _files(argv)
+    yield from (each["note"] for each in files_not_read(argv))
     if program(argv) == "cmake":
         yield from _named(definitions(argv).items(), _HIDDEN["cmake_variables"])
     elif program(argv) in _HIDDEN["assigning"]:

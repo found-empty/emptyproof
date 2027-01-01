@@ -69,6 +69,41 @@ print(api.render(analysis, "markdown", scored=True))
   - **Not listed:** a job that is not seen to build or test the project, unless something of it was not read.
   - **`incomplete`** names what was not read that is no job's: jobs that could not be listed, and commands no
     listed job is known to run.
+- **`warning_settings(analysis) -> WarningSettings`:** each warning flag the builds set, as a `WarningSetting`:
+  the flag as written, where it is set, and the builds it applies to. `WarningSettings.as_dict()` is its JSON form
+  (format `warning-settings`, with a schema).
+  - **In a build file** (`source` `build-file`): its `target` (none: every target of the file and those below),
+    the `targets` the build applies it to, and the `compilers`, `platforms`, `configurations` and `languages` it
+    applies to, each empty for any. `requires` names the switches that must hold for it; whether they hold is
+    not decided. Meson's `warning_level` and `werror` are listed as the flags they pass.
+  - **In CI** (`source` `ci`): its `job`, with the job's OS and the compilers it builds with (GCC and the like
+    where it names none: `ci_compilers` says which jobs those are). Only jobs that build compiled code are read,
+    and only what reaches a compiler:
+    - a compiler's own arguments (`g++ -Wall`);
+    - the flags a build tool is handed (`make CFLAGS=-Wall`, `./configure CFLAGS=…`, CMake's
+      `-DCMAKE_CXX_FLAGS=…`, Meson's `-Dcpp_args=…`, Bazel's `--copt=…`);
+    - a build tool's setting that stands for flags, as the flags it passes each compiler:
+      `-DCMAKE_COMPILE_WARNING_AS_ERROR=ON` and Meson's `--werror` are `-Werror` (`/WX` for MSVC), and Meson's
+      `-Dwarning_level=3` is `-Wall -Wextra -Wpedantic`. One turned off (`-Dwerror=false`) passes no flag and
+      is not listed;
+    - `CFLAGS`, `CXXFLAGS` and `CPPFLAGS` in the job's environment, on the job's line, and in a step's, once, on
+      the line of the first command that has them.
+
+    Another program's `-W…` or `-w` is its own (`cmake -Wno-dev`, `ninja -w dupbuild=err`, `echo CFLAGS=-Wall`).
+    `languages` is the language whose builds take the flag where the way it is handed says so (`CFLAGS`,
+    `-DCMAKE_CXX_FLAGS=…`). `compilers` are the job's: a job that builds with several does not say which of them
+    a flag is for.
+  - **What counts as a warning flag**, and which programs build, is `policy/warning_settings.toml`: `-W…`, `-w`,
+    `-pedantic`, and MSVC's `/W4`, `/Wall`, `/WX`, `/w`, `/wd4996` and the like. The linker's (`-Wl,`) are not.
+  - **`unread`** says what of a setting is not known: an option that is not resolved (`${FLAGS}`), which may be
+    any flag, and targets that are not worked out.
+  - **`incomplete`** names what was not read that may set a flag: a build file's settings (not a tool's own,
+    such as a linter's), what CI runs, and the files CI hands a build that are not read for flags (a CMake
+    toolchain file or cache script, a Meson machine file, a Conan profile). A CMake preset's own flags are
+    listed; a preset CI uses is named here because a toolchain file it names is not read.
+  - **Not followed:** a flag is listed where it is set. One a later command takes out again
+    (`string(REPLACE …)`, `list(REMOVE_ITEM …)`) is still listed, and a CMake `include()` of a path that is not
+    resolved is not said.
 - **`render_silences(analysis, format) -> str`:** what `--silences --format text|markdown|json|html` prints.
 
 Nothing extracts again after `analyse`: the other functions read the same analysis.
