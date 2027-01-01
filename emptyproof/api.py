@@ -14,9 +14,11 @@ docs/api.md.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal, TypedDict, Unpack
@@ -33,12 +35,13 @@ from emptyproof.code_roles import incomplete as _roles_incomplete
 from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Context, Detail, ExtractionError, Options, Progress, Project
 from emptyproof.facts import Facts
 from emptyproof.facts.auxiliary import COMMAND_LINE_KEY, Selectors
+from emptyproof.facts.manifests import Unreadable, read_json
 from emptyproof.grid import render_grid, where_from
 from emptyproof.named import read_named
 from emptyproof.plugins import PluginError, discover
 from emptyproof.runner import Report, SelectionError, select
 from emptyproof.score import SCORE_VERSION
-from emptyproof.silences import Marked, Silence, Total, Unread, marked, totals, unread
+from emptyproof.silences import CI, CONFIGURATION, INLINE, Marked, Silence, Total, Unread, marked, totals, unread
 from emptyproof.silences import silences as _silences
 from emptyproof.views import html as html_view
 from emptyproof.views import silences as silences_view
@@ -59,6 +62,7 @@ JSON_FORMATS = {
     "support-matrix": "1",
     "project-reports": "1",
     "silences": "1",
+    "silence-counts": "1",
     "code-roles": "1",
     "ci-compilers": "1",
 }
@@ -354,6 +358,166 @@ def rendered_silences(found: Silences, format: Format, version: str) -> str:
     raise UsageError(f"unknown format {format!r}: one of {', '.join(FORMATS)}")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True, order=True)
+class SilenceCount:
+    """How many silences one tool has in one category (`inline`, `configuration`, `ci`)."""
+
+    category: str
+    tool: str
+    silences: int
+
+
+@dataclass(frozen=True, slots=True)
+class SilenceCounts:
+    """The silences counted by category and tool (#1033), for a ratchet. `as_dict()` is its JSON form, format
+    `silence-counts`, which `read_silence_counts` reads back: a baseline file."""
+
+    version: str
+    counts: tuple[SilenceCount, ...]
+    # What was not read (#975): silences there are not counted, so a lower count is not known to be fewer.
+    incomplete: tuple[Unread, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        unread = [asdict(each) for each in self.incomplete]
+        return versioned("silence-counts", [asdict(each) for each in self.counts], incomplete=unread)
+
+
+_CATEGORIES = (CONFIGURATION, INLINE, CI)
+_PARTS = ("format", "version", "silence-counts", "incomplete")
+
+
+def silence_counts(found: Silences) -> SilenceCounts:
+    """`found` counted by category and tool, in the order of their names."""
+    counted = Counter((each.category, each.tool) for each in found.silences)
+    return _silence_counts(counted, found.incomplete)
+
+
+def _silence_counts(counted: Mapping[tuple[str, str], int], incomplete: tuple[Unread, ...]) -> SilenceCounts:
+    counts = (SilenceCount(category=category, tool=tool, silences=n) for (category, tool), n in counted.items())
+    return SilenceCounts(version=JSON_FORMATS["silence-counts"], counts=tuple(sorted(counts)), incomplete=incomplete)
+
+
+def _only(what: str, given: object, names: Iterable[str]) -> dict[str, object]:
+    """`given` as an object of exactly the fields `names`; ValueError with what is wrong with it."""
+    if not isinstance(given, dict):
+        raise ValueError(f"{what} is no object")
+    for name in names:
+        if name not in given:
+            raise ValueError(f"{what} lacks {name!r}")
+    for name in given:
+        if name not in names:
+            raise ValueError(f"{what} has {name!r}, which is no part of it")
+    return given
+
+
+def _fields[T: (SilenceCount, Unread)](kind: type[T], what: str, given: object, number: str, least: int) -> T:
+    """`given` as a `kind`, whose field `number` is a number of at least `least` and whose others are text;
+    ValueError with what is wrong with it."""
+    found = _only(what, given, [field.name for field in dataclasses.fields(kind)])
+    for name, value in found.items():
+        if name != number and not isinstance(value, str):
+            raise ValueError(f"{what}'s {name!r} is no text")
+    value = found[number]
+    if type(value) is not int:
+        raise ValueError(f"{what}'s {number!r} is no number")
+    if value < least:
+        raise ValueError(f"{what}'s {number!r} is below {least}")
+    return kind(**found)  # type: ignore[arg-type]  # each field's type is checked above
+
+
+def _count(given: object) -> SilenceCount:
+    count = _fields(SilenceCount, "a count", given, "silences", 1)
+    if count.category not in _CATEGORIES:
+        raise ValueError(f"a count's 'category' is {count.category!r}, not one of {', '.join(_CATEGORIES)}")
+    return count
+
+
+def _listed(name: str, given: object) -> list[object]:
+    if not isinstance(given, list):
+        raise ValueError(f"its {name!r} is no list")
+    return given
+
+
+def _baseline(text: str) -> SilenceCounts:
+    try:
+        given = read_json(text)
+    except RecursionError:  # nested deeper than the reader goes
+        given = Unreadable(ValueError())  # pragma: no mutate (nothing reads the error)
+    if not isinstance(given, dict):
+        raise ValueError("not JSON" if isinstance(given, Unreadable) else "not an object")
+    kind, version = "silence-counts", JSON_FORMATS["silence-counts"]
+    if given.get("format") != kind:
+        raise ValueError(f"its format is {given.get('format')!r}, not {kind!r}")
+    if given.get("version") != version:
+        raise ValueError(f"its version is {given.get('version')!r}, and this emptyproof reads {version!r}")
+    found = _only("it", given, _PARTS)
+    counts, unread = (_listed(name, found[name]) for name in (kind, "incomplete"))
+    counted = Counter((each.category, each.tool) for each in map(_count, counts))
+    if twice := [key for key, times in counted.items() if times > 1]:
+        raise ValueError(f"{' '.join(twice[0])} is counted twice")
+    return SilenceCounts(
+        version=version,
+        counts=tuple(sorted(map(_count, counts))),
+        incomplete=tuple(_fields(Unread, "something not read", each, "line", 0) for each in unread),
+    )
+
+
+def read_silence_counts(text: str) -> SilenceCounts:
+    """The counts `SilenceCounts.as_dict()` gave, from their JSON text; `UsageError` for anything else, or for
+    another version of the format."""
+    try:
+        return _baseline(text)
+    except ValueError as error:
+        raise UsageError(f"not a baseline of silence counts: {error}") from error
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, order=True)
+class Changed:
+    """One count that differs from the baseline's; a category and tool that one side lacks counts 0 there."""
+
+    category: str
+    tool: str
+    before: int
+    now: int
+
+
+@dataclass(frozen=True, slots=True)
+class SilenceChanges:
+    """The counts that rose above the baseline and those that fell below it."""
+
+    rose: tuple[Changed, ...]
+    fell: tuple[Changed, ...]
+
+
+def _by_key(counts: SilenceCounts) -> dict[tuple[str, str], int]:
+    return {(each.category, each.tool): each.silences for each in counts.counts}
+
+
+def compare_silence_counts(baseline: SilenceCounts, now: SilenceCounts) -> SilenceChanges:
+    """What changed since `baseline`. Each count is compared alone: one that rose is a rise whatever fell
+    elsewhere. Neither side's `incomplete` is judged here: where `now` has some, a fall is not known, and where
+    `baseline` has some, a rise is not."""
+    before, after = _by_key(baseline), _by_key(now)
+    changed = sorted(
+        Changed(
+            category=category, tool=tool, before=before.get((category, tool), 0), now=after.get((category, tool), 0)
+        )
+        for category, tool in before.keys() | after.keys()
+    )
+    return SilenceChanges(
+        rose=tuple(each for each in changed if each.now > each.before),
+        fell=tuple(each for each in changed if each.now < each.before),
+    )
+
+
+def lower_silence_counts(baseline: SilenceCounts, now: SilenceCounts) -> SilenceCounts:
+    """`baseline` with each count that fell lowered to `now`'s, none raised, and those now 0 dropped; what was not
+    read is `now`'s. Lower only where `now.incomplete` is empty: what was not read counts as fallen here."""
+    after = _by_key(now)
+    lowered = {key: min(count, after.get(key, 0)) for key, count in _by_key(baseline).items()}
+    return _silence_counts({key: count for key, count in lowered.items() if count}, now.incomplete)
+
+
 @dataclass(frozen=True, slots=True)
 class CodeRoles:
     """Each source file's role and why it has it (#989). `as_dict()` is its JSON form, format `code-roles`."""
@@ -460,6 +624,7 @@ __all__ = [
     "FORMATS",
     "AnalyseOptions",
     "Analysis",
+    "Changed",
     "CheckResult",
     "CiCompilers",
     "CodeRole",
@@ -473,6 +638,9 @@ __all__ = [
     "Results",
     "Score",
     "Silence",
+    "SilenceChanges",
+    "SilenceCount",
+    "SilenceCounts",
     "Silences",
     "Total",
     "Unread",
@@ -480,9 +648,13 @@ __all__ = [
     "analyse",
     "ci_compilers",
     "code_roles",
+    "compare_silence_counts",
+    "lower_silence_counts",
+    "read_silence_counts",
     "render",
     "render_silences",
     "results",
     "score",
+    "silence_counts",
     "silences",
 ]

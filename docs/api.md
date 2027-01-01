@@ -37,6 +37,16 @@ print(api.render(analysis, "markdown", scored=True))
 - **`silences(analysis) -> Silences`:** every way the project silences its own checks, one `Silence` record each
   with the files it reaches, the `Total`s by role, and `incomplete`: what was not read, where a silence would not
   be listed. `Silences.as_dict()` is `--silences --format json`.
+- **`silence_counts(silences) -> SilenceCounts`:** the silences counted by category and tool, each a
+  `SilenceCount`, for a ratchet. `SilenceCounts.as_dict()` is its JSON form (format `silence-counts`, with a
+  schema): a baseline file.
+  - **`read_silence_counts(text)`** reads that JSON back. It refuses (`UsageError`) anything its schema does,
+    another version, and a category and tool counted twice.
+  - **`compare_silence_counts(baseline, now) -> SilenceChanges`** names each count that rose and each that fell,
+    as a `Changed`. Each is compared alone, and one the baseline lacks counts from 0.
+  - **`lower_silence_counts(baseline, now)`** is the baseline with what fell lowered and nothing raised.
+  - **`incomplete`** is what was not read, whose silences are not counted. Where `now` has some, a fall is not
+    known, so do not lower the baseline; where the baseline has some, a rise is not known.
 - **`code_roles(analysis) -> CodeRoles`:** each source file as a `CodeRole`: its role (`product`, `test`, `example`,
   `docs`, `tooling`, `benchmark`, `ci`, `template`, `vendored`) and what tells it, whether the report counts it as
   auxiliary and what names it so, and for generated code whether an outside generator or the project's own wrote

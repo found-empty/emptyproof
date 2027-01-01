@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/silence-counts.schema.json",
+  "title": "emptyproof.api.silence_counts",
+  "description": "The silences counted by category and tool: a baseline for a ratchet. Nothing in it is judged.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "silence-counts"
+    },
+    "version": {
+      "const": "1"
+    },
+    "silence-counts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/count"
+      }
+    },
+    "incomplete": {
+      "description": "What was not read: silences there are not counted, so a lower count is not known to be fewer.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unread"
+      }
+    }
+  },
+  "required": ["format", "version", "silence-counts", "incomplete"],
+  "additionalProperties": false,
+  "$defs": {
+    "count": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "tool", "silences"],
+      "properties": {
+        "category": {
+          "enum": ["configuration", "inline", "ci"]
+        },
+        "tool": {
+          "type": "string"
+        },
+        "silences": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "unread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line", "subject", "reason", "hides"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where no line is known.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "subject": {
+          "description": "What was not read.",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "hides": {
+          "description": "What it may hide: settings, a job's commands, jobs, matrix values, or steps.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}
