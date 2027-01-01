@@ -393,5 +393,70 @@ class ApiTests(unittest.TestCase):
         )
 
 
+MODULES = '[submodule "sub"]\n\tpath = modules/sub\n\turl = https://github.com/other/sub.git\n'
+HEADERS = {
+    "core/a.c": "int a;\n" * 40,
+    "core/a.h": "// SPDX-License-Identifier: MIT\nint a;\n",
+    ".gitmodules": MODULES,
+    "modules/sub/s.c": "int s;\n",
+    "modules/sub/s.h": "int s;\n",
+    "legacy/v/v.c": "int v;\n",
+    "legacy/v/v.h": "int v;\n",
+    ".hidden/x.c": "int x;\n",
+    ".hidden/x.h": "int x;\n",
+    "core/logo.png": "not\nan\nimage\n",
+    ".emptyproof.toml": '[vendored]\n"legacy/v" = "the old product"\n',
+}
+
+
+class VendoredHeaderTests(unittest.TestCase):
+    """Upstream #1030: a suffix several languages share is read apart, and was not asked whose the file is."""
+
+    def test_a_header_is_a_source_wherever_the_sources_beside_it_are_with_their_role(self) -> None:
+        found = _roles(HEADERS)
+        self.assertEqual(
+            {path: (each.role, each.reason) for path, each in found.items() if path.endswith(".h")},
+            {
+                ".hidden/x.h": ("product", ""),
+                "core/a.h": ("product", ""),
+                "legacy/v/v.h": ("vendored", "named vendored in .emptyproof.toml: the old product"),
+                "modules/sub/s.h": ("vendored", "a git submodule of another owner"),
+            },
+        )
+
+    def test_a_vendored_header_has_no_lines_counted(self) -> None:
+        with temp_project(HEADERS) as root:
+            project = Project(root, named=read_named(root))
+            sources = Context(project, discover().providers, Options()).facts.of(SourceFile)
+        self.assertEqual(
+            {
+                source.path: (source.lines, source.ambiguous, source.language, source.license)
+                for source in sources
+                if not source.path.endswith(".c")
+            },
+            {
+                ".emptyproof.toml": (2, False, "TOML", ""),
+                ".gitmodules": (3, False, "INI", ""),
+                ".hidden/x.h": (1, True, "C", ""),
+                "core/a.h": (2, True, "C", "MIT"),
+                # A format with no lines has none counted, whatever the file holds.
+                "core/logo.png": (0, False, "PNG", ""),
+                "legacy/v/v.h": (0, True, "C", ""),
+                "modules/sub/s.h": (0, True, "C", ""),
+            },
+        )
+
+    def test_a_vendored_header_a_build_generates_is_generated_code_like_the_sources_beside_it(self) -> None:
+        files = {
+            "pubspec.yaml": "name: app\nflutter:\n  uses-material-design: true\n",
+            "lib/main.dart": "void main() {}\n",
+            "core/a.c": "int a;\n" * 40,
+            "ios/Runner/Registrant.h": "int r;\n",
+            "ios/Runner/Registrant.c": "int r;\n",
+            ".emptyproof.toml": '[vendored]\n"ios/Runner" = "the Flutter template"\n',
+        }
+        self.assertEqual([path for path in _roles(files) if path.startswith("ios/")], [])
+
+
 if __name__ == "__main__":
     unittest.main()

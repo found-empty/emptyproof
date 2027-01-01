@@ -243,8 +243,19 @@ def source_signal(path: str) -> str:
     return found[0]
 
 
+def _claims(files: Iterable[str], confirmed: list[Ecosystem]) -> dict[str, list[str | None]]:
+    """For each of `files` with a suffix the `confirmed` ecosystems claim ambiguously: the languages claimed."""
+    claims: dict[str, list[str | None]] = {}
+    for ecosystem in confirmed:
+        for suffix, language in sorted((ecosystem.ambiguous_suffixes or {}).items()):
+            for path in files:
+                if PurePosixPath(path).suffix == suffix:
+                    claims.setdefault(path, []).append(language)
+    return claims
+
+
 def _ambiguous(
-    project: Project,
+    carried: _Carried,
     files: list[str],
     confirmed: list[Ecosystem],
     sources: Iterable[SourceFile],
@@ -253,24 +264,22 @@ def _ambiguous(
     """Sources with a suffix the `confirmed` ecosystems claim ambiguously.
 
     A file claimed for several languages (a `.h`) takes the language of the sources around it."""
-    claims: dict[str, list[str | None]] = {}
-    for ecosystem in confirmed:
-        for suffix, language in sorted((ecosystem.ambiguous_suffixes or {}).items()):
-            for path in files:
-                if PurePosixPath(path).suffix == suffix:
-                    claims.setdefault(path, []).append(language)
+    claims = _claims(files, confirmed)
     neighbours = _Neighbours(sources)
     for path, candidates in claims.items():
         named = list(dict.fromkeys(language for language in candidates if language is not None))
-        language = named[0] if len(named) == 1 else neighbours.language(path, named, declared) if named else None
-        purpose, lines = _role_and_lines(project, path, language)
+        # One candidate is its own answer there.
+        language = neighbours.language(path, named, declared) if named else None
+        # A header in carried code is carried code, like the sources beside it (#1030).
+        # The language tells only a format without lines, and no shared suffix is of one.
+        purpose, lines = carried.role_and_lines(path, language)  # pragma: no mutate (see above)
         yield SourceFile(
             origin=Origin(path=path),
             language=language,
             ambiguous=True,
             role=purpose,
             lines=lines,
-            **_head(project, path, lines),
+            **_head(carried.project, path, lines),
         )
 
 
@@ -463,22 +472,40 @@ def _outside(paths: Iterable[str], directories: frozenset[str]) -> list[str]:
     return [path for path in paths if not any(within(path, directory) for directory in directories)]
 
 
+class _Carried:
+    """The code the project carries but did not write, wherever it is (docs/rules.md section 3): what the repository
+    file names vendored (`named`, left out of the project's files) and another owner's submodules."""
+
+    def __init__(self, project: Project) -> None:
+        self.project = project
+        self._named = frozenset(project.vendored_files(hidden=PRODUCT_HIDDEN))
+        self._fetched = _foreign_submodules(project)
+
+    def files(self, generated: frozenset[str]) -> list[str]:
+        """The files a source may be among: the project's, hidden product folders and vendored code included,
+        outside the `generated` directories."""
+        return _outside((*self.project.files(hidden=PRODUCT_HIDDEN), *sorted(self._named)), generated)
+
+    def role_and_lines(self, path: str, language: str | None) -> tuple[str, int]:
+        """A source's role and line count: vendored, with none, for carried code."""
+        if path in self._named or any(within(path, directory) for directory in self._fetched):
+            return "vendored", 0
+        return _role_and_lines(self.project, path, language)
+
+
 def _sources(project: Project, generated: frozenset[str]) -> Iterator[SourceFile]:
     """The project's sources (formats also in configuration directories), minus editor and tool settings and
     `generated` code."""
     known, settings = _source_suffixes(), _settings(project)
-    vendored = frozenset(project.vendored_files(hidden=PRODUCT_HIDDEN))
-    fetched = _foreign_submodules(project)
-    for path in _outside((*project.files(hidden=PRODUCT_HIDDEN), *sorted(vendored)), generated):
+    carried = _Carried(project)
+    for path in carried.files(generated):
         if PurePosixPath(path).name in _EDITOR_SETTINGS or path in settings:
             continue
         found = known.get(PurePosixPath(path).suffix)
         if found is None and (named := _by_name(path)) is not None:
             found = named[1:]
         if found is not None and not _binary(project, path, found[0]):
-            # What the repository file names vendored is vendored code, wherever it is (docs/rules.md section 3).
-            third_party = path in vendored or any(within(path, directory) for directory in fetched)
-            purpose, lines = ("vendored", 0) if third_party else _role_and_lines(project, path, found[0])
+            purpose, lines = carried.role_and_lines(path, found[0])
             yield SourceFile(
                 origin=Origin(path=path), language=found[0], role=purpose, lines=lines, **_head(project, path, lines)
             )
@@ -913,7 +940,8 @@ def structure_facts(project: Project) -> Iterator[Fact]:
     names = project_languages(plain) | project_formats(plain)
     confirmed = [ecosystem for ecosystem in registered() if ecosystem.languages & names]
     declared = frozenset(language for build in plain.of(BuildFile) for language in build.languages)
-    ambiguous = list(_ambiguous(project, files, confirmed, plain.of(SourceFile), declared))
+    carried = _Carried(project)
+    ambiguous = list(_ambiguous(carried, carried.files(generated), confirmed, plain.of(SourceFile), declared))
     yield from ambiguous
     sources = (*plain.of(SourceFile), *ambiguous)
     recognised = {signal for source in sources if (signal := source_signal(source.path)).startswith(".")}
