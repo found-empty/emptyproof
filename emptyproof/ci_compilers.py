@@ -1,5 +1,5 @@
-"""The compilers each CI job builds with (upstream #990), for a consumer that keeps something per compiler. Nothing
-here is judged."""
+"""The compilers each CI job builds with (upstream #990), and the versions it names for them (upstream #1032), for
+a consumer that keeps something per compiler. Nothing here is judged."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any, TypedDict
 
 from emptyproof import policy_tables
 from emptyproof.build_systems.cmake.build import definitions
-from emptyproof.facts import HIDES_NO_GATE, ActionStep, CiJob, Command, Facts, Unknown
+from emptyproof.facts import HIDES_NO_GATE, ActionStep, CiJob, Command, Facts, Unknown, resolved
 from emptyproof.facts.arguments import program
 from emptyproof.facts.jobs import Job
 from emptyproof.platforms import detect_compilers, detect_fortran_compilers
@@ -21,6 +21,29 @@ _HIDES = ("jobs", "commands", "matrix", HIDES_NO_GATE)
 HEURISTIC = "its commands: its configuration is not parsed"
 _HIDDEN = policy_tables.load("ci_compilers")["hidden"]
 _UNRESOLVED = re.compile("|".join(map(re.escape, _HIDDEN["unresolved"])))
+_VERSIONS = policy_tables.load("ci_compilers")["versions"]
+_NUMBER = r"\d+(?:\.\d+)*"
+
+
+def _named_after(names: Iterable[str], then: str) -> re.Pattern[str]:
+    """One of a compiler's `names`, not part of another word, with `then` after `-`, `@` or `:`."""
+    return re.compile(rf"(?<![\w-])(?:{'|'.join(map(re.escape, names))})[-@:]{then}")
+
+
+# By family: how its version is written, and how one that is not resolved is.
+_FAMILIES = {family: each for family, each in _VERSIONS.items() if family != "actions"}
+_VERSION = {
+    family: (
+        *((_named_after(each["names"], rf"({_NUMBER})(?![\w-])"),) if "names" in each else ()),
+        *map(re.compile, each.get("patterns", ())),
+    )
+    for family, each in _FAMILIES.items()
+}
+_NO_VERSION = {
+    family: _named_after(each["names"], rf"(?:\$\{{\{{.*?\}}\}}|(?:{_UNRESOLVED.pattern})\S*)")
+    for family, each in _FAMILIES.items()
+    if "names" in each
+}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -41,11 +64,15 @@ class JobCompilers:
     compilers: tuple[str, ...]
     fortran: tuple[str, ...]
     runner_default: bool
+    # Each of those compilers with the versions the job names for it (upstream #1032), lowest first. None named: the
+    # version is not known, and no runner's default is taken for it.
+    versions: tuple[tuple[str, tuple[str, ...]], ...]
     unread: tuple[str, ...]
 
     def as_dict(self) -> dict[str, object]:
         lists = {name: list(getattr(self, name)) for name in ("compilers", "fortran", "unread")}
-        return {**asdict(self), "matrix": dict(self.matrix), **lists}
+        versions = {family: list(found) for family, found in self.versions}
+        return {**asdict(self), "matrix": dict(self.matrix), **lists, "versions": versions}
 
 
 def _within(unknown: Unknown, job: CiJob) -> bool:
@@ -120,6 +147,51 @@ def _hidden(job: CiJob, steps: Iterable[ActionStep], commands: Iterable[Command]
         yield from _command(command)
 
 
+def _texts(job: CiJob, steps: Iterable[ActionStep], commands: Iterable[Command]) -> Iterator[str]:
+    """Where a job may name a compiler's version: its matrix values, image and environment, its setup actions'
+    inputs, and its commands with their environment."""
+    yield from (each for each in (*job.matrix.values(), job.image, *job.env.values()) if each)
+    for step in steps:
+        yield from step.inputs.values()
+    for command in commands:
+        yield " ".join(resolved(command))
+        yield from command.env.values()
+
+
+def _by_action(steps: Iterable[ActionStep]) -> Iterator[tuple[str, str]]:
+    """The versions setup actions are given for the one compiler each installs, by family."""
+    for step in steps:
+        uses = step.uses.partition("@")[0]  # pragma: no mutate (an action's name has one `@`)
+        for action in _VERSIONS["actions"]:
+            if uses == action["uses"] and action["input"] in step.inputs:
+                given = step.inputs[action["input"]]
+                if found := re.fullmatch(action.get("value", f"({_NUMBER})"), given):
+                    yield action["family"], found[1]
+
+
+def _in_order(versions: Iterable[str]) -> tuple[str, ...]:
+    """Each version once, lowest first: by its numbers, then as written (`v143`)."""
+    return tuple(
+        sorted(set(versions), key=lambda version: ([int(part) for part in re.findall(r"\d+", version)], version))
+    )
+
+
+def _named_versions(family: str, named: _Named) -> Iterator[str]:
+    """The versions a job's text names for `family`, and those a setup action installing it is given as a number."""
+    yield from (each for given, each in named.given if given == family)
+    for pattern in _VERSION.get(family, ()):
+        for text in named.texts:
+            yield from pattern.findall(text)
+
+
+def _unversioned(texts: Iterable[str]) -> Iterator[str]:
+    """The note for each compiler whose version is given by a value that is not resolved."""
+    for text in texts:
+        for family, pattern in _NO_VERSION.items():
+            for found in pattern.findall(text):
+                yield f"the version of {family}: {found} is not resolved"
+
+
 def _by_job[T: (Command, ActionStep)](facts: Facts, kind: type[T]) -> dict[str, list[T]]:
     found: dict[str, list[T]] = {}
     for each in facts.of(kind):
@@ -127,32 +199,52 @@ def _by_job[T: (Command, ActionStep)](facts: Facts, kind: type[T]) -> dict[str, 
     return found
 
 
-def _listed(facts: Facts) -> list[tuple[CiJob, Job | None, tuple[str, ...]]]:
-    """The CI jobs to list, each with what it builds with (None for one that is not seen to build the project) and
-    what of it was not read: those that build the project, and those with something not read, which may."""
+class _BuiltWith(TypedDict):
+    compilers: tuple[str, ...]
+    fortran: tuple[str, ...]
+    runner_default: bool
+    versions: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _Named:
+    """What a job's own text says of its compilers' versions: where one may be named, and what setup actions are
+    given for the compiler each installs."""
+
+    texts: tuple[str, ...]
+    given: tuple[tuple[str, str], ...]
+
+
+def _listed(facts: Facts) -> list[tuple[CiJob, Job | None, _Named, tuple[str, ...]]]:
+    """The CI jobs to list, each with what it builds with (None for one that is not seen to build the project), what
+    names its versions, and what of it was not read: those that build the project, and those with something not
+    read, which may."""
     builds = {each.job: each for each in facts.of(Job)}
     theirs, _ = _unread(facts)
     steps, commands = _by_job(facts, ActionStep), _by_job(facts, Command)
     found = []
     for job in facts.of(CiJob):
-        hidden = _hidden(job, steps.get(job.id, ()), commands.get(job.id, ()))
+        ran = steps.get(job.id, ()), commands.get(job.id, ())
+        named = _Named(tuple(_texts(job, *ran)), tuple(_by_action(ran[0])))
+        hidden = (*_hidden(job, *ran), *_unversioned(named.texts))
         notes = dict.fromkeys((*hidden, *(f"{each.subject}: {each.reason}" for each in theirs[job.id])))
         if job.id in builds or notes:
-            found.append((job, builds.get(job.id), (*((HEURISTIC,) if job.heuristic else ()), *notes)))
+            found.append((job, builds.get(job.id), named, (*((HEURISTIC,) if job.heuristic else ()), *notes)))
     return found
 
 
-class _BuiltWith(TypedDict):
-    compilers: tuple[str, ...]
-    fortran: tuple[str, ...]
-    runner_default: bool
-
-
-def _built_with(builds: Job | None) -> _BuiltWith:
-    """A job's compilers, in one order; none for a job that is not seen to build the project."""
-    named = (builds.compilers, builds.fortran_compilers) if builds else ((), ())
-    compilers, fortran = (tuple(sorted(each)) for each in named)
-    return {"compilers": compilers, "fortran": fortran, "runner_default": bool(builds and builds.default_compiler)}
+def _built_with(builds: Job | None, named: _Named) -> _BuiltWith:
+    """A job's compilers, in one order, with their versions; none for a job that is not seen to build the project."""
+    found = (builds.compilers, builds.fortran_compilers) if builds else ((), ())
+    compilers, fortran = (tuple(sorted(each)) for each in found)
+    return {
+        "compilers": compilers,
+        "fortran": fortran,
+        "runner_default": bool(builds and builds.default_compiler),
+        "versions": tuple(
+            (family, _in_order(_named_versions(family, named))) for family in sorted({*compilers, *fortran})
+        ),
+    }
 
 
 def ci_compilers(facts: Facts) -> tuple[JobCompilers, ...]:
@@ -167,10 +259,10 @@ def ci_compilers(facts: Facts) -> tuple[JobCompilers, ...]:
             line=job.origin.span.line if job.origin.span else 0,
             os=job.os,
             matrix=tuple(sorted(job.matrix.items())),
-            **_built_with(builds),
+            **_built_with(builds, named),
             unread=notes,
         )
-        for job, builds, notes in _listed(facts)
+        for job, builds, named, notes in _listed(facts)
     )
 
 

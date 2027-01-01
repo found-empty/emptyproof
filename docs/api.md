@@ -59,13 +59,23 @@ print(api.render(analysis, "markdown", scored=True))
     and files no ecosystem reads.
 - **`ci_compilers(analysis) -> CiCompilers`:** each CI job that builds the project, one for each combination of its
   matrix, as a `JobCompilers`: where it is written, its OS, its matrix values, and the C and C++ compilers it
-  builds with (and Fortran's), by family: versions are not given. `CiCompilers.as_dict()` is its JSON form (format
-  `ci-compilers`, with a schema).
+  builds with (and Fortran's), by family. `CiCompilers.as_dict()` is its JSON form (format `ci-compilers`, with a
+  schema).
+  - **`versions`** gives each of those compilers the versions the job names for it: in a command or package
+    (`g++-13`, `llvm@18`), a matrix value or entry (`{name: gcc, version: 12}`), a setup action's input, an
+    image's tag (`gcc:13`), Visual Studio's year or toolset, Xcode's version for Apple Clang. None named means
+    the version is not known: a runner's default changes over time, so none is taken for it. How a version is
+    written is `policy/ci_compilers.toml`.
+    - Every version the job names is listed (`g++-11` in its environment and `g++-12` installed give both):
+      which of them a build uses is not decided.
+    - `llvm-17` names LLVM's tools, not Clang, and a package that only has the name in it (`g++-13-multilib`)
+      names none.
   - **`runner_default`** marks a job that names no compiler: it has its runner's, unless `unread` says one is set
     where it is not read.
   - **`unread`** says what of a job was not read, which may name other compilers: a command or a matrix, and a
     compiler set where it is not read (a file such as a CMake preset or toolchain file, a Meson machine file or a
-    Conan profile; a variable, an image or a setup action's input with no value here).
+    Conan profile; a variable, an image or a setup action's input with no value here), and a version given by a
+    value that is not resolved (`gcc-$VERSION`).
   - **Not listed:** a job that is not seen to build or test the project, unless something of it was not read.
   - **`incomplete`** names what was not read that is no job's: jobs that could not be listed, and commands no
     listed job is known to run.

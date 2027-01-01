@@ -67,7 +67,7 @@ JSON_FORMATS = {
     "silences": "1",
     "silence-counts": "1",
     "code-roles": "1",
-    "ci-compilers": "1",
+    "ci-compilers": "2",
     "warning-settings": "1",
 }
 
