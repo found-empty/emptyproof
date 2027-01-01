@@ -44,3 +44,8 @@ file = { unjustified = 0.0, justified = 0.0 }
 per_thousand = 0.005
 most = 0.5
 below = 0.8
+
+# mutant_strain's safety nets that only warn by default (its `DEFAULT_LEVELS`): `warn` relaxes nothing there, while
+# on every other net it lets a broken mutant pass, which is a suppression.
+[mutant_strain_safety_nets]
+warns_by_default = ["optimization", "partial_coverage", "unity_build", "lto"]

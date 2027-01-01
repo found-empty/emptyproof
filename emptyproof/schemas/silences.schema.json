@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/silences.schema.json",
+  "title": "emptyproof --silences",
+  "description": "Every way the project silences its own checks: one record for each silence with what it reaches, and the totals by the role of the code reached. Nothing in it is judged.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "silences"
+    },
+    "version": {
+      "const": "1"
+    },
+    "silences": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/silence"
+      }
+    },
+    "inline": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/marked"
+      }
+    },
+    "totals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/total"
+      }
+    },
+    "incomplete": {
+      "description": "What was not read: a silence written there is not listed, so an empty list of silences does not mean none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unread"
+      }
+    }
+  },
+  "required": ["format", "version", "silences", "inline", "totals", "incomplete"],
+  "additionalProperties": false,
+  "$defs": {
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reached": {
+      "description": "A file the silence covers, with how many of its lines and the role of its code.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "lines": {
+          "$ref": "#/$defs/count"
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "required": ["path", "lines", "role"],
+      "additionalProperties": false
+    },
+    "silence": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "description": "Where it is written.",
+          "enum": ["configuration", "inline", "ci"]
+        },
+        "tool": {
+          "description": "The tool silenced: for a CI command, the program it runs or the action it uses.",
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where it is on no one line of the file, or the line is not known.",
+          "$ref": "#/$defs/count"
+        },
+        "scope": {
+          "description": "What it covers: every file of its tool, the files some paths or targets name, one file, one line, or a CI command.",
+          "enum": ["everywhere", "paths", "targets", "file", "line", "command"]
+        },
+        "rules": {
+          "description": "The rules it names; none where it turns everything off.",
+          "$ref": "#/$defs/strings"
+        },
+        "off": {
+          "description": "How much it turns off.",
+          "enum": ["everything", "bug-finding rules", "non-bug lint rules", "its failure", "every test"]
+        },
+        "reason": {
+          "description": "The reason it gives, as written.",
+          "type": "string"
+        },
+        "justified": {
+          "description": "Whether it gives a reason; null where none was looked for (a compiler's option, a CI command).",
+          "type": ["boolean", "null"]
+        },
+        "reach": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reached"
+          }
+        },
+        "reach_known": {
+          "description": "False where the files are not worked out (a build option of unknown targets, a compiler on a CI command line): its reach is then empty, not none.",
+          "type": "boolean"
+        },
+        "what": {
+          "description": "What it is, where its rules do not say: the paths or the target a setting names, the command.",
+          "type": "string"
+        },
+        "jobs": {
+          "description": "The CI jobs a command runs in, by name.",
+          "$ref": "#/$defs/strings"
+        }
+      },
+      "required": [
+        "category",
+        "tool",
+        "path",
+        "line",
+        "scope",
+        "rules",
+        "off",
+        "reason",
+        "justified",
+        "reach",
+        "reach_known",
+        "what",
+        "jobs"
+      ],
+      "additionalProperties": false
+    },
+    "marked": {
+      "description": "One tool's inline silences: how many, how many turn everything off, how many give no reason, and the lines (of) of the files in the languages they are written in.",
+      "type": "object",
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "silences": {
+          "$ref": "#/$defs/count"
+        },
+        "everything": {
+          "$ref": "#/$defs/count"
+        },
+        "unreasoned": {
+          "$ref": "#/$defs/count"
+        },
+        "of": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": ["tool", "silences", "everything", "unreasoned", "of"],
+      "additionalProperties": false
+    },
+    "total": {
+      "description": "What is silenced in the code of one role: the silences reaching it, the lines they cover (a file's count once), and the role's lines in all. Code --auxiliary or --primary names is under auxiliary; the silences that reach no file are under \"no file\".",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string"
+        },
+        "silences": {
+          "$ref": "#/$defs/count"
+        },
+        "lines": {
+          "$ref": "#/$defs/count"
+        },
+        "of": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": ["role", "silences", "lines", "of"],
+      "additionalProperties": false
+    },
+    "unread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line", "subject", "reason", "hides"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where no line is known.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "subject": {
+          "description": "What was not read.",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "hides": {
+          "description": "What it may hide: settings, a job's commands, jobs, matrix values, or steps.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

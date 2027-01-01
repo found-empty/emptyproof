@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal, TypedDict, Unpack
 
@@ -25,13 +25,17 @@ from emptyproof import __version__, gitignore, yaml_support
 from emptyproof.addresses import check_id, place_id
 from emptyproof.analysis import analyse as _analyse
 from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Context, Detail, ExtractionError, Options, Progress, Project
+from emptyproof.facts import Facts
 from emptyproof.facts.auxiliary import COMMAND_LINE_KEY, Selectors
 from emptyproof.grid import render_grid, where_from
 from emptyproof.named import read_named
 from emptyproof.plugins import PluginError, discover
 from emptyproof.runner import Report, SelectionError, select
 from emptyproof.score import SCORE_VERSION
+from emptyproof.silences import Marked, Silence, Total, Unread, marked, totals, unread
+from emptyproof.silences import silences as _silences
 from emptyproof.views import html as html_view
+from emptyproof.views import silences as silences_view
 from emptyproof.views import text as text_view
 
 if TYPE_CHECKING:
@@ -48,6 +52,7 @@ JSON_FORMATS = {
     "checks": "1",
     "support-matrix": "1",
     "project-reports": "1",
+    "silences": "1",
 }
 
 type Format = Literal["text", "markdown", "json", "html"]
@@ -287,6 +292,60 @@ def render(analysis: Analysis, format: Format = "text", *, scored: bool = False)
     raise UsageError(f"unknown format {format!r}: one of {', '.join(FORMATS)}")
 
 
+@dataclass(frozen=True, slots=True)
+class Silences:
+    """Every way the project silences its own checks (#974): one record for each, and the totals by the role of the
+    code they reach. `as_dict()` is `--silences --format json`."""
+
+    version: str
+    silences: tuple[Silence, ...]
+    # The inline silences counted by tool.
+    inline: tuple[Marked, ...]
+    totals: tuple[Total, ...]
+    # What was not read (#975): a silence written there is not listed, so "no silences" is not known.
+    incomplete: tuple[Unread, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        inline, listed, unread = (
+            [asdict(each) for each in found] for found in (self.inline, self.totals, self.incomplete)
+        )
+        found = [found.as_dict() for found in self.silences]
+        return versioned("silences", found, inline=inline, totals=listed, incomplete=unread)
+
+
+def silences(analysis: Analysis) -> Silences:
+    """Every silence in the analysed project; none where extraction failed. Nothing is judged or scored."""
+    return silences_of(analysis._found.facts)
+
+
+def silences_of(facts: Facts) -> Silences:
+    found = _silences(facts)
+    return Silences(
+        version=JSON_FORMATS["silences"],
+        silences=found,
+        inline=tuple(marked(found, facts)),
+        totals=totals(found, facts),
+        incomplete=unread(facts),
+    )
+
+
+def render_silences(analysis: Analysis, format: Format = "text") -> str:
+    """The silences as `emptyproof --silences --format FORMAT` prints them."""
+    return rendered_silences(silences(analysis), format, analysis.version)
+
+
+def rendered_silences(found: Silences, format: Format, version: str) -> str:
+    if format == "json":
+        return json.dumps(found.as_dict(), indent=2) + "\n"
+    if format == "html":
+        return silences_view.html(found.silences, found.inline, found.totals, found.incomplete, version)
+    if format == "markdown":
+        return silences_view.markdown(found.silences, found.inline, found.totals, found.incomplete)
+    if format == "text":
+        return silences_view.text(found.silences, found.inline, found.totals, found.incomplete)
+    raise UsageError(f"unknown format {format!r}: one of {', '.join(FORMATS)}")
+
+
 def versioned(kind: str, payload: object, **beside: object) -> dict[str, object]:
     """A JSON output tagged with its format and version, the payload under the format's name."""
     return {"format": kind, "version": JSON_FORMATS[kind], kind: payload, **beside}
@@ -352,13 +411,20 @@ __all__ = [
     "CheckResult",
     "ExtractionError",
     "Format",
+    "Marked",
     "Place",
     "Progress",
     "Results",
     "Score",
+    "Silence",
+    "Silences",
+    "Total",
+    "Unread",
     "UsageError",
     "analyse",
     "render",
+    "render_silences",
     "results",
     "score",
+    "silences",
 ]

@@ -222,7 +222,9 @@ class DisabledTests(unittest.TestCase):
         given = Disabler(tool="ruff check", settings="given", disabled=lambda setting: [(str(setting.value), GLOBAL)])
         with temp_project({"a.py": ""}) as root:
             [found] = disabled_facts(Project(root), Facts([setting]), [given])
-        self.assertEqual((found.diagnostic, found.glob, found.justified), ("E501", "", False))
+        self.assertEqual(
+            (found.diagnostic, found.glob, found.justified, found.origin), ("E501", "", False, setting.origin)
+        )
 
     def test_a_glob_of_stars_alone_names_no_rule(self) -> None:
         ruff = 'ignore = ["F841"]\n# see * and D* below\n[lint.per-file-ignores]\n"**" = ["E501"]  # generated\n'
@@ -321,6 +323,27 @@ class DisabledTests(unittest.TestCase):
         self.assertIn(("clippy", "unwrap_used", KEY, GLOBAL, False), found)
         self.assertIn(("clippy", "module_name_repetitions", STYLISTIC, GLOBAL, False), found)
         self.assertNotIn("pedantic", [fact[1] for fact in found])
+
+    def test_what_mutant_strain_keeps_from_mutation_or_lets_pass(self) -> None:
+        """Upstream #974: the files and names never mutated, the survivors accepted, and each safety net set below
+        its default (`warn` is the default of some). What names code is of that code, as cargo-mutants' is."""
+        strain = (
+            'exclude = ["third_party/**"]\narid = ["LOG_*"]\n'
+            '[safety_nets]\nasan = "warn"  # no ASan on this compiler\nubsan = "error"\nauto_var_init = "ignore"\n'
+            'optimization = "warn"\nlto = "ignore"\n'
+            '[ignore]\nmutants = ["a1b2c3d4"]  # equivalent: both arms return 0\n'
+        )
+        self.assertEqual(
+            _disabled({"a.cpp": "int a;\n", "mutant_strain.toml": strain}),
+            [
+                ("mutant_strain", "third_party/**", KEY, FILE, False),
+                ("mutant_strain", "LOG_*", KEY, FILE, False),
+                ("mutant_strain", "asan", KEY, GLOBAL, True),
+                ("mutant_strain", "auto_var_init", KEY, GLOBAL, False),
+                ("mutant_strain", "lto", KEY, GLOBAL, False),
+                ("mutant_strain", "a1b2c3d4", KEY, FILE, True),
+            ],
+        )
 
     def test_what_cargo_mutants_keeps_from_mutation(self) -> None:
         mutants = (

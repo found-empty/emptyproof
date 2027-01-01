@@ -37,6 +37,7 @@ PINNED = {
     "checks": ("1", "ed6edb997191987f1d3d5cc210591cd533061950e69a2dd008bb706010ed789d"),
     "support-matrix": ("1", "2bde7f8bcab43d427175efe1b27cb15c08c2b89eec0a381d57bebc4e3c48235b"),
     "project-reports": ("1", "d227659d641b1e47902a02c54b60982e28c588ad7020d53dfef3488d7464bf12"),
+    "silences": ("1", "64c00c9bc2a1461b9d762efbdfa324d11f16bc68e276e20b9b945b356112f20e"),
 }
 # Per snapshot file: the definition it follows, and whether it holds one item per key (results, by check).
 SNAPSHOT_PARTS = {
@@ -147,6 +148,7 @@ class FreshOutputSchemaTests(unittest.TestCase):
                 (("--facts", root), "facts"),
                 (("--answers", root), "answers"),
                 (("--map", root), "map"),
+                (("--silences", "--format", "json", root), "silences"),
             ):
                 with self.subTest(fixture=fixture, format=name, arguments=arguments[:-1]):
                     assert_conforms(self, _stdout(*arguments), name)

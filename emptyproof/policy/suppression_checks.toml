@@ -14,6 +14,7 @@
 "eslint" = "static-analysis"
 "flake8" = "static-analysis"
 "golangci-lint" = "static-analysis"
+"mutant_strain" = "mutation-testing"
 "mutmut" = "mutation-testing"
 "mypy" = "type-checking"
 "PHPStan" = "static-analysis"
@@ -35,7 +36,7 @@
 # Markers whose syntax can't name a rule: a reason alone allows them. A mutation skip marker skips every mutant of its
 # line or function (Stryker's names its mutators, or `all`); a formatter has no rules.
 [unnamed]
-tools = ["black", "cargo-mutants", "clang-format", "mutmut", "rustfmt", "tsc"]
+tools = ["black", "cargo-mutants", "clang-format", "mutant_strain", "mutmut", "rustfmt", "tsc"]
 
 # Tools whose suppressions run wherever the code is built, without a run of their own to find.
 [always]
