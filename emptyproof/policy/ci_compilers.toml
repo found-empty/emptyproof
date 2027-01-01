@@ -1,0 +1,48 @@
+# Where a CI job may set its compiler without the job's facts showing it (`ci_compilers.py`, upstream #990): the
+# view says so on the job, whose runner's default may then not be what it builds with.
+#
+# A value hides the compiler when it is not resolved (it has one of `unresolved`: `$X`, `${{ vars.X }}`, a command
+# in backticks, cmd's `%X%`) and names no compiler family:
+#
+# - `variables`: the variables a build takes its compiler from, in a job's or a command's environment.
+# - `cmake_variables`: the same, defined on a cmake command (`-DNAME=value`).
+# - `assigning`: the programs whose `NAME=value` arguments set `variables` (`make CC=$X`, `export CC=$X`).
+# - `inputs`: the inputs of a setup action that name a compiler.
+#
+# `files` are the options that name a file which may set the compiler; those files are not read for compilers.
+# `program` runs it; `options` (`--option value`, `--option=value`), `attached` options (`-Cfile`, `-C file`) or
+# `defines` (cmake's `-DNAME=`) name the file; `unless` are words of the command that make the option mean
+# something else.
+[hidden]
+variables = ["CC", "CXX", "FC"]
+cmake_variables = ["CMAKE_C_COMPILER", "CMAKE_CXX_COMPILER", "CMAKE_Fortran_COMPILER"]
+assigning = ["make", "gmake", "configure", "export", "declare", "typeset", "readonly", "local", "set", "setx"]
+unresolved = ["$", "`", "%"]
+inputs = ["compiler", "cc", "cxx"]
+
+[[hidden.files]]
+program = "cmake"
+options = ["--preset", "--workflow"]
+unless = ["--build", "--install"]
+note = "the compiler its CMake preset sets: presets are not read for compilers"
+
+[[hidden.files]]
+program = "cmake"
+options = ["--toolchain"]
+defines = ["CMAKE_TOOLCHAIN_FILE"]
+note = "the compiler its toolchain file sets: toolchain files are not read for compilers"
+
+[[hidden.files]]
+program = "cmake"
+attached = ["-C"]
+note = "the compiler its CMake cache script sets: cache scripts are not read for compilers"
+
+[[hidden.files]]
+program = "meson"
+options = ["--cross-file", "--native-file"]
+note = "the compiler its Meson machine file sets: machine files are not read for compilers"
+
+[[hidden.files]]
+program = "conan"
+options = ["--profile", "-pr", "--profile:host", "-pr:h", "--profile:all", "-pr:a"]
+note = "the compiler its Conan profile sets: profiles are not read for compilers"

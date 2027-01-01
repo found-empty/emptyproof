@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/ci-compilers.schema.json",
+  "title": "emptyproof.api.ci_compilers",
+  "description": "Each CI job, one for each combination of its matrix, with the compilers it builds with. Nothing in it is judged.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "ci-compilers"
+    },
+    "version": {
+      "const": "1"
+    },
+    "ci-compilers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/job"
+      }
+    },
+    "incomplete": {
+      "description": "What the jobs do not show: jobs that are not listed, and commands no listed job is known to run.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unread"
+      }
+    }
+  },
+  "required": ["format", "version", "ci-compilers", "incomplete"],
+  "additionalProperties": false,
+  "$defs": {
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job",
+        "name",
+        "provider",
+        "path",
+        "line",
+        "os",
+        "matrix",
+        "compilers",
+        "fortran",
+        "runner_default",
+        "unread"
+      ],
+      "properties": {
+        "job": {
+          "description": "The job's id, unique among the jobs.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provider": {
+          "description": "The CI service that runs it.",
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "The line the job is written at; 0 where it is not known.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "os": {
+          "type": "string"
+        },
+        "matrix": {
+          "description": "The matrix values of this combination, by name.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "compilers": {
+          "description": "The C and C++ compilers it builds with: those it names, else its runner's default where it builds compiled code.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fortran": {
+          "description": "The compilers it names for Fortran alone.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "runner_default": {
+          "description": "Whether it names no compiler, and `compilers` is its runner's default.",
+          "type": "boolean"
+        },
+        "unread": {
+          "description": "What of the job was not read, which may name other compilers.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line", "subject", "reason", "hides"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where no line is known.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "subject": {
+          "description": "What was not read.",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "hides": {
+          "description": "What it may hide: jobs that are not listed, a job's commands or matrix values, or steps of a run that gates no change.",
+          "enum": ["jobs", "commands", "matrix", "steps"]
+        }
+      }
+    }
+  }
+}

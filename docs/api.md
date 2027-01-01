@@ -37,6 +37,16 @@ print(api.render(analysis, "markdown", scored=True))
 - **`silences(analysis) -> Silences`:** every way the project silences its own checks, one `Silence` record each
   with the files it reaches, the `Total`s by role, and `incomplete`: what was not read, where a silence would not
   be listed. `Silences.as_dict()` is `--silences --format json`.
+- **`silence_counts(silences) -> SilenceCounts`:** the silences counted by category and tool, each a
+  `SilenceCount`, for a ratchet. `SilenceCounts.as_dict()` is its JSON form (format `silence-counts`, with a
+  schema): a baseline file.
+  - **`read_silence_counts(text)`** reads that JSON back. It refuses (`UsageError`) anything its schema does,
+    another version, and a category and tool counted twice.
+  - **`compare_silence_counts(baseline, now) -> SilenceChanges`** names each count that rose and each that fell,
+    as a `Changed`. Each is compared alone, and one the baseline lacks counts from 0.
+  - **`lower_silence_counts(baseline, now)`** is the baseline with what fell lowered and nothing raised.
+  - **`incomplete`** is what was not read, whose silences are not counted. Where `now` has some, a fall is not
+    known, so do not lower the baseline; where the baseline has some, a rise is not known.
 - **`code_roles(analysis) -> CodeRoles`:** each source file as a `CodeRole`: its role (`product`, `test`, `example`,
   `docs`, `tooling`, `benchmark`, `ci`, `template`, `vendored`) and what tells it, whether the report counts it as
   auxiliary and what names it so, and for generated code whether an outside generator or the project's own wrote
@@ -47,6 +57,18 @@ print(api.render(analysis, "markdown", scored=True))
     project's code is `unknown`, with a note in the file's `unread`; so is one named by an import path.
   - **`incomplete`** names the code whose files are not listed: test data, excluded paths, what a build generates,
     and files no ecosystem reads.
+- **`ci_compilers(analysis) -> CiCompilers`:** each CI job that builds the project, one for each combination of its
+  matrix, as a `JobCompilers`: where it is written, its OS, its matrix values, and the C and C++ compilers it
+  builds with (and Fortran's), by family: versions are not given. `CiCompilers.as_dict()` is its JSON form (format
+  `ci-compilers`, with a schema).
+  - **`runner_default`** marks a job that names no compiler: it has its runner's, unless `unread` says one is set
+    where it is not read.
+  - **`unread`** says what of a job was not read, which may name other compilers: a command or a matrix, and a
+    compiler set where it is not read (a file such as a CMake preset or toolchain file, a Meson machine file or a
+    Conan profile; a variable, an image or a setup action's input with no value here).
+  - **Not listed:** a job that is not seen to build or test the project, unless something of it was not read.
+  - **`incomplete`** names what was not read that is no job's: jobs that could not be listed, and commands no
+    listed job is known to run.
 - **`render_silences(analysis, format) -> str`:** what `--silences --format text|markdown|json|html` prints.
 
 Nothing extracts again after `analyse`: the other functions read the same analysis.
@@ -65,8 +87,7 @@ Nothing extracts again after `analyse`: the other functions read the same analys
 
 ## Views
 
-`silences` and `code_roles` are the first views of what emptyproof read. The others (CI compilers, warning
+`silences`, `code_roles` and `ci_compilers` are the first views of what emptyproof read. The others (warning
 settings, warnings as errors) are added one at a time:
-[#990](https://github.com/found-empty/emptyproof/issues/990),
 [#991](https://github.com/found-empty/emptyproof/issues/991) and
 [#992](https://github.com/found-empty/emptyproof/issues/992).
