@@ -422,7 +422,8 @@ class ReusedTests(unittest.TestCase):
         )
         with temp_project(files) as root:
             noted = [fact for fact in make_context(root).facts.of(PartlyRead) if fact.origin.path == "renovate.json5"]
-        self.assertEqual(len(noted), 1)
+        reason = "Expecting property name enclosed in double quotes; its defaults are taken"
+        self.assertEqual([(str(fact.origin), fact.reason) for fact in noted], [("renovate.json5:1:3", reason)])
 
 
 class ImagesTests(unittest.TestCase):

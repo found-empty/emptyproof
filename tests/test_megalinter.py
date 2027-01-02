@@ -149,7 +149,11 @@ class MegaLinterTests(unittest.TestCase):
 
     def test_settings_it_cannot_read_are_unknown(self) -> None:
         cases = {
-            "a configuration that does not parse": ({".mega-linter.yml": "ENABLE: [\n"}, {}, "does not parse"),
+            "a configuration that does not parse": (
+                {".mega-linter.yml": "ENABLE: [\n"},
+                {},
+                ".mega-linter.yml:2:1 does not parse (expected",
+            ),
             "one that is no mapping": ({".mega-linter.yml": "- ENABLE\n"}, {}, "is not a mapping"),
             "one that extends another": ({".mega-linter.yml": "EXTENDS: https://x/y.yml\n"}, {}, "extends"),
             "a remote configuration": ({}, {"MEGALINTER_CONFIG": "https://x/lint.yml"}, "is not read"),

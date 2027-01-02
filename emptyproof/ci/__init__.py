@@ -37,6 +37,7 @@ from emptyproof.facts.expansion import action_repository, required, script_facts
 from emptyproof.facts.jobs import Job, Toolchain
 from emptyproof.facts.shell import CMD, POSIX
 from emptyproof.facts.tools import Condition, Run, Tool, builds, known_tools, provided, runs_nothing, when
+from emptyproof.parsing import Span
 from emptyproof.platforms import (
     COMPILING_ECOSYSTEMS,
     RUNNER_DEFAULT_COMPILERS,
@@ -439,7 +440,7 @@ _VALUE_BELOW = re.compile(r"\s*(?:&\S+\s*)?")
 _TRAILING_COMMENT = re.compile(r"\s(?:#|//).*$")
 
 
-def _heuristic_facts(ci_file: CiFile, text: str, reason: str) -> Iterator[Fact]:
+def _heuristic_facts(ci_file: CiFile, text: str, reason: str, where: Span | None = None) -> Iterator[Fact]:
     """Unparsed configuration: one job per OS it names, running each line that could be a command, in cmd for Windows
     (`.\\build.bat`), else a POSIX shell."""
     origin = Origin(path=ci_file.path)
@@ -455,7 +456,7 @@ def _heuristic_facts(ci_file: CiFile, text: str, reason: str) -> Iterator[Fact]:
         found = script_facts(script, job=identity, origin=origin, dialect=dialect)
         commands = (fact for fact in found if isinstance(fact, Command))
         yield from required(commands, _outside_trigger(ci_file.provider.name))
-    yield Unknown(origin=origin, subject=_JOBS, reason=reason, hides="jobs")
+    yield Unknown(origin=replace(origin, span=where), subject=_JOBS, reason=reason, hides="jobs")
 
 
 def _outside_trigger(provider: str) -> str:
@@ -476,7 +477,7 @@ def _file_facts(project: Project, ci_file: CiFile, *, fetch: bool = False) -> It
     try:
         document = provider.parse(text)
     except yaml_support.YamlError as error:
-        yield from _heuristic_facts(ci_file, text, f"invalid YAML ({error}), scanned heuristically")
+        yield from _heuristic_facts(ci_file, text, f"invalid YAML ({error}), scanned heuristically", error.span)
         return
     found = provider.facts(ci_file.path, document, _loader(project, fetch=fetch))
     yield from required(found, _outside_trigger(provider.name))

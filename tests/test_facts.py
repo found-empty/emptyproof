@@ -408,7 +408,9 @@ class OtherProviderFactTests(unittest.TestCase):
     def test_invalid_yaml_is_unknown(self) -> None:
         facts = project_facts({GITHUB_WORKFLOW: "jobs: [\n"})
         self.assertTrue(facts.of(CiJob)[0].heuristic)
-        self.assertIn("invalid YAML", facts.of(Unknown)[0].reason)
+        unknown = facts.of(Unknown)[0]
+        reason = "invalid YAML (expected the node content, but found '<stream end>'), scanned heuristically"
+        self.assertEqual((str(unknown.origin), unknown.reason), (f"{GITHUB_WORKFLOW}:2:1", reason))
 
     def test_a_line_read_only_in_part_is_noted_not_unknown(self) -> None:
         """What the parser cannot follow is noted, not unknown: the limit may be the parser's own."""

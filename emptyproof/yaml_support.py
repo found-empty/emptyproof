@@ -188,16 +188,22 @@ def _position(error: Exception) -> tuple[int, int] | tuple[()]:
     return () if mark is None else (mark.line + 1, mark.column + 1)
 
 
+def _error(error: Exception) -> YamlError:
+    """Why and where a text is not YAML: the parser's problem alone, its place being the error's own."""
+    if isinstance(error, RecursionError):
+        return YamlError(NESTED_MESSAGE)
+    problem = getattr(error, "problem", None) or getattr(error, "context", None)
+    return YamlError(problem or str(error).replace("\n", " "), *_position(error))
+
+
 def load(text: str) -> object:
     """The YAML document of `text`; a value with a local tag is a `Tagged`."""
     if _yaml is None:
         raise YamlError(MISSING_MESSAGE)
     try:
         return _yaml.load(text, Loader=_loader())
-    except _yaml.YAMLError as error:
-        raise YamlError(str(error).replace("\n", " "), *_position(error)) from error
-    except RecursionError as error:
-        raise YamlError(NESTED_MESSAGE) from error
+    except (_yaml.YAMLError, RecursionError) as error:
+        raise _error(error) from error
 
 
 def loaded(text: str) -> object:
@@ -223,10 +229,8 @@ def load_pairs(text: str) -> object:
             (loader.construct_object(key, deep=True), loader.construct_object(value, deep=True))
             for key, value in root.value
         ]
-    except _yaml.YAMLError as error:
-        raise YamlError(str(error).replace("\n", " "), *_position(error)) from error
-    except RecursionError as error:
-        raise YamlError(NESTED_MESSAGE) from error
+    except (_yaml.YAMLError, RecursionError) as error:
+        raise _error(error) from error
     finally:
         loader.dispose()
 
@@ -291,12 +295,8 @@ def check_documents(text: str) -> None:
     try:
         for _ in _yaml.compose_all(text, Loader=_yaml_1_2()):
             pass
-    except _yaml.MarkedYAMLError as error:
-        raise YamlError(error.problem or error.context or "invalid YAML", *_position(error)) from error
-    except _yaml.YAMLError as error:
-        raise YamlError(str(error).replace("\n", " ")) from error
-    except RecursionError as error:
-        raise YamlError(NESTED_MESSAGE) from error
+    except (_yaml.YAMLError, RecursionError) as error:
+        raise _error(error) from error
 
 
 def one_or_many(value: object) -> list[object]:

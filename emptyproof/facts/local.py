@@ -148,7 +148,9 @@ def _lefthook(context: Context) -> Iterator[tuple[str, object]]:
 def local_notes(context: Context) -> list[PartlyRead]:
     """Local automation that does not parse: its commands are not read (#834)."""
     return [
-        PartlyRead(origin=Origin(path=path), subject=f"the git hooks of {path}", reason=str(document))
+        PartlyRead(
+            origin=Origin(path=path, span=document.span), subject=f"the git hooks of {path}", reason=str(document)
+        )
         for path, document in _lefthook(context)
         if isinstance(document, YamlError)
     ]

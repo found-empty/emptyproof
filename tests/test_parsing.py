@@ -14,7 +14,7 @@ from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError
 from emptyproof.ecosystems.haskell.cabal import parse as parse_cabal
 from emptyproof.facts import Origin
 from emptyproof.facts.settings import unreadable
-from emptyproof.parsing import Lines, ParseError, Span, continued
+from emptyproof.parsing import Lines, ParseError, Span, continued, unparsed, where
 from emptyproof.text import JsonSyntaxError, check_json
 
 
@@ -37,6 +37,18 @@ class LinesTests(unittest.TestCase):
         lines = Lines("ab\ncd\n")
         self.assertEqual(lines.span(1, 4), Span(1, 2, 2, 2))
         self.assertEqual(lines.span(3, 6), Span(2, 1, 3, 1))
+
+
+class PlacedErrorTests(unittest.TestCase):
+    def test_a_file_read_from_elsewhere_is_named_with_the_place_it_went_wrong(self) -> None:
+        self.assertEqual(unparsed("ci/a.yml", ParseError("no", 3, 7)), "ci/a.yml:3:7 does not parse (no)")
+        self.assertEqual(unparsed("ci/a.yml", ParseError("no", 3)), "ci/a.yml:3 does not parse (no)")
+        self.assertEqual(unparsed("ci/a.yml", ParseError("no")), "ci/a.yml does not parse (no)")
+
+    def test_only_a_parser_s_error_has_a_place(self) -> None:
+        self.assertEqual(where(ParseError("no", 3, 7)), Span(3, 7))
+        self.assertIsNone(where(ParseError("no")))
+        self.assertIsNone(where(ValueError("no")))
 
 
 class ContinuedTests(unittest.TestCase):

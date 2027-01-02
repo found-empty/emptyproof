@@ -22,10 +22,12 @@ class YamlSupportTests(unittest.TestCase):
             yaml_support.check_documents("a: 1")
         self.assertEqual(str(raised.exception), yaml_support.MISSING_MESSAGE)
 
-    def test_invalid_yaml_is_reported_on_one_line(self) -> None:
-        with self.assertRaises(yaml_support.YamlError) as raised:
-            yaml_support.load("a: [unclosed\n")
-        self.assertNotIn("\n", str(raised.exception))
+    def test_invalid_yaml_is_its_problem_alone_at_its_place_however_it_is_read(self) -> None:
+        for read in (yaml_support.load, yaml_support.load_pairs, yaml_support.check_documents):
+            with self.subTest(read=read.__name__), self.assertRaises(yaml_support.YamlError) as raised:
+                read("a: [unclosed\n")
+            problem = "expected ',' or ']', but got '<stream end>'"
+            self.assertEqual((raised.exception.message, raised.exception.span), (problem, Span(2, 1)))
 
     def test_an_escape_past_the_last_character_is_a_yaml_error_not_a_crash(self) -> None:
         """PyYAML passes `\\U99999999` to chr(), which raises ValueError (found by fuzzing)."""

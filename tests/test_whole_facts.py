@@ -189,9 +189,9 @@ class PreCommitHookFactTests(unittest.TestCase):
         [unknown] = [fact for fact in _read_hooks("p.yaml", "repos: [\n") if isinstance(fact, Unknown)]
         self.assertEqual(
             (unknown.origin, unknown.subject, unknown.hides),
-            (Origin(path="p.yaml"), "the pre-commit hooks", "settings"),
+            (Origin(path="p.yaml", span=Span(2, 1)), "the pre-commit hooks", "settings"),
         )
-        self.assertIn("expected the node content", unknown.reason)
+        self.assertEqual(unknown.reason, "expected the node content, but found '<stream end>'")
 
 
 class PreCommitCiFactTests(unittest.TestCase):

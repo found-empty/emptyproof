@@ -7,6 +7,7 @@ Readers match these names in any directory; the question counts only the places 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
+from dataclasses import replace
 
 from emptyproof import yaml_support
 from emptyproof.ecosystems.model import ACTION_FILES
@@ -23,7 +24,7 @@ from emptyproof.facts.updates import (
     UpdatesNothing,
     versioned_image,
 )
-from emptyproof.parsing import Span
+from emptyproof.parsing import Span, where
 from emptyproof.yaml_support import Place
 
 DEPENDABOT = "Dependabot"
@@ -127,7 +128,8 @@ def _renovate(path: str, text: str) -> Iterator[Fact]:
     try:
         config = load_json(text, comments=True) if text.strip() else {}
     except ValueError as error:
-        yield PartlyRead(origin=origin, subject=f"the {RENOVATE} settings", reason=f"{error}; its defaults are taken")
+        reason = f"{error}; its defaults are taken"
+        yield PartlyRead(origin=replace(origin, span=where(error)), subject=f"the {RENOVATE} settings", reason=reason)
         yield Updates(origin=origin, updater=RENOVATE)
         return
     config = config if isinstance(config, Mapping) else {}

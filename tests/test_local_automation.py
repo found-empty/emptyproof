@@ -119,8 +119,8 @@ class LocalAutomationTests(unittest.TestCase):
             with self.subTest(name=name), temp_project(files) as root:
                 facts = make_context(root).facts
                 self.assertEqual([run.command.origin.path for run in facts.of(LocalRun)], [".husky/pre-push"])
-                notes = [(fact.origin.path, fact.subject, fact.reason[:16]) for fact in facts.of(PartlyRead)]
-                self.assertEqual(notes, [(name, f"the git hooks of {name}", "while parsing a ")])
+                notes = [(str(fact.origin), fact.subject, fact.reason[:12]) for fact in facts.of(PartlyRead)]
+                self.assertEqual(notes, [(f"{name}:2:1", f"the git hooks of {name}", "expected the")])
 
     def test_pre_commit_that_pre_commit_ci_runs_is_not_local(self) -> None:
         config = "ci:\n  autofix_prs: false\nrepos: []\n"

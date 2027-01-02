@@ -78,6 +78,12 @@ def where(error: Exception) -> Span | None:
     return error.span if isinstance(error, ParseError) else None
 
 
+def unparsed(path: str, error: ParseError) -> str:
+    """`ci/lint.yml:3:7 does not parse (why)`: what a note made where another file is read says of that file."""
+    place = path if error.span is None else f"{path}:{error.span}"
+    return f"{place} does not parse ({error})"
+
+
 def _never(_line: str) -> bool:
     return False
 

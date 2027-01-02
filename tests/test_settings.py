@@ -437,6 +437,7 @@ class UnreadableSettingsTests(unittest.TestCase):
             ("JSON", json_settings("t", "x", '{"a": 1,\n "b": }\n'), "Expecting value", Span(2, 7)),
             ("JSONC", json_settings("t", "x", '{// one\n "b": }\n', comments=True), "Expecting value", Span(2, 7)),
             ("XML", [xml_root("t", "x", "<a>\n<b></a>\n")], "mismatched tag", Span(2, 6)),
+            ("YAML", yaml_settings("t", "x", "a: 1\nb: [1, 2\nc: 3\n"), "expected ',' or ']', but got ':'", Span(3, 2)),
             ("INI", ini_settings("t", "x", "[a]\nb = 1\n= 2\n", str), "not INI", Span(3)),
             ("INI, no section", ini_settings("t", "x", "\nb = 1\n", str), _NO_SECTION, Span(2)),
             ("INI, a section twice", ini_settings("t", "x", "[a]\n[b]\n[a]\n", str), "'a' is given twice", Span(3)),

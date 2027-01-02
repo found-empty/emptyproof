@@ -844,7 +844,8 @@ def _unparsed_labellers(project: Project) -> Iterator[PartlyRead]:
     """A labeler file that does not parse: it adds no label (#834)."""
     for path in _LABELLERS:
         if project.exists(path) and isinstance(error := yaml_support.loaded(project.read_text(path)), YamlError):
-            yield PartlyRead(origin=Origin(path=path), subject=f"the labels {path} adds", reason=str(error))
+            origin = Origin(path=path, span=error.span)
+            yield PartlyRead(origin=origin, subject=f"the labels {path} adds", reason=str(error))
 
 
 def relabelled(project: Project, facts: Iterable[Fact]) -> Iterator[Fact]:

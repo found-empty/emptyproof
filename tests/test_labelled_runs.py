@@ -60,8 +60,9 @@ class LabelledRunTests(unittest.TestCase):
         with temp_project(files) as root:
             context = make_context(root)
             self.assertEqual(run_check(tests_run, context).status, Status.WARN)
-            notes = [(fact.origin.path, fact.subject, fact.reason[:16]) for fact in context.facts.of(PartlyRead)]
-        self.assertEqual(notes, [(".github/labeler.yml", "the labels .github/labeler.yml adds", "while parsing a ")])
+            notes = [(str(fact.origin), fact.subject, fact.reason[:12]) for fact in context.facts.of(PartlyRead)]
+        subject = "the labels .github/labeler.yml adds"
+        self.assertEqual(notes, [(".github/labeler.yml:2:1", subject, "expected the")])
         # With no run on a label, the labeler is not looked in.
         with temp_project({**_PROJECT, ".github/labeler.yml": "gpu: [\n"}) as root:
             self.assertEqual(make_context(root).facts.of(PartlyRead), ())

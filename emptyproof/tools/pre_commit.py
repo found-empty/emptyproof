@@ -25,6 +25,7 @@ from emptyproof.facts.pins import frozen_tags, hook_version, older_than
 from emptyproof.facts.settings import SettingsReader
 from emptyproof.facts.shell import split_words
 from emptyproof.facts.tools import REGEX
+from emptyproof.parsing import unparsed
 
 _PROGRAMS = frozenset({"pre-commit", "prek"})
 # The stages `pre-commit run` runs when no --hook-stage is given; hooks without `stages` run in every stage.
@@ -192,7 +193,7 @@ def _configuration(
         text = context.project.read_text(path)
         return path, yaml_support.load(text), frozen_tags(text)
     except yaml_support.YamlError as error:
-        return Unknown(origin=command.origin, subject="the hooks", reason=f"{path} does not parse ({error})")
+        return Unknown(origin=command.origin, subject="the hooks", reason=unparsed(path, error))
 
 
 def _pre_commit_hooks(command: Command, context: Context) -> Iterator[Expansion] | None:
@@ -267,7 +268,8 @@ def _read_hooks(path: str, text: str) -> Iterator[Fact]:
     try:
         document = yaml_support.load(text)
     except yaml_support.YamlError as error:
-        yield Unknown(origin=Origin(path=path), subject="the pre-commit hooks", reason=str(error), hides="settings")
+        origin = Origin(path=path, span=error.span)
+        yield Unknown(origin=origin, subject="the pre-commit hooks", reason=str(error), hides="settings")
         return
     for repo_index, hook_index, repo, hook, _rev in _hooks(document):
         args = hook.get("args")
