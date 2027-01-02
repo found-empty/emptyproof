@@ -57,7 +57,7 @@ def _lines(text: str) -> Iterator[tuple[Span, int, str]]:
         if not stripped or stripped.startswith("--"):
             continue
         if "\t" in raw[: len(raw) - len(raw.lstrip())]:
-            raise CabalSyntaxError(f"line {number}: tab in indentation", number)
+            raise CabalSyntaxError("tab in indentation", number)
         while stripped.startswith("}"):
             depth, stripped = max(depth - 1, 0), stripped[1:].strip()
         opens = stripped.endswith("{") and (stripped == "{" or stripped.split()[0].lower() in _SECTIONS)

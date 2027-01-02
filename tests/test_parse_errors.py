@@ -72,12 +72,12 @@ class OtherReaderErrorTests(unittest.TestCase):
     def test_meson_nested_too_deeply_names_the_line(self) -> None:
         with self.assertRaises(MesonSyntaxError) as raised:
             parse_meson("x = 1\ny = " + "(" * 100_000 + "1" + ")" * 100_000 + "\n")
-        self.assertEqual(str(raised.exception), "line 2: nested too deeply to read")
+        self.assertEqual((str(raised.exception), raised.exception.line), ("nested too deeply to read", 2))
 
     def test_cabal_tab_indentation_names_the_line(self) -> None:
         with self.assertRaises(CabalSyntaxError) as raised:
             parse_cabal("name: x\n\nlibrary\n\tbuild-depends: base\n")
-        self.assertEqual(str(raised.exception), "line 4: tab in indentation")
+        self.assertEqual((str(raised.exception), raised.exception.line), ("tab in indentation", 4))
 
 
 if __name__ == "__main__":

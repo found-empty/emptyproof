@@ -74,13 +74,13 @@ class ParseErrorTests(unittest.TestCase):
             self.assertIsInstance(raised.exception, ValueError)
             self.assertEqual(raised.exception.span, span)
 
-    def test_messages_are_unchanged(self) -> None:
+    def test_a_message_leaves_the_line_to_the_place(self) -> None:
         with self.assertRaises(CMakeSyntaxError) as raised:
             parse_cmake("project(x)\nif(a)\n")
-        self.assertEqual(str(raised.exception), "line 2: if() is never closed with endif()")
+        self.assertEqual(str(raised.exception), "if() is never closed with endif()")
         with self.assertRaises(CabalSyntaxError) as cabal:
             parse_cabal("name: x\n\tbad: y\n")
-        self.assertEqual(str(cabal.exception), "line 2: tab in indentation")
+        self.assertEqual((str(cabal.exception), cabal.exception.line), ("tab in indentation", 2))
 
 
 class OriginSpanTests(unittest.TestCase):

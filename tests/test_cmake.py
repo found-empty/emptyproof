@@ -699,7 +699,7 @@ class FileTests(unittest.TestCase):
             for fact in _listed("set(A 1)", "if(A)")
             if isinstance(fact, Unknown)
         ]
-        reason = "line 2: if() is never closed with endif()"
+        reason = "if() is never closed with endif()"
         self.assertEqual(unknowns, [("the CMake file CMakeLists.txt", reason, "CMakeLists.txt:2")])
         with mock.patch.object(evaluation, "MOST_COMMANDS", 3):
             [note] = (fact for fact in _listed(*["set(A 1)"] * 5) if isinstance(fact, PartlyRead))
@@ -1485,7 +1485,7 @@ class CustomTargetTests(unittest.TestCase):
 
     def test_a_cmake_script_that_cannot_be_evaluated_is_unknown(self) -> None:
         scripts = {
-            "if(A)\n": "line 1: if() is never closed with endif()",
+            "if(A)\n": "if() is never closed with endif()",
             "set(A 1)\n" * 5: "evaluation stopped after 3",
         }
         for script, reason in scripts.items():

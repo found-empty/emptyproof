@@ -47,7 +47,7 @@
             "language": "CSV",
             "parsed": [],
             "problems": [
-              "data/prices.csv: line 2 has 3 fields, the header 2"
+              "data/prices.csv:2: 3 fields, the header 2"
             ],
             "test_data": [],
             "test_problems": [],
@@ -440,7 +440,7 @@
     },
     "data-wellformed": {
       "details": [
-        "CSV: data/prices.csv: line 2 has 3 fields, the header 2",
+        "CSV: data/prices.csv:2: 3 fields, the header 2",
         "CSV: fix data/prices.csv so that it parses",
         "PNG: assets/logo.png: truncated in the IHDR chunk",
         "PNG: fix assets/logo.png so that it parses"

@@ -10,8 +10,7 @@ from emptyproof.parsing import ParseError, Span
 
 
 class MesonSyntaxError(ParseError):
-    def __init__(self, line: int, problem: str) -> None:
-        super().__init__(f"line {line}: {problem}", line)
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +51,7 @@ def tokens(text: str) -> Iterator[Token]:
     while position < len(text):
         match = _TOKEN.match(text, position)
         if match is None or match.lastgroup is None:
-            raise MesonSyntaxError(line, f"unexpected {text[position]!r}")
+            raise MesonSyntaxError(f"unexpected {text[position]!r}", line)
         kind, found = match.lastgroup, match[0]
         depth += (found in _OPENING) - (found in _CLOSING) if kind == "operator" else 0
         if kind == "name" and found in KEYWORDS:
@@ -202,7 +201,7 @@ class _Parser:
     def _expect(self, text: str) -> Token:
         found = self._take(text)
         if found is None:
-            raise MesonSyntaxError(self.token.line, f"expected {text!r}, found {self.token.text!r}")
+            raise MesonSyntaxError(f"expected {text!r}, found {self.token.text!r}", self.token.line)
         return found
 
     def _newlines(self) -> None:
@@ -217,7 +216,7 @@ class _Parser:
             nodes.append(self.statement())
             self._newlines()
         if ends and self.token.kind == "end":
-            raise MesonSyntaxError(self.token.line, f"expected {' or '.join(ends)}")
+            raise MesonSyntaxError(f"expected {' or '.join(ends)}", self.token.line)
         return nodes
 
     def statement(self) -> Node:
@@ -234,7 +233,7 @@ class _Parser:
             value = self.expression()
             return Assignment(expression.name, operator.text, value, self.since(first))
         if self.token.kind not in ("newline", "end"):
-            raise MesonSyntaxError(line, f"unexpected {self.token.text!r}")
+            raise MesonSyntaxError(f"unexpected {self.token.text!r}", line)
         return Statement(expression, self.since(first))
 
     def _if(self, opening: Token) -> If:
@@ -266,7 +265,7 @@ class _Parser:
     def _name(self) -> str:
         token = self.token
         if token.kind != "name":
-            raise MesonSyntaxError(token.line, f"expected a name, found {token.text!r}")
+            raise MesonSyntaxError(f"expected a name, found {token.text!r}", token.line)
         self.position += 1
         return token.text
 
@@ -354,7 +353,7 @@ class _Parser:
             return Array(tuple(self._items("]", self.expression)))
         if token.text == "{":
             return Dictionary(tuple(self._items("}", self._pair)))
-        raise MesonSyntaxError(token.line, f"unexpected {token.text!r}")
+        raise MesonSyntaxError(f"unexpected {token.text!r}", token.line)
 
     def _pair(self) -> tuple[Expression, Expression]:
         key = self.expression()
@@ -401,7 +400,7 @@ def parse(text: str) -> list[Node]:
     try:
         return parser.block()
     except RecursionError as error:
-        raise MesonSyntaxError(parser.token.line, "nested too deeply to read") from error
+        raise MesonSyntaxError("nested too deeply to read", parser.token.line) from error
 
 
 __all__ = [

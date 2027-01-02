@@ -58,7 +58,7 @@
       "kind": "DataFile",
       "line": 2,
       "origin": "data/prices.csv",
-      "problem": "line 2 has 3 fields, the header 2",
+      "problem": "3 fields, the header 2",
       "role": "product",
       "unread": null
     },

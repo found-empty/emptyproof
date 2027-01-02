@@ -163,6 +163,9 @@ class DataWellformedTests(unittest.TestCase):
         ):
             self.assert_fails({"a.toml": "x = 1\n"}, "a.toml: unreadable")
 
+    def test_a_problem_with_a_line_and_no_column_is_placed_at_its_line(self) -> None:
+        self.assert_fails({"table.csv": "a,b\n1,2,3\n"}, "table.csv:2: 3 fields, the header 2")
+
     def test_every_yaml_document_must_parse(self) -> None:
         self.assert_fails(
             {"docs.yaml": "a: 1\n---\nb: [2\n"}, "docs.yaml:4:1: expected ',' or ']', but got '<stream end>'"

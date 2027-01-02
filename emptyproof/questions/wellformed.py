@@ -43,6 +43,7 @@ from emptyproof.facts.tools import (
     tool_runs,
 )
 from emptyproof.facts.wellformed import DataFile
+from emptyproof.parsing import Span
 from emptyproof.questions import (
     FORMATS,
     Answer,
@@ -110,7 +111,7 @@ class WellformedAnswer:
 
 def located(file: DataFile) -> str:
     """Where and why a file does not parse, as compilers write it: `path:line:column: why`."""
-    where = f":{file.line}:{file.column}" if file.line is not None and file.column is not None else ""
+    where = "" if file.line is None else f":{Span(file.line, file.column)}"
     return Detail(f"{file.path}{where}: {file.problem}", file=file.path, line=file.line)
 
 

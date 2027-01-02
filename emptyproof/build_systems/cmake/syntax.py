@@ -52,8 +52,7 @@ type Node = Invocation | Block
 
 
 class CMakeSyntaxError(ParseError):
-    def __init__(self, line: int, problem: str) -> None:
-        super().__init__(f"line {line}: {problem}", line)
+    pass
 
 
 _TOKEN = re.compile(
@@ -99,7 +98,7 @@ def _tokens(text: str) -> Iterator[tuple[str, str, int]]:
     while position < len(text):
         match = _TOKEN.match(text, position)
         if match is None or match.lastgroup is None:
-            raise CMakeSyntaxError(_Lines(text).of(position), f"unexpected {text[position]!r}")
+            raise CMakeSyntaxError(f"unexpected {text[position]!r}", _Lines(text).of(position))
         if match.lastgroup not in ("space", "bracket_comment", "comment"):
             yield match.lastgroup, match[0], position
         position = match.end()
@@ -124,7 +123,7 @@ def _arguments(tokens: Iterator[tuple[str, str, int]], line: int) -> tuple[tuple
             return tuple(found), offset + 1
         depth += {"open": 1, "close": -1}.get(kind, 0)
         found.append(Argument(text, Kind.UNQUOTED) if kind in ("open", "close") else _argument(kind, text))
-    raise CMakeSyntaxError(line, "the command's arguments are never closed")
+    raise CMakeSyntaxError("the command's arguments are never closed", line)
 
 
 def invocations(text: str) -> Iterator[Invocation]:
@@ -134,9 +133,9 @@ def invocations(text: str) -> Iterator[Invocation]:
     for kind, name, offset in tokens:
         line = lines.of(offset)
         if kind != "unquoted" or not IDENTIFIER.fullmatch(name):
-            raise CMakeSyntaxError(line, f"expected a command, found {name!r}")
+            raise CMakeSyntaxError(f"expected a command, found {name!r}", line)
         if next(tokens, ("", "", 0))[0] != "open":
-            raise CMakeSyntaxError(line, f"expected ( after {name}")
+            raise CMakeSyntaxError(f"expected ( after {name}", line)
         arguments, end = _arguments(tokens, line)
         yield Invocation(name.lower(), arguments, Span(*lines.position(offset), *lines.position(end)))
 
@@ -151,7 +150,7 @@ def _block(opening: Invocation, found: Iterator[Invocation]) -> Block:
             block.branches.append((invocation, []))
         else:
             block.branches[-1][1].append(_node(invocation, found))
-    raise CMakeSyntaxError(opening.line, f"{opening.name}() is never closed with {closing}()")
+    raise CMakeSyntaxError(f"{opening.name}() is never closed with {closing}()", opening.line)
 
 
 def _node(invocation: Invocation, found: Iterator[Invocation]) -> Node:
@@ -167,7 +166,7 @@ def parse(text: str) -> list[Node]:
     nodes: list[Node] = []
     for invocation in found:
         if invocation.name in _CLOSINGS:
-            raise CMakeSyntaxError(invocation.line, f"{invocation.name}() closes nothing")
+            raise CMakeSyntaxError(f"{invocation.name}() closes nothing", invocation.line)
         nodes.append(_node(invocation, found))
     return nodes
 

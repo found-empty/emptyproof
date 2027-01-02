@@ -171,17 +171,17 @@ class SyntaxTests(unittest.TestCase):
 
     def test_what_does_not_parse(self) -> None:
         for text, problem in (
-            ("x = ~", "line 1: unexpected '~'"),
-            ("if x\n", "line 2: expected elif or else or endif"),
-            ("x y", "line 1: unexpected 'y'"),
-            ("foreach 1 : x\nendforeach", "line 1: expected a name, found '1'"),
-            ("f(a", "line 1: expected ')', found '\\n'"),
-            ("x = [1 2]", "line 1: expected ']', found '2'"),
-            ("x = )", "line 1: unexpected ')'"),
+            ("x = ~", (1, "unexpected '~'")),
+            ("if x\n", (2, "expected elif or else or endif")),
+            ("x y", (1, "unexpected 'y'")),
+            ("foreach 1 : x\nendforeach", (1, "expected a name, found '1'")),
+            ("f(a", (1, "expected ')', found '\\n'")),
+            ("x = [1 2]", (1, "expected ']', found '2'")),
+            ("x = )", (1, "unexpected ')'")),
         ):
             with self.subTest(text=text), self.assertRaises(syntax.MesonSyntaxError) as raised:
                 syntax.parse(text)
-            self.assertEqual(str(raised.exception), problem)
+            self.assertEqual((raised.exception.line, raised.exception.message), problem)
 
     def test_deep_nesting_is_a_syntax_error(self) -> None:
         for text in ("x = " + "(" * 5000 + "1" + ")" * 5000, "if true\n" * 5000 + "endif\n" * 5000, "{" * 5000):
@@ -231,7 +231,7 @@ class TopLevelFileTests(unittest.TestCase):
             for fact in _facts(**{"bad/meson.build": "x = (\n"})
             if isinstance(fact, UnknownFact)
         ]
-        subject, reason = "the Meson file bad/meson.build", "line 2: unexpected '\\n'"
+        subject, reason = "the Meson file bad/meson.build", "unexpected '\\n'"
         self.assertEqual(found, [("bad/meson.build:2", subject, reason, "settings", ("Meson",))])
 
 
@@ -420,7 +420,7 @@ class EvaluationTests(unittest.TestCase):
         [unknown] = (fact for fact in _facts("if x") if isinstance(fact, UnknownFact))
         self.assertEqual(
             (unknown.subject, unknown.reason, str(unknown.origin)),
-            ("the Meson file meson.build", "line 2: expected elif or else or endif", "meson.build:2"),
+            ("the Meson file meson.build", "expected elif or else or endif", "meson.build:2"),
         )
         with mock.patch.object(evaluation, "MOST_STATEMENTS", 2):
             [note] = (fact for fact in _facts("a = 1", "b = 2", "c = 3") if isinstance(fact, PartlyRead))

@@ -433,7 +433,8 @@ class PerCompilerTests(unittest.TestCase):
         [gcc] = _compiled(files)
         self.assertEqual(gcc.enforced, "yes")
         [note] = gcc.unread
-        self.assertTrue(note.startswith("the CMake file sub/CMakeLists.txt: line 1:"), note)
+        said = "the CMake file sub/CMakeLists.txt: the command's arguments are never closed (sub/CMakeLists.txt:1)"
+        self.assertEqual(note, said)
 
     def test_the_jobs_with_a_flag_are_those_meeting_the_requirement_of_that_name(self) -> None:
         python = {"pyproject.toml": '[project]\nname = "p"\nversion = "1"\n', "p.py": "X = 1\n"}

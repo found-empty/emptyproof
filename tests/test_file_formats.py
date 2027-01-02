@@ -305,8 +305,8 @@ class UnsoundFileTests(unittest.TestCase):
         self._says(".gitmodules", b'[submodule "lib"\n\tpath = lib\n', "no section header")
         self._says("setup.cfg", b"name = app\n", "no section header")
         self._says("Info.plist", b"<plist><dict><key>a</key></plist>", "not a property list")
-        self._says("table.csv", b"a,b\n1,2,3\n", "line 2 has 3 fields, the header 2")
-        self._says("table.tsv", b"a\tb\n1\n", "line 2 has 1 field, the header 2")
+        self._says("table.csv", b"a,b\n1,2,3\n", "3 fields, the header 2")
+        self._says("table.tsv", b"a\tb\n1\n", "1 field, the header 2")
         self._says("icon.svg", b"<svg>", "no element found")
         self._says("table.csv", b'a,b\n"1,2\n', "not CSV")
 
