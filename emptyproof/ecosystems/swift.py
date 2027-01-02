@@ -27,7 +27,15 @@ from emptyproof.facts.fuzzing import LIBFUZZER_OPTION, FuzzTargets, PropertyTest
 from emptyproof.facts.limits import Rule, limiter, unlimited
 from emptyproof.facts.mutation import mutated, mutation_tool
 from emptyproof.facts.outputs import BuildOutput, directories, directory_output, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.settings import (
     SettingsReader,
     file_reader,
@@ -284,18 +292,14 @@ SWIFT_BUILD_SETTINGS = requirement_reader(
     (*_SWIFT_WARNINGS, *_SWIFT_WARNINGS_AS_ERRORS),
     code=_swift_code,
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=SWIFT_ONLY,
-    requirements=always(*_SWIFT_WARNINGS_AS_ERRORS),
+WARNINGS_AS_ERRORS = errors_practice(
+    SWIFT_ONLY,
+    always(*_SWIFT_WARNINGS_AS_ERRORS),
     any_one=True,
     reads=(SWIFT_BUILD_SETTINGS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration, Package.swift, the Xcode build settings or Bazel's copts",
-        hint="build with -Xswiftc -warnings-as-errors (SwiftPM 6.2: treatAllWarnings(as: .error); Xcode: "
-        "SWIFT_TREAT_WARNINGS_AS_ERRORS = YES)",
-    ),
+    searched="CI configuration, Package.swift, the Xcode build settings or Bazel's copts",
+    hint="build with -Xswiftc -warnings-as-errors (SwiftPM 6.2: treatAllWarnings(as: .error); Xcode: "
+    "SWIFT_TREAT_WARNINGS_AS_ERRORS = YES)",
 )
 
 # Sanitizer builds: `swift test --sanitize=address`, or xcodebuild's scheme options.

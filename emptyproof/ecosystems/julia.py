@@ -20,7 +20,15 @@ from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Invoc
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.manifests import Unreadable, load_toml, read_toml, table_at
 from emptyproof.facts.outputs import BuildOutput, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.settings import SettingsReader, matched_settings, settings_reader, toml_settings
 from emptyproof.facts.shell import command_line, split_words
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -196,15 +204,11 @@ WARNINGS = Practice(
 )
 # `--depwarn=error` (julia-runtest's `depwarn: error`) makes deprecation warnings errors.
 DEPWARN_ERROR = pattern("--depwarn=error", r"\bdepwarn(?:=|:\s*)error\b")
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=JULIA,
-    requirements=always(required(DEPWARN_ERROR, in_files=False)),
+WARNINGS_AS_ERRORS = errors_practice(
+    JULIA,
+    always(required(DEPWARN_ERROR, in_files=False)),
     any_one=True,
-    words=Wording(
-        kind="warnings as errors",
-        hint="run the tests with --depwarn=error (julia-actions/julia-runtest: depwarn: error)",
-    ),
+    hint="run the tests with --depwarn=error (julia-actions/julia-runtest: depwarn: error)",
 )
 
 _JET = re.compile(r"\bJET\.(?:test_package|report_package|test_call|report_call)\s*\(")

@@ -17,7 +17,15 @@ from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
 from emptyproof.facts.expansion import Action, launcher
 from emptyproof.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.settings import SettingsReader, matched_settings
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Run, starts, when
@@ -136,18 +144,14 @@ COMPILE_ERRORS = pattern(
 LISP_SETTINGS = requirement_reader(
     "Lisp build settings", ("*.asd", "*.lisp", "*.ros", ".sbclrc", ".ccl-init.lisp"), (required(COMPILE_ERRORS),)
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=LISP,
-    requirements=always(required(COMPILE_ERRORS)),
+WARNINGS_AS_ERRORS = errors_practice(
+    LISP,
+    always(required(COMPILE_ERRORS)),
     any_one=True,
     reads=(LISP_SETTINGS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration, the system definitions and the Lisp sources",
-        hint="set (setf uiop:*compile-file-warnings-behaviour* :error) before building in CI, so that a compiler "
-        "warning fails the build",
-    ),
+    searched="CI configuration, the system definitions and the Lisp sources",
+    hint="set (setf uiop:*compile-file-warnings-behaviour* :error) before building in CI, so that a compiler "
+    "warning fails the build",
 )
 
 SBLINT_ANALYZER = analyzer(

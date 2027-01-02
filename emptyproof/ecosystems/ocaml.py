@@ -19,7 +19,16 @@ from emptyproof.facts.coverage import Granularity, coverage_tool, reported
 from emptyproof.facts.expansion import Action, fixed_runs, launcher
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.outputs import directory_output
-from emptyproof.facts.practices import Evidence, Found, Practice, PracticeName, Requirement, Wording, always
+from emptyproof.facts.practices import (
+    Evidence,
+    Found,
+    Practice,
+    PracticeName,
+    Requirement,
+    Wording,
+    always,
+    errors_practice,
+)
 from emptyproof.facts.settings import SettingsReader, key_value_settings, settings
 from emptyproof.facts.testing import test_runner, tested
 from emptyproof.facts.tools import Definition, Run, defined_by, either, setting_off, unless_off, when
@@ -259,10 +268,9 @@ WARNINGS = Practice(
         "(flags …) field",
     ),
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=OCAML,
-    requirements=always(
+WARNINGS_AS_ERRORS = errors_practice(
+    OCAML,
+    always(
         Requirement(
             name="dune's dev profile (or -warn-error +a)",
             runs=re.compile(r"(?<![\w-])(?:-warn-error\s+\+a|-w\s+@a)(?![\w])"),
@@ -271,12 +279,9 @@ WARNINGS_AS_ERRORS = Practice(
     ),
     any_one=True,
     reads=("dune",),
-    words=Wording(
-        kind="warnings as errors",
-        searched=_SEARCHED,
-        hint="build and test in dune's dev profile in CI, which makes its warnings errors (the release profile does "
-        "not), and keep :standard in every (flags …) field",
-    ),
+    searched=_SEARCHED,
+    hint="build and test in dune's dev profile in CI, which makes its warnings errors (the release profile does "
+    "not), and keep :standard in every (flags …) field",
 )
 
 # semgrep reads OCaml; CodeQL and GitLab SAST do not.

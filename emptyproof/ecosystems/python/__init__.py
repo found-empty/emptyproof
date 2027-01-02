@@ -43,6 +43,7 @@ from emptyproof.facts.practices import (
     Wording,
     always,
     command_text,
+    errors_practice,
     required,
     requirement_reader,
 )
@@ -555,17 +556,13 @@ WARNINGS = Practice(
 )
 
 # Python's warnings-as-errors (docs/rules.md section 2): warnings made errors in what runs, one category the core.
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=PYTHON_ONLY,
-    requirements=always(_ALL_ERRORS, _SOME_ERRORS),
+WARNINGS_AS_ERRORS = errors_practice(
+    PYTHON_ONLY,
+    always(_ALL_ERRORS, _SOME_ERRORS),
     any_one=True,
     reads=(PYTHON_WARNING_SETTINGS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration and the pytest settings",
-        hint='run the code with -W error (or filterwarnings = ["error"] in the pytest settings)',
-    ),
+    searched="CI configuration and the pytest settings",
+    hint='run the code with -W error (or filterwarnings = ["error"] in the pytest settings)',
 )
 
 # Python builds no binary, so no hardening rule applies.

@@ -278,6 +278,23 @@ class Practice:
     scope: Scope = unscoped
 
 
+def errors_practice(
+    languages: frozenset[str],
+    requirements: Callable[[Facts, str | None], Sequence[Requirement]],
+    *,
+    hint: str,
+    searched: str = "CI configuration",
+    any_one: bool = False,
+    reads: tuple[str, ...] = (),
+) -> Practice:
+    """The warnings-as-errors practice of `languages`, named and worded as every language's is."""
+    words = Wording(kind="warnings as errors", hint=hint, searched=searched)
+    name = PracticeName.WARNINGS_AS_ERRORS
+    return Practice(
+        name=name, languages=languages, requirements=requirements, words=words, any_one=any_one, reads=reads
+    )
+
+
 def known_practices() -> tuple[Practice, ...]:
     """Every practice defined by a build system, tool or profile module."""
     return known(Practice)

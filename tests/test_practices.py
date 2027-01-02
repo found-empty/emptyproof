@@ -7,7 +7,16 @@ import unittest
 
 from emptyproof.core import Result
 from emptyproof.facts import Command, Facts, Origin
-from emptyproof.facts.practices import Practice, Texts, Wording, always, required, run_reaches
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Texts,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    run_reaches,
+)
 from emptyproof.facts.structure import SourceFile, Unit
 from emptyproof.facts.tools import ToolRun
 from emptyproof.policy.practices import judge_any_one
@@ -37,6 +46,24 @@ class RequirementTests(unittest.TestCase):
         """Built in the test, so the mutants of `required` that run at import are tried here too (#907)."""
         core = required(pattern("standard", r"\bstandard\b"), in_files=False, core_only=True)
         self.assertEqual((core.core_only, required(pattern("x", r"x")).core_only), (True, False))
+
+
+class ErrorsPracticeTests(unittest.TestCase):
+    def test_the_warnings_as_errors_practice_of_a_language(self) -> None:
+        asked = always(required(pattern("x", r"x")))
+        found = errors_practice(frozenset({"L"}), asked, any_one=True, reads=("r",), searched="s", hint="h")
+        words = Wording(kind="warnings as errors", hint="h", searched="s")
+        expected = Practice(
+            name=PracticeName.WARNINGS_AS_ERRORS,
+            languages=frozenset({"L"}),
+            requirements=asked,
+            words=words,
+            any_one=True,
+            reads=("r",),
+        )
+        self.assertEqual(found, expected)
+        plain = errors_practice(frozenset({"L"}), asked, hint="h")
+        self.assertEqual((plain.any_one, plain.reads, plain.words.searched), (False, (), "CI configuration"))
 
 
 class WordingTests(unittest.TestCase):

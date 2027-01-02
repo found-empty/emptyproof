@@ -27,6 +27,7 @@ from emptyproof.facts.practices import (
     Requirement,
     Wording,
     always,
+    errors_practice,
     requirement_reader,
 )
 from emptyproof.facts.roles import role
@@ -283,18 +284,14 @@ WARNINGS = Practice(
         "Modern::Perl, use v5.36) and run perlcritic in CI (or Test::Perl::Critic in the tests)",
     ),
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=PERL,
-    requirements=always(FATAL_WARNINGS, TEST_WARNINGS),
+WARNINGS_AS_ERRORS = errors_practice(
+    PERL,
+    always(FATAL_WARNINGS, TEST_WARNINGS),
     any_one=True,
     reads=(PERL_PRAGMAS.name, PERL_TEST_SETTINGS.name),
-    words=Wording(
-        kind="warnings as errors",
-        searched="the modules and the tests",
-        hint="use warnings FATAL => 'all' in the modules, or use Test::Warnings (or Test::NoWarnings) in the tests, "
-        "which fail on a warning",
-    ),
+    searched="the modules and the tests",
+    hint="use warnings FATAL => 'all' in the modules, or use Test::Warnings (or Test::NoWarnings) in the tests, "
+    "which fail on a warning",
 )
 
 

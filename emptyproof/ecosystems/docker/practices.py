@@ -5,7 +5,7 @@ a higher `--failure-threshold`; `docker build --check` fails on any finding, as 
 from __future__ import annotations
 
 from emptyproof.ecosystems.docker import DOCKERFILE_ONLY
-from emptyproof.facts.practices import Practice, PracticeName, Requirement, Wording, always
+from emptyproof.facts.practices import Requirement, always, errors_practice
 
 DOCKER_LINT_FAILS = Requirement(
     name="hadolint, docker build --check, checkov, trivy or KICS, failing on any finding",
@@ -13,13 +13,9 @@ DOCKER_LINT_FAILS = Requirement(
     every_finding=True,
 )
 
-DOCKER_WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=DOCKERFILE_ONLY,
-    requirements=always(DOCKER_LINT_FAILS),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration",
-        hint="run hadolint (it fails on any finding) or docker build --check on the Dockerfiles in CI",
-    ),
+DOCKER_WARNINGS_AS_ERRORS = errors_practice(
+    DOCKERFILE_ONLY,
+    always(DOCKER_LINT_FAILS),
+    searched="CI configuration",
+    hint="run hadolint (it fails on any finding) or docker build --check on the Dockerfiles in CI",
 )

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from emptyproof.ecosystems.haskell.options import HASKELL_LANGUAGE, READER
 from emptyproof.facts.flags import flag_requirements
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always
+from emptyproof.facts.practices import Practice, PracticeName, Wording, always, errors_practice
 from emptyproof.tools.toolchains import Flag
 
 _EVERYTHING = "-Weverything"
@@ -41,20 +41,16 @@ WARNINGS = Practice(
         "into every component)",
     ),
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=HASKELL_LANGUAGE,
-    requirements=always(
+WARNINGS_AS_ERRORS = errors_practice(
+    HASKELL_LANGUAGE,
+    always(
         *flag_requirements(
             (GHC_WARNINGS_AS_ERRORS,), HASKELL_LANGUAGE, configured=_pedantic, configured_hints=("--pedantic",)
         )
     ),
     any_one=True,
     reads=(READER,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration or ghc-options (.cabal, package.yaml, cabal.project, stack.yaml)",
-        hint="add -Werror, at least behind a flag CI turns on (if flag(pedantic) ghc-options: -Werror), or build with "
-        "--ghc-options=-Werror or stack build --pedantic in CI",
-    ),
+    searched="CI configuration or ghc-options (.cabal, package.yaml, cabal.project, stack.yaml)",
+    hint="add -Werror, at least behind a flag CI turns on (if flag(pedantic) ghc-options: -Werror), or build with "
+    "--ghc-options=-Werror or stack build --pedantic in CI",
 )

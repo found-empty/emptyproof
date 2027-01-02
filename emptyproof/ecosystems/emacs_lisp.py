@@ -16,7 +16,15 @@ from emptyproof.facts.arguments import program, starts_with
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
 from emptyproof.facts.outputs import BuildOutput, directories, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.settings import SettingsReader, matched_settings, settings
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Run, when
@@ -172,20 +180,13 @@ ELISP_BUILD_SETTINGS = requirement_reader(
     (required(ERROR_ON_WARN),),
     code=_elisp_code,
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=ELISP,
-    requirements=always(
-        required(ERROR_ON_WARN), required(EASK_STRICT, in_files=False), required(ELDEV_STRICT, in_files=False)
-    ),
+WARNINGS_AS_ERRORS = errors_practice(
+    ELISP,
+    always(required(ERROR_ON_WARN), required(EASK_STRICT, in_files=False), required(ELDEV_STRICT, in_files=False)),
     any_one=True,
     reads=(ELISP_BUILD_SETTINGS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration, the Eask or Cask file, the Makefile and the sources",
-        hint="byte-compile with eask compile --strict, or (setq byte-compile-error-on-warn t) before "
-        "batch-byte-compile",
-    ),
+    searched="CI configuration, the Eask or Cask file, the Makefile and the sources",
+    hint="byte-compile with eask compile --strict, or (setq byte-compile-error-on-warn t) before batch-byte-compile",
 )
 
 PACKAGE_LINT_ANALYZER = analyzer(

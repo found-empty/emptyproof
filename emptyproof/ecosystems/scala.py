@@ -29,6 +29,7 @@ from emptyproof.facts.practices import (
     Requirement,
     Wording,
     always,
+    errors_practice,
     required,
     requirement_reader,
 )
@@ -437,17 +438,13 @@ WARNINGS = Practice(
         searched="the build or CI configuration",
     ),
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=SCALA,
-    requirements=always(*_SCALA_WARNINGS_AS_ERRORS, TYPELEVEL_FATAL_WARNINGS),
+WARNINGS_AS_ERRORS = errors_practice(
+    SCALA,
+    always(*_SCALA_WARNINGS_AS_ERRORS, TYPELEVEL_FATAL_WARNINGS),
     any_one=True,
     reads=(SCALA_COMPILER_OPTIONS.name, SBT_TYPELEVEL.name),
-    words=Wording(
-        kind="warnings as errors",
-        searched="the build or CI configuration",
-        hint="add -Werror to scalacOptions, or run sbt-tpolecat in its CI mode (SBT_TPOLECAT_CI=true)",
-    ),
+    searched="the build or CI configuration",
+    hint="add -Werror to scalacOptions, or run sbt-tpolecat in its CI mode (SBT_TPOLECAT_CI=true)",
 )
 
 
