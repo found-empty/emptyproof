@@ -64,17 +64,8 @@ class CoverageAnswer:
     # Unread settings of the tools whose runs gate coverage, when each has some (`UnreadSettings`).
     unsettled: tuple[str, ...] = ()
 
-    def unread_settings(self) -> tuple[str, ...]:
-        return self.unsettled
-
     def __getitem__(self, granularity: Granularity) -> GranularityAnswer:
         return self.granularities[granularity]
-
-    def inert_tools(self) -> tuple[tuple[str, str], ...]:
-        return self.inert
-
-    def advised(self) -> tuple[tuple[str, str], ...]:
-        return self.advisory
 
     def possible(self) -> tuple[Granularity, ...]:
         """The granularities a known tool can measure for the language, coarsest first."""

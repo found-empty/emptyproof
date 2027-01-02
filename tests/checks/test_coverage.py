@@ -709,7 +709,7 @@ class AfterMergeTests(unittest.TestCase):
         ):
             with self.subTest(workflow=workflow), temp_project({**sources, GITHUB_WORKFLOW: workflow}) as root:
                 [answer] = language_coverage("Python", make_context(root, auxiliary=("python",)).facts).units
-                self.assertEqual((answer[Granularity.BRANCH].gated, answer.advised()), found)
+                self.assertEqual((answer[Granularity.BRANCH].gated, answer.advisory), found)
 
     def test_a_threshold_before_merge_passes_whatever_runs_after_it(self) -> None:
         files = {**github_job("ubuntu-latest", self.GATED), ".github/workflows/main.yml": _after_merge(self.GATED)}

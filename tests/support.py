@@ -708,8 +708,6 @@ class Advised:
     tools: tuple[tuple[str, str], ...]
     inert: tuple[tuple[str, str], ...] = ()
 
-    def advised(self) -> tuple[tuple[str, str], ...]:
+    @property
+    def advisory(self) -> tuple[tuple[str, str], ...]:
         return self.tools
-
-    def inert_tools(self) -> tuple[tuple[str, str], ...]:
-        return self.inert

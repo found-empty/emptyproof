@@ -45,7 +45,8 @@ class RanTools(Protocol):
 
 @runtime_checkable
 class UnreadSettings(Protocol):
-    def unread_settings(self) -> tuple[str, ...]:
+    @property
+    def unsettled(self) -> tuple[str, ...]:
         """What was not read of the settings that what was found rests on: each may weaken it, so a pass or warning
         is unknown (docs/rules.md section 1, rule 3)."""
         ...
@@ -53,14 +54,16 @@ class UnreadSettings(Protocol):
 
 @runtime_checkable
 class InertTools(Protocol):
-    def inert_tools(self) -> tuple[tuple[str, str], ...]:
+    @property
+    def inert(self) -> tuple[tuple[str, str], ...]:
         """Tools CI names for the practice only in commands that check no code, with why (see `InertRun`)."""
         ...
 
 
 @runtime_checkable
 class AdvisedTools(Protocol):
-    def advised(self) -> tuple[tuple[str, str], ...]:
+    @property
+    def advisory(self) -> tuple[tuple[str, str], ...]:
         """Tools CI runs for the practice only where they cannot fail the pipeline, with why (`"allow_failure"`)."""
         ...
 

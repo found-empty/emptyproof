@@ -25,9 +25,6 @@ class SecretScanningAnswer:
     # Scanners CI runs only where they can't fail it, each with why (upstream #479).
     advisory: tuple[tuple[str, str], ...] = ()
 
-    def advised(self) -> tuple[tuple[str, str], ...]:
-        return self.advisory
-
     def as_dict(self) -> dict[str, object]:
         return answer_dict(self, self.answer, scanners=list(self.scanners), configured=list(self.configured))
 

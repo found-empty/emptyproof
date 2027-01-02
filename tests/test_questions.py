@@ -194,17 +194,17 @@ class CoverageAnswerTests(unittest.TestCase):
         tools = (_tool("gate", {"Lang"}, LINE), _tool("second", {"Lang"}, LINE))
         gate, other = _run("gate", reported(LINE, gated=(LINE,))), _run("second", reported(LINE, gated=(LINE,)))
         unread = Unknown(origin=ORIGIN, subject="gate's file", reason="r", hides="settings", tools=("gate",))
-        self.assertEqual(coverage_answer("Lang", Facts((gate,)), tools).unread_settings(), ())
+        self.assertEqual(coverage_answer("Lang", Facts((gate,)), tools).unsettled, ())
         said = ("gate's file: r (ci.yml:jobs.test)",)
-        self.assertEqual(coverage_answer("Lang", Facts((unread, gate)), tools).unread_settings(), said)
+        self.assertEqual(coverage_answer("Lang", Facts((unread, gate)), tools).unsettled, said)
         # Another gating tool whose settings are all read keeps the threshold.
-        self.assertEqual(coverage_answer("Lang", Facts((unread, gate, other)), tools).unread_settings(), ())
+        self.assertEqual(coverage_answer("Lang", Facts((unread, gate, other)), tools).unsettled, ())
         # A run that gates nothing is no threshold to undo.
         reporting = _run("gate", reported(LINE))
-        self.assertEqual(coverage_answer("Lang", Facts((unread, reporting)), tools).unread_settings(), ())
+        self.assertEqual(coverage_answer("Lang", Facts((unread, reporting)), tools).unsettled, ())
         # An unread command is no setting.
         command = replace(unread, hides="commands")
-        self.assertEqual(coverage_answer("Lang", Facts((command, gate)), tools).unread_settings(), ())
+        self.assertEqual(coverage_answer("Lang", Facts((command, gate)), tools).unsettled, ())
 
     def test_a_threshold_only_after_merge_is_advised_and_a_run_without_one_is_a_run(self) -> None:
         """A run after merge that gates nothing would not count before merge either (upstream #739)."""
@@ -216,7 +216,7 @@ class CoverageAnswerTests(unittest.TestCase):
             replace(_run("failing", reported(BRANCH, gated=(BRANCH,))), advisory="continue-on-error"),
         )
         answer = coverage_answer("Lang", Facts(runs), TOOLS)
-        self.assertEqual(answer.advised(), (("gate", late),))
+        self.assertEqual(answer.advisory, (("gate", late),))
         self.assertEqual((answer[BRANCH].rung, answer[BRANCH].tools), (Rung.REPORTED, ("report",)))
         self.assertEqual(answer[LINE].answer, Answer.NO)
         self.assertEqual(answer.as_dict()["advisory"], {"gate": late})
@@ -229,10 +229,8 @@ class CoverageAnswerTests(unittest.TestCase):
     def test_a_tool_named_only_where_it_checks_nothing_is_said_unless_it_measures_elsewhere(self) -> None:
         inert = InertRun(origin=ORIGIN, job="test", tool="cov", languages=frozenset({"Lang"}), reason="--version")
         alone = coverage_answer("Lang", Facts((inert,)), TOOLS)
-        self.assertEqual(
-            (alone.inert_tools(), alone.as_dict()["inert"]), ((("cov", "--version"),), [["cov", "--version"]])
-        )
-        self.assertEqual(coverage_answer("Lang", Facts((inert, _measured("cov", LINE))), TOOLS).inert_tools(), ())
+        self.assertEqual((alone.inert, alone.as_dict()["inert"]), ((("cov", "--version"),), [["cov", "--version"]]))
+        self.assertEqual(coverage_answer("Lang", Facts((inert, _measured("cov", LINE))), TOOLS).inert, ())
 
     def test_a_threshold_that_gates_nothing_is_said(self) -> None:
         low = replace(_run("cov", reported(BRANCH)), ungated="a floor of 0")

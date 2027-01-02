@@ -29,7 +29,7 @@ def _passed(answer: ToolAnswer) -> Result:
 
 def _recipes(answer: ToolAnswer) -> tuple[str, ...]:
     """How to make each run that only reports survivors fail on them (`policy/mutation.toml`)."""
-    reporting = (tool for tool, why in answer.advised() if why.startswith(REPORTS))
+    reporting = (tool for tool, why in answer.advisory if why.startswith(REPORTS))
     return tuple(dict.fromkeys(hint for tool in reporting if (hint := gate_table(tool).get("hint"))))
 
 

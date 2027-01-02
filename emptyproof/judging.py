@@ -306,9 +306,9 @@ def not_enforced(result: Result, answer: object, check: str = "") -> Result:  # 
     """
     if result.status is Status.PASS:
         return result
-    if isinstance(answer, InertTools) and (inert := answer.inert_tools()):
+    if isinstance(answer, InertTools) and (inert := answer.inert):
         result = _with_inert(result, inert)
-    if not isinstance(answer, AdvisedTools) or not (advised := answer.advised()):
+    if not isinstance(answer, AdvisedTools) or not (advised := answer.advisory):
         return result
     details = tuple(reworded(_advised(tool, why), why) for tool, why in advised)
     if result.status is not Status.FAIL:
@@ -467,7 +467,7 @@ def _unsettled(result: Result, answer: UnitAnswer, *, allow_unknown: bool) -> Re
     floor (docs/rules.md section 1, rule 3)."""
     if result.status not in _IN_EFFECT or allow_unknown or not isinstance(answer, UnreadSettings):
         return result
-    if not (unread := answer.unread_settings()):
+    if not (unread := answer.unsettled):
         return result
     asked = f"{result.message}, but whether its settings leave it in effect"
     found = unknown(asked, unread, *result.details, because="a setting is not read")

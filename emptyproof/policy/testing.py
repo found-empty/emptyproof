@@ -52,7 +52,7 @@ def _add(answer: ToolAnswer) -> str:
 def _run(answer: ToolAnswer) -> str:
     """Hint to run the tests in CI with one of the language's runners."""
     # A runner CI runs, but weaker than it should (an image only built), is not suggested again.
-    ways = answer.how(besides=(tool for tool, why in answer.advised() if why.startswith(WEAKER)))
+    ways = answer.how(besides=(tool for tool, why in answer.advisory if why.startswith(WEAKER)))
     return f"run them in CI with {either(ways)}" if ways else "run them in CI"
 
 

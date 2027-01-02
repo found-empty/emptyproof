@@ -25,7 +25,7 @@ def _idle(answer: ToolAnswer, tools: tuple[str, ...]) -> list[str]:
 
 def _analysis_hint(answer: ToolAnswer) -> str | None:
     """What to run: known analyzers other than those CI runs that cannot fail it; None when no other is left."""
-    advised = [tool for tool, _ in answer.advised()]
+    advised = [tool for tool, _ in answer.advisory]
     ways = answer.how(CHECKS, besides=advised)
     if not ways:
         return f"consider an analyzer that can fail CI beside {both(advised)}" if advised else None
