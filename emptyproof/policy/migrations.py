@@ -9,6 +9,7 @@ from emptyproof.core import Result
 from emptyproof.policy import both, either, unknown
 from emptyproof.questions import Answer
 from emptyproof.questions.tooling import ToolAnswer
+from emptyproof.words import counted
 
 
 def judge_migration_safety(answer: ToolAnswer, *, allow_unknown: bool) -> Result:
@@ -20,7 +21,7 @@ def judge_migration_safety(answer: ToolAnswer, *, allow_unknown: bool) -> Result
         return unknown("whether there are migrations", answer.unknown_definitions)
     if not migrations:
         return Result.skipped("no migrations to judge")
-    found = f"{len(migrations)} migration file{'s' * (len(migrations) != 1)}"
+    found = counted(len(migrations), "migration file")
     if answer.answer is Answer.YES:
         return Result.passed(f"CI checks the {found} for unsafe changes with {both(answer.providing())}")
     if answer.answer is Answer.UNKNOWN and not allow_unknown:

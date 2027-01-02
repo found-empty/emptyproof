@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 # A Markdown code span in the validator's wording: `|| true`.
 CODE = re.compile(r"`([^`\n]+)`")
@@ -52,4 +52,10 @@ def together(names: Iterable[str]) -> str:
     return f"{', '.join(found[:-1])} and {found[-1]}" if len(found) > 1 else next(iter(found), "")
 
 
-__all__ = ["CODE", "counted", "every", "folder", "plain", "share", "thousands", "together"]
+def listed[Item](items: Sequence[Item], shown: int) -> tuple[Item | str, ...]:
+    """The first `shown` of a list, then `and 3 more` for the rest of it."""
+    more = len(items) - shown
+    return (*items[:shown], *([f"and {more} more"] if more > 0 else ()))
+
+
+__all__ = ["CODE", "counted", "every", "folder", "listed", "plain", "share", "thousands", "together"]

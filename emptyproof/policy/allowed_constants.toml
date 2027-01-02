@@ -4,7 +4,6 @@
 
 # How much a result or view lists: never a judgement. Each view sets its own.
 [display]
-"emptyproof.policy.file_soundness.LISTED" = "unchecked files named in a file-soundness result"
 "emptyproof.policy.outputs.LISTED" = "committed build outputs named in a committed-artifacts result"
 "emptyproof.policy.wellformed._LISTED" = "unchecked files named in a data-wellformed result"
 "emptyproof.checks.large_files.LISTED" = "large files named in a large-files result"

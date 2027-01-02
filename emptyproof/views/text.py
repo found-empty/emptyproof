@@ -28,7 +28,7 @@ from emptyproof.views.common import (
     units,
     unrecognised,
 )
-from emptyproof.words import folder, plain
+from emptyproof.words import folder, listed, plain
 
 NEXT_STEPS = 5  # how many next steps the report lists
 LOST_SLOTS = 3  # how many of a cause's slots the report names
@@ -85,9 +85,8 @@ def score_lines(scored: Score, *, steps: int = NEXT_STEPS) -> list[str]:
         lines.append("Where points are lost:")
         for each in losses:
             lines.append(f"  - {plain(each.describe())}")
-            lines.extend(f"      - {lost.describe()}" for lost in each.slots[:LOST_SLOTS])
-            if len(each.slots) > LOST_SLOTS:
-                lines.append(f"      - and {len(each.slots) - LOST_SLOTS} more")
+            slots = listed([lost.describe() for lost in each.slots], LOST_SLOTS)
+            lines.extend(f"      - {said}" for said in slots)
     if named := named_entries(scored.scope):
         lines.append(f"{NAMED_TITLE} ({NAMED_NOTE}):")
         lines.extend(f"  - {entry}" for entry in named)

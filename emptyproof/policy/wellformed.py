@@ -12,10 +12,11 @@ from emptyproof import policy_tables
 from emptyproof.core import Detail, Histogram, Result, itemized, reworded
 from emptyproof.policy import files, unknown
 from emptyproof.questions.wellformed import WellformedAnswer
+from emptyproof.words import counted, listed
 
 
 def _files(count: int, format_: str) -> str:
-    return f"{count} {format_} file{'s' * (count != 1)}"
+    return counted(count, f"{format_} file")
 
 
 def _them(count: int) -> str:
@@ -100,8 +101,7 @@ def _unchecked(answer: WellformedAnswer, unchecked: list[str], readers: list[str
     found = Result.failed(
         f"{_files(len(unchecked), answer.language)} parse{'s' * (len(unchecked) == 1)} today, but nothing in CI "
         f"checks {them}{read}",
-        *(Detail(path, file=path) for path in unchecked[:_LISTED]),
-        *([f"and {len(unchecked) - _LISTED} more"] if len(unchecked) > _LISTED else []),
+        *listed([Detail(path, file=path) for path in unchecked], _LISTED),
         *noted,
         hint,
     )

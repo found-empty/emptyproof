@@ -42,7 +42,7 @@ from emptyproof.policy import UNREAD, Judge, both, files, lifted, unknown
 from emptyproof.questions import AdvisedTools, InertTools, LanguageAnswers, RanTools, UnitAnswer, UnreadSettings
 from emptyproof.questions.compiled import uncompiled
 from emptyproof.questions.reach import Reach, product_files, skipped_files, skipped_kind, skipped_why
-from emptyproof.words import counted, together
+from emptyproof.words import counted, listed, together
 
 
 def labelled(results: Mapping[str, Result], weights: Mapping[str, float] | None = None) -> Result:
@@ -649,8 +649,7 @@ def _set_on_part(
     kept = 1 - without / sum(source.lines for source in sources)
     joined = " and" if result.status is Status.FAIL else ", but"
     paths = sorted(source.path for source in missing)
-    more = len(paths) - _FILES_SHOWN
-    said = (*paths[:_FILES_SHOWN], *([f"and {more} more"] if more > 0 else ()))
+    said = listed(paths, _FILES_SHOWN)
     message = f"{result.message}{joined} {_compiling(answer, paths)} {counted(len(paths), 'file')} without the setting"
     failed = relined(result, lost(result.histogram, kept), status=Status.FAIL, message=message, causes=())
     return failed.with_details(*said, _UNSET), frozenset(paths)
@@ -692,8 +691,7 @@ def _compiled(
     found = uncompiled(answer.language, answer.unit, context.facts, lost=lost_, auxiliary=about)
     if found is None or (found.unread and (context.options.allow_unknown or judged is Status.UNKNOWN)):
         return result
-    more = len(found.files) - _FILES_SHOWN
-    said = (*found.files[:_FILES_SHOWN], *([f"and {more} more"] if more > 0 else ()))
+    said = listed(found.files, _FILES_SHOWN)
     joined = " and" if result.status is Status.FAIL else ", but"
     files = counted(len(found.files), "file")
     if found.unread:

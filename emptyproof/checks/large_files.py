@@ -7,6 +7,7 @@ from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
 from emptyproof.core import Context, Detail, Result, repository_check
+from emptyproof.words import listed
 
 GITATTRIBUTES = ".gitattributes"
 # How many of the largest files are listed.
@@ -72,8 +73,7 @@ def large_files(context: Context) -> Result:
     count = len(large)
     found = Result.warned(
         f"{count} committed file{'s are' if count != 1 else ' is'} larger than {_size(limit)}",
-        *(Detail(f"{path} ({_size(size)})", file=path) for size, path in largest[:LISTED]),
-        *((f"and {count - LISTED} more",) if count > LISTED else ()),
+        *listed([Detail(f"{path} ({_size(size)})", file=path) for size, path in largest], LISTED),
         HINT,
         cause="found",
     )
