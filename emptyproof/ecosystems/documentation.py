@@ -25,13 +25,7 @@ from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.links import link_checker, links_checked
 from emptyproof.facts.outputs import BuildOutput, directories, ignored_at_top_level
 from emptyproof.facts.paths import directory_of, joined
-from emptyproof.facts.practices import (
-    Practice,
-    Requirement,
-    always,
-    errors_practice,
-    requirement_reader,
-)
+from emptyproof.facts.practices import Practice, PracticeName, Requirement, Wording, always, requirement_reader
 from emptyproof.facts.roles import role
 from emptyproof.facts.settings import SettingsReader, file_reader, matched_settings
 from emptyproof.facts.shell import split_words
@@ -481,7 +475,13 @@ DOCUSAURUS_SETTINGS = requirement_reader(
 
 
 def _fails_on_warnings(generator: str, requirement: Requirement, hint: str, reads: tuple[str, ...] = ()) -> Practice:
-    return errors_practice(_only(generator), always(requirement), reads=reads, searched="CI configuration", hint=hint)
+    return Practice(
+        name=PracticeName.WARNINGS_AS_ERRORS,
+        languages=_only(generator),
+        requirements=always(requirement),
+        reads=reads,
+        words=Wording(kind="warnings as errors", searched="CI configuration", hint=hint),
+    )
 
 
 MKDOCS_STRICT = _fails_on_warnings(

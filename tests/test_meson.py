@@ -714,3 +714,17 @@ class BuildTypeTests(unittest.TestCase):
         ):
             with self.subTest(line=line):
                 self.assertEqual(meson_build_types(command(line)), expected)
+
+
+class StatementTests(unittest.TestCase):
+    def test_a_jump_keeps_its_keyword(self) -> None:
+        [loop] = syntax.parse("foreach x : y\n  break\n  continue\nendforeach\n")
+        assert isinstance(loop, syntax.Foreach)  # noqa: S101 - the one statement written
+        self.assertEqual(loop.body, [syntax.Jump("break"), syntax.Jump("continue")])
+
+    def test_a_statement_ends_with_its_line_or_with_the_file(self) -> None:
+        [statement] = syntax.parse("f()")
+        self.assertIsInstance(statement, syntax.Statement)
+        with self.assertRaises(syntax.MesonSyntaxError) as raised:
+            syntax.parse("x = 1\nf() g\n")
+        self.assertEqual((raised.exception.message, raised.exception.line), ("unexpected 'g'", 2))

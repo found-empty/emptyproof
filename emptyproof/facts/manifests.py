@@ -29,7 +29,7 @@ class Unreadable:
     def unknown(self, path: str, subject: str) -> Unknown:
         """What it stands for when the commands a CI step runs come from it."""
         origin = Origin(path=path, span=where(self.error))
-        return Unknown(origin=origin, subject=subject, reason=str(self.error), hides="commands")
+        return Unknown(origin=origin, subject=subject, reason=str(self.error))
 
 
 # The position tomllib writes into its message (Python 3.14 also sets `lineno` and `colno`).

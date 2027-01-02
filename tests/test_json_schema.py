@@ -9,7 +9,7 @@ from emptyproof.checks.code_formatting import code_formatting
 from emptyproof.checks.schema_compatibility import schema_compatibility
 from emptyproof.checks.schema_validation import schema_validation
 from emptyproof.core import Result, Status
-from emptyproof.ecosystems.json_schema import JSON_SCHEMA_ECOSYSTEM
+from emptyproof.ecosystems.json_schema import JSON_SCHEMA_DECLARES, JSON_SCHEMA_ECOSYSTEM
 from tests.layouts.json_schema import CATALOG, SCHEMA
 from tests.support import (
     GITHUB_WORKFLOW,
@@ -156,3 +156,23 @@ class JsonSchemaTests(LayoutTestCase, layout=LAYOUT):
         draft_07 = {"schema/catalog.schema.json": SCHEMA.replace("2020-12/schema", "draft-07/schema#")}
         result = self._run(schema_compatibility, {**draft_07, **ci(f"npx json-schema-diff {BASE} x.schema.json")})
         self.assertEqual(result, Result.passed("CI checks the schemas for breaking changes with json-schema-diff"))
+
+
+class DeclarationTests(unittest.TestCase):
+    def _declared(self, schema: object) -> tuple[dict[str, str], tuple[str, ...]] | None:
+        found = JSON_SCHEMA_DECLARES.read(json.dumps(schema))
+        return None if found is None else (dict(found.declared), found.missing)
+
+    def test_id_names_a_schema_in_the_old_drafts_only(self) -> None:
+        new, old = "https://json-schema.org/draft/2020-12/schema", "http://json-schema.org/draft-04/schema#"
+        self.assertEqual(self._declared({"$schema": new, "id": "a"}), ({"$schema": new}, ("$id",)))
+        self.assertEqual(self._declared({"$schema": old, "id": "a"}), ({"$schema": old, "$id": "a"}, ()))
+        self.assertEqual(self._declared({"$schema": new, "$id": "b"}), ({"$schema": new, "$id": "b"}, ()))
+
+    def test_an_id_that_is_no_text_names_nothing(self) -> None:
+        new = "https://json-schema.org/draft/2020-12/schema"
+        self.assertEqual(self._declared({"$schema": new, "$id": 5}), ({"$schema": new}, ("$id",)))
+
+    def test_what_is_no_object_declares_nothing(self) -> None:
+        self.assertIsNone(self._declared([1]))
+        self.assertIsNone(JSON_SCHEMA_DECLARES.read("{"))

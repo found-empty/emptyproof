@@ -101,11 +101,11 @@ def check_json(text: str) -> None:
     stack: _Stack = []
     position, done = 0, False
     while not done and (match := _JSON_TOKEN.match(text, position)) is not None:
-        kind = match.lastgroup or ""
+        kind = str(match.lastgroup)
         position = match.start(kind)
         if not _READ[kind](stack, match):
             break
-        position, done = match.end(), not stack and kind not in {"colon", "comma"}
+        position, done = match.end(), not stack
     if done:
         rest = text[position:]
         position += len(rest) - len(rest.lstrip(" \t\n\r"))

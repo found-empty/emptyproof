@@ -44,3 +44,20 @@ class LinePatternTests(unittest.TestCase):
         found = line_pattern("sound", r"^sound\s*=\s*true$")
         self.assertEqual(found.name, "sound")
         self.assertIsNotNone(found.regex.search("name = x\nsound = true\nother = 1\n"))
+
+
+class CheckJsonValueTests(unittest.TestCase):
+    def test_one_value_is_json_and_what_follows_it_is_not(self) -> None:
+        for text in ("1", '"a"', "[]", '{"a": [1, {"b": null}]}', " true \n"):
+            with self.subTest(text=text):
+                check_json(text)
+        for text, place in (
+            ("1 2", (1, 3)),
+            ("[1],", (1, 4)),
+            ('{"a": 1}:', (1, 9)),
+            ("[1,\n ]", (2, 2)),
+            (",", (1, 1)),
+        ):
+            with self.subTest(text=text), self.assertRaises(JsonSyntaxError) as raised:
+                check_json(text)
+            self.assertEqual((raised.exception.line, raised.exception.column), place)

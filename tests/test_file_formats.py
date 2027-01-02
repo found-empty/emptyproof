@@ -20,7 +20,7 @@ from unittest import mock
 from emptyproof.checks.data_wellformed import data_wellformed
 from emptyproof.core import Status
 from emptyproof.ecosystems import file_formats
-from emptyproof.ecosystems.file_formats import FILE_FORMATS, LFS_POINTER, PARSERS
+from emptyproof.ecosystems.file_formats import FILE_FORMATS, LFS_POINTER, PARSERS, _delimited
 from emptyproof.facts.structure import SourceFile
 from emptyproof.parsing import ParseError
 from tests.support import make_context, temp_project
@@ -309,6 +309,37 @@ class UnsoundFileTests(unittest.TestCase):
         self._says("table.tsv", b"a\tb\n1\n", "1 field, the header 2")
         self._says("icon.svg", b"<svg>", "no element found")
         self._says("table.csv", b'a,b\n"1,2\n', "not CSV")
+
+
+class DelimitedTests(unittest.TestCase):
+    """The CSV and TSV parser, made anew: the one in `PARSERS` was made before any test ran."""
+
+    def _problem(self, delimiter: str, data: bytes) -> tuple[str, int | None] | None:
+        try:
+            _delimited(delimiter)("table", data)
+        except ParseError as error:
+            return error.message, error.line
+        return None
+
+    def test_every_record_has_as_many_fields_as_the_header(self) -> None:
+        self.assertIsNone(self._problem(",", b"a,b\n1,2\n3,4\n"))
+        self.assertIsNone(self._problem("\t", b"a\tb\n1\t2\n"))
+        self.assertEqual(self._problem(",", b"a,b\n1,2\n1,2,3\n"), ("3 fields, the header 2", 3))
+        self.assertEqual(self._problem("\t", b"a\tb\n1\n"), ("1 field, the header 2", 2))
+        self.assertEqual(self._problem(",", b"a\tb\n1,2\n"), ("2 fields, the header 1", 2))
+
+    def test_an_empty_line_is_no_record_and_an_empty_file_has_no_header_to_miss(self) -> None:
+        self.assertIsNone(self._problem(",", b""))
+        self.assertIsNone(self._problem(",", b"a,b\n\n1,2\n"))
+        self.assertEqual(self._problem(",", b"\n1,2\n"), ("2 fields, the header 0", 2))
+
+    def test_a_quoted_field_may_hold_a_line_break_and_one_left_open_is_not_csv(self) -> None:
+        self.assertIsNone(self._problem(",", b'a,b\n"1\r\n2",3\n'))
+        self.assertEqual(self._problem(",", b'a,b\n1,2\n"3,4\n'), ("not CSV: unexpected end of data", 3))
+
+    def test_bytes_that_are_not_utf_8_are_read_as_latin_1(self) -> None:
+        self.assertIsNone(self._problem(",", "nom,montant\ncaf\u00e9,3\n".encode("cp1252")))
+        self.assertEqual(self._problem(",", b"a,b\n\xe9\n"), ("1 field, the header 2", 2))
 
 
 class RealWorldTests(unittest.TestCase):

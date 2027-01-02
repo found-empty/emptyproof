@@ -223,7 +223,7 @@ class _Parser:
         if isinstance(expression, Name) and (operator := self._take("=", "+=")):
             value = self.expression()
             return Assignment(expression.name, operator.text, value, self.since(first))
-        if self.token.kind not in ("newline", "end"):
+        if self.token.kind != "newline":
             raise MesonSyntaxError(f"unexpected {self.token.text!r}", line)
         return Statement(expression, self.since(first))
 

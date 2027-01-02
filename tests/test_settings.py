@@ -26,6 +26,7 @@ from emptyproof.facts.tools import settings_read
 from emptyproof.facts.versions import DeclaredVersion, declared_version_reader
 from emptyproof.parsing import Span
 from emptyproof.questions import known_questions
+from emptyproof.tools.coverage import GCOVR_SETTINGS, _read_key_values
 from tests.support import github_job, make_context, temp_project
 
 
@@ -98,6 +99,17 @@ class FormatTests(unittest.TestCase):
         self.assertEqual([(found.key, found.value) for found in json], [("b", 1)])  # type: ignore[attr-defined]
         pairs = list(key_value_settings("t", "gcovr.cfg", "# xml = no\nxml = out.xml\nflag\n"))
         self.assertEqual([(found.key, found.value) for found in pairs], [("xml", "out.xml")])
+
+    def test_a_key_value_reader_is_of_its_tool_and_of_the_file_it_is_given(self) -> None:
+        text = "xml = out.xml\n"
+        self.assertEqual(
+            list(_read_key_values("gcovr")("a/gcovr.cfg", text)), list(GCOVR_SETTINGS.read("a/gcovr.cfg", text))
+        )
+        self.assertEqual(
+            list(_read_key_values("lcov")("a/.lcovrc", text)), list(key_value_settings("lcov", "a/.lcovrc", text))
+        )
+        [found] = _read_key_values("lcov")("a/.lcovrc", text)
+        self.assertIsInstance(found, Setting)
 
     def test_a_file_that_does_not_parse_is_unknown_for_its_tool(self) -> None:
         for found in (

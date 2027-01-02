@@ -489,3 +489,22 @@ class MakeCheckWhereTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SourceSpanTests(unittest.TestCase):
+    def test_a_range_is_from_its_first_character_to_just_past_its_last(self) -> None:
+        source = configure_syntax.Source.of("ab\ncd\nef\n")
+        for (start, end), span in (
+            ((0, 2), Span(1, 1, 1, 3)),
+            ((1, 5), Span(1, 2, 2, 3)),
+            ((4, 8), Span(2, 2, 3, 3)),
+            ((3, 3), Span(2, 1, 2, 1)),
+        ):
+            with self.subTest(start=start, end=end):
+                self.assertEqual(source.span(start, end), span)
+
+    def test_a_range_that_ends_with_a_line_ends_on_that_line(self) -> None:
+        source = configure_syntax.Source.of("ab\ncd\nef\n")
+        self.assertEqual(source.span(0, 3), Span(1, 1, 1, 4))
+        self.assertEqual(source.span(0, 4), Span(1, 1, 2, 2))
+        self.assertEqual(source.span(3, 6), Span(2, 1, 2, 4))

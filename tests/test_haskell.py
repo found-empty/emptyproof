@@ -16,11 +16,12 @@ from emptyproof.checks.vcs_ignore import vcs_ignore
 from emptyproof.checks.warnings_as_errors import warnings_as_errors
 from emptyproof.core import Check, Result, Status
 from emptyproof.ecosystems.haskell import HASKELL, _members
-from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError, parse, values
+from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError, _lines, parse, values
 from emptyproof.ecosystems.haskell.options import GHC_OPTIONS
 from emptyproof.ecosystems.haskell.tools import TEST_SUITES
 from emptyproof.facts import Setting
 from emptyproof.facts.build import CompilerOption
+from emptyproof.parsing import Span
 from tests.support import ci, fixture_files, github_job, github_steps, make_context, run_as, run_in_layout, temp_project
 
 STRICT = "-Wall -Wcompat -Widentities -Wredundant-constraints"
@@ -332,3 +333,34 @@ class RecognitionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CabalLinesTests(unittest.TestCase):
+    """Each content line of a .cabal file: where it is written, how deep, and what it says."""
+
+    def test_a_line_is_where_its_content_is_and_as_deep_as_its_indentation(self) -> None:
+        found = list(_lines("name: x\n\n  -- a comment\n  build-depends: a,\tb  \n"))
+        self.assertEqual(found, [(Span(1, 1, 1, 8), 0, "name: x"), (Span(4, 3, 4, 22), 2, "build-depends: a,\tb")])
+        self.assertEqual([type(indent) for _, indent, _ in found], [int, int])
+
+    def test_each_brace_pair_is_a_depth_of_its_own(self) -> None:
+        text = "library {\n  if x\n  {\n a: 1 {\n  }} b: 2\n}\nc: 3\n"
+        self.assertEqual(
+            list(_lines(text)),
+            [
+                (Span(1, 1, 1, 8), 0, "library"),
+                (Span(2, 3, 2, 7), 10_002, "if x"),
+                (Span(4, 2, 4, 8), 20_001, "a: 1 {"),
+                (Span(5, 6, 5, 10), 2, "b: 2"),
+                (Span(7, 1, 7, 5), 0, "c: 3"),
+            ],
+        )
+
+    def test_one_closing_brace_closes_one_pair(self) -> None:
+        found = list(_lines("library {\nif x {\n}\na: 1\n}\nb: 2\n"))
+        self.assertEqual([(indent, content) for _, indent, content in found][2:], [(10_000, "a: 1"), (0, "b: 2")])
+
+    def test_a_tab_is_refused_in_the_indentation_only(self) -> None:
+        with self.assertRaises(CabalSyntaxError) as raised:
+            list(_lines("a: 1\n \tb: 2\n"))
+        self.assertEqual((raised.exception.message, raised.exception.line), ("tab in indentation", 2))
