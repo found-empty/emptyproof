@@ -25,6 +25,7 @@ from emptyproof.facts.updates import (
     GITLAB_PROJECT_INCLUDES,
     PINNED_FEATURES,
     PRE_COMMIT_HOOKS,
+    Updates,
     UpdatesNothing,
     versioned_image,
 )
@@ -679,3 +680,17 @@ class UpdatersThatCannotWaitTests(unittest.TestCase):
     def test_a_cooldown_from_an_outside_preset_is_named(self) -> None:
         files = {**PYTHON, "renovate.json": json.dumps({"extends": ["github>o/presets"]})}
         self.assertIn("Renovate: cooldown depends on github>o/presets", run(files).details)
+
+
+class RenovateCooldownTests(unittest.TestCase):
+    def _cooldown(self, settings: Mapping[str, object]) -> str:
+        with temp_project({"renovate.json": json.dumps(settings)}) as root:
+            [found] = [each for each in make_context(root).facts.of(Updates) if each.updater == "Renovate"]
+        return str(found.cooldown)
+
+    def test_a_package_rule_that_waits_is_a_cooldown(self) -> None:
+        self.assertEqual(self._cooldown({"packageRules": [{"minimumReleaseAge": "3 days"}, "x"]}), "yes")
+        self.assertEqual(self._cooldown({"packageRules": [{"matchPackageNames": ["a"]}]}), "")
+
+    def test_package_rules_that_are_no_list_are_no_rules(self) -> None:
+        self.assertEqual(self._cooldown({"packageRules": {"minimumReleaseAge": "3 days"}}), "")

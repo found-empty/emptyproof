@@ -394,8 +394,10 @@ def _delimited(delimiter: str) -> Callable[[str, bytes], None]:
         try:
             text = decoded(data)
         except ParseError:
-            text = data.decode("latin-1")
-        rows = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True)
+            text = data.decode("latin-1")  # pragma: no mutate (the name's case is not told apart)
+        # csv asks for newline=""; line ends it would translate parse to the same records.
+        text_lines = io.StringIO(text, newline="")  # pragma: no mutate (see above)
+        rows = csv.reader(text_lines, delimiter=delimiter, strict=True)
         try:
             header = next(rows, None)
             for row in rows:

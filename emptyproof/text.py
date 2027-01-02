@@ -100,7 +100,8 @@ def check_json(text: str) -> None:
     """Raise `JsonSyntaxError` unless `text` is one JSON value; reads without recursion, so any depth works."""
     stack: _Stack = []
     position, done = 0, False
-    while not done and (match := _JSON_TOKEN.match(text, position)) is not None:
+    # A mutant of the loop's head that does not move on never ends: it only times out.
+    while not done and (match := _JSON_TOKEN.match(text, position)) is not None:  # pragma: no mutate
         kind = str(match.lastgroup)
         position = match.start(kind)
         if not _READ[kind](stack, match):

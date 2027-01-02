@@ -400,6 +400,8 @@ def strings(value: object) -> dict[str, str]:
 
 
 _JOBS = "the jobs and commands"
+# What opens a YAML block scalar: no command.
+_BLOCK_MARKERS = ("|", ">", "|-", ">-")
 # An unparsed configuration line; list markers and a leading `key:` are not part of its command.
 _CONFIGURATION_LINE = re.compile(r"^\s*(?:-\s+)?(?:[\w.-]+:\s*)?(?P<value>.*?)\s*$")
 
@@ -446,7 +448,7 @@ def _heuristic_facts(ci_file: CiFile, text: str, reason: str, where: Span | None
     origin = Origin(path=ci_file.path)
     operating_systems = detect_operating_systems(_runner_lines(text)) or ["unknown"]
     lines = (match["value"].strip("'\"") for line in text.splitlines() if (match := _CONFIGURATION_LINE.match(line)))
-    script = "\n".join(line for line in lines if line and line not in ("|", ">", "|-", ">-"))
+    script = "\n".join(line for line in lines if line and line not in _BLOCK_MARKERS)
     for os in operating_systems:
         identity = ci_file.path if len(operating_systems) == 1 else f"{ci_file.path}[{os}]"
         yield CiJob(

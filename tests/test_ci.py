@@ -17,7 +17,16 @@ from emptyproof.facts.jobs import Toolchain
 from emptyproof.facts.testing import TEST
 from emptyproof.facts.tools import Run, Tool
 from emptyproof.plugins import discover
-from tests.support import CI_FILES, PROJECT_LAYOUTS, ci_jobs, github_job, layout_project, make_context, temp_project
+from tests.support import (
+    CI_FILES,
+    PROJECT_LAYOUTS,
+    ci_jobs,
+    github_job,
+    layout_project,
+    make_context,
+    project_facts,
+    temp_project,
+)
 
 
 class FindCiFilesTests(unittest.TestCase):
@@ -545,3 +554,20 @@ class CargoProfileTests(unittest.TestCase):
 
 def _same(text: str, _path: str) -> str | None:
     return text
+
+
+class HeuristicCommandsTests(unittest.TestCase):
+    """Configuration that does not parse: each line that could be a command, in the shell of the OS it names."""
+
+    LINES = "script:\n  - '.\\build.bat'\n  - >\n  - |-\n  - >-\n  - |\n  - \"make test\"\n  - 'X'\n  a: [unclosed\n"
+
+    def _run(self, image: str) -> list[tuple[str, ...]]:
+        facts = project_facts({".gitlab-ci.yml": f"image: {image}\n{self.LINES}"})
+        return [command.argv for command in facts.of(Command)]
+
+    def test_quotes_and_block_markers_are_no_part_of_a_command(self) -> None:
+        self.assertEqual(self._run("ubuntu")[2:], [("make", "test"), ("X",), ("[unclosed",)])
+
+    def test_windows_runs_them_in_cmd_and_the_rest_in_a_posix_shell(self) -> None:
+        self.assertEqual(self._run("windows-2022")[1], (".\\build.bat",))
+        self.assertEqual(self._run("ubuntu")[1], (".build.bat",))

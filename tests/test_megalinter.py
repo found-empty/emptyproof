@@ -187,3 +187,13 @@ class MegaLinterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DirectoryTests(unittest.TestCase):
+    def test_the_configuration_is_found_where_the_command_runs(self) -> None:
+        step = {"run": "npx mega-linter-runner", "working-directory": "sub"}
+        files = {
+            GITHUB_WORKFLOW: json.dumps({"jobs": {"lint": {"runs-on": "ubuntu-latest", "steps": [step]}}}),
+            "sub/.mega-linter.yml": "ENABLE_LINTERS: [PYTHON_RUFF]\n",
+        }
+        self.assertEqual(_programs(files), {"mega-linter-runner", "ruff"})
