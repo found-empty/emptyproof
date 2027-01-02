@@ -18,7 +18,6 @@ from emptyproof.facts import Facts, Setting
 from emptyproof.facts.coverage import Gates, Granularity, gated_on
 from emptyproof.facts.numbers import number
 from emptyproof.facts.settings import settings
-from emptyproof.parsing import closing
 
 JACOCO, KOVER = "JaCoCo", "Kover"
 
@@ -117,8 +116,7 @@ def _rules(text: str) -> tuple[list[range], list[re.Match[str]]]:
     off: list[range] = []
     unsettled: list[re.Match[str]] = []
     for rule in _RULE.finditer(text):
-        end = closing(text, rule.end())
-        span = range(rule.start(), len(text) if end is None else end)
+        span = range(rule.start(), _closing(text, rule.end()))
         for switch in _RULE_OFF.finditer(text, span.start, span.stop):
             key = _gradle_switch(switch)[1]
             off += [span] if key == "off" else []
@@ -130,6 +128,16 @@ def _gradle_switch(switch: re.Match[str]) -> tuple[str, str | None, str]:
     """A Gradle switch's tool, whether it switches off (see `_switch`), and the switch, as written in one line."""
     tool, off = _GRADLE_OFF.get(switch[1], (JACOCO, "false"))
     return tool, _switch(off, switch[2] or switch[3]), re.sub(r"\s+", " ", switch[0])
+
+
+def _closing(text: str, start: int) -> int:
+    """Where the brace opened just before `start` closes (the end of `text` if it does not)."""
+    depth = 1
+    for at in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[at], 0)
+        if not depth:
+            return at
+    return len(text)
 
 
 def _outside(pattern: re.Pattern[str], text: str, off: list[range]) -> Iterator[str]:

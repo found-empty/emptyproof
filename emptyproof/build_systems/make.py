@@ -41,7 +41,7 @@ from emptyproof.facts.exit_status import POSIX
 from emptyproof.facts.expansion import CommandExpander, Expansion, Only, Script, found_at, inside, joined
 from emptyproof.includes import Chain, Refused, follow
 from emptyproof.limits import MAKE_INCLUDES
-from emptyproof.parsing import ParseError, Span, closing
+from emptyproof.parsing import ParseError, Span
 from emptyproof.templates import Reference, Syntax
 
 MAKEFILES = ("GNUmakefile", "makefile", "Makefile")
@@ -611,10 +611,22 @@ def _only(expansion: Script | Unknown, when: Condition) -> Expansion:
 _EVAL = re.compile(r"\$(?P<open>[({])eval\s")
 
 
+def _closing(text: str, start: int, opener: str) -> int | None:
+    """Where the bracket closes that `opener` opened just before `start`, nested ones skipped; None if it never
+    does."""
+    closer = {"(": ")", "{": "}"}[opener]
+    depth = 1
+    for position in range(start, len(text)):
+        depth += (text[position] == opener) - (text[position] == closer)
+        if depth == 0:
+            return position
+    return None
+
+
 def _without_eval(text: str) -> str:
     """`text` without its `$(eval …)` calls, which give the shell nothing to run (upstream #743); what they assign
     is state of the running make, not followed. A call never closed stays as written."""
-    while (found := _EVAL.search(text)) and (end := closing(text, found.end(), found["open"])) is not None:
+    while (found := _EVAL.search(text)) and (end := _closing(text, found.end(), found["open"])) is not None:
         text = text[: found.start()] + text[end + 1 :]
     return text
 

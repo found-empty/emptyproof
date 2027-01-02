@@ -153,12 +153,24 @@ class AspectToolTests(unittest.TestCase):
                 )
                 self.assertEqual(tool, expected)
 
-    def test_an_analyzer_given_no_claim_runs_where_a_command_starts_with_its_name(self) -> None:
-        common: dict[str, Any] = {"name": "t", "languages": frozenset({"X"}), "how": ""}
-        claims = analyzer(**common).claims
-        self.assertEqual((claims(command("t --all"), Facts(())), claims(command("u"), Facts(()))), (analysed(), None))
-        told = analyzer(**common, analyses=when(starts(("u",)), analysed)).claims
-        self.assertEqual((told(command("t"), Facts(())), told(command("u"), Facts(()))), (None, analysed()))
+    def test_an_analyzer_is_the_tool_of_its_checks_and_runs_where_a_command_starts_with_its_name(self) -> None:
+        common: dict[str, Any] = {"name": "t", "languages": frozenset({"X"}), "how": "run t"}
+        plain = analyzer(**common)
+        ran = plain.claims(command("t --all"), Facts(())), plain.claims(command("u"), Facts(()))
+        self.assertEqual((ran, plain.required, plain.reads), ((analysed(), None), frozenset(), ()))
+        self.assertTrue(plain.definitions["analysis"].default)
+        claims, rules = when(starts(("u",)), analysed), Definition(found=lambda _facts: iter(()), default=False)
+        told = analyzer(**common, analyses=claims, rules=rules, reads=("r",), required=True)
+        expected = Tool(
+            name="t",
+            languages=frozenset({"X"}),
+            can={"analysis": {"checks": "run t"}},
+            claims=claims,
+            reads=("r",),
+            definitions={"analysis": rules},
+            required=frozenset({"analysis"}),
+        )
+        self.assertEqual(told, expected)
 
 
 class ClaimTests(unittest.TestCase):

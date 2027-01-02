@@ -21,7 +21,6 @@ from emptyproof.facts.outputs import BuildOutput, ignored_at_top_level
 from emptyproof.facts.practices import Practice, PracticeName, Requirement, Wording, always
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Run, defined_by, starts, when
-from emptyproof.parsing import closing
 
 NIX_LANGUAGE = "Nix"
 NIX = frozenset({NIX_LANGUAGE})
@@ -113,7 +112,12 @@ def _treefmt_file(command: Command, context: Context) -> str | None:
 
 def _set_body(text: str, start: int) -> str:
     """The text of the attribute set whose `{` is just before `start`, to its matching `}`."""
-    return text[start : closing(text, start)]
+    depth = 1
+    for index in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        if depth == 0:
+            return text[start:index]
+    return text[start:]
 
 
 def _nix_programs(text: str) -> dict[str, object]:

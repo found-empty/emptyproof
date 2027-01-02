@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from emptyproof.core import Result
-from emptyproof.facts.analysis import CHECKS, Strictness
+from emptyproof.facts.analysis import Strictness
 from emptyproof.policy import both, configured_idle, either, lifted, skipped_or_unknown, tools_ran
 from emptyproof.policy import files as files_listed
 from emptyproof.questions import Answer
@@ -26,7 +26,7 @@ def _idle(answer: ToolAnswer, tools: tuple[str, ...]) -> list[str]:
 def _analysis_hint(answer: ToolAnswer) -> str | None:
     """What to run: known analyzers other than those CI runs that cannot fail it; None when no other is left."""
     advised = [tool for tool, _ in answer.advisory]
-    ways = answer.how(CHECKS, besides=advised)
+    ways = answer.how(besides=advised)
     if not ways:
         return f"consider an analyzer that can fail CI beside {both(advised)}" if advised else None
     joined = both(ways) if any(tool.required for tool in answer.known) else either(ways)

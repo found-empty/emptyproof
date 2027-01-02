@@ -14,7 +14,7 @@ from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError
 from emptyproof.ecosystems.haskell.cabal import parse as parse_cabal
 from emptyproof.facts import Origin
 from emptyproof.facts.settings import unreadable
-from emptyproof.parsing import ParseError, Span, closing, continued
+from emptyproof.parsing import ParseError, Span, continued
 from emptyproof.text import JsonSyntaxError, check_json
 
 
@@ -23,17 +23,6 @@ class SpanTests(unittest.TestCase):
         self.assertEqual(str(Span(3, 7)), "3:7")
         self.assertEqual(str(Span(3)), "3")
         self.assertEqual(str(Span(3, 7, end_line=4, end_column=1)), "3:7")
-
-
-class ClosingTests(unittest.TestCase):
-    def test_where_the_bracket_opened_before_the_start_closes_past_nested_ones(self) -> None:
-        self.assertEqual(closing("a{b}c}d}", 0), 5)
-        self.assertEqual(closing("f(a(b))", 2, "("), 6)
-        self.assertEqual(closing("[]]", 0, "["), 2)
-
-    def test_none_when_it_never_closes(self) -> None:
-        self.assertIsNone(closing("a{b}", 0))
-        self.assertIsNone(closing("a)", 0))
 
 
 class ContinuedTests(unittest.TestCase):
