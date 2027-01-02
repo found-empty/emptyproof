@@ -73,7 +73,8 @@ What `--help` leaves out:
 - **Exit codes:** `0` everything passed, `1` a check failed or is unknown, `2` usage error, `3` a score floor
   (`--require`, `--min-completeness`) was missed, whether or not a check also failed.
 - **Same output every run.** Two runs of one commit print the same bytes in every format: no timings, clock or
-  absolute paths. Timings show only in the progress on stderr and in the TUI.
+  absolute paths. Timings show only in the progress on stderr and in the TUI. The progress shows only on a
+  terminal: each finished stage with rich, and one plain line without it or with `--color never`.
 
 ## Silences
 

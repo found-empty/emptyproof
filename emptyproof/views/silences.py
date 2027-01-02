@@ -21,24 +21,28 @@ class Section:
     note: str = ""
 
 
-def _where(silence: Silence) -> str:
-    return f"{silence.path}:{silence.line}" if silence.line else silence.path
+def _where(place: Silence | Unread) -> str:
+    return f"{place.path}:{place.line}" if place.line else place.path
 
 
 def _reasoned(silence: Silence) -> str:
     return {True: ", with a reason", False: ", no reason", None: ""}[silence.justified]
 
 
+def _off(silence: Silence) -> str:
+    """`ruff.toml:3: ruff check F401 off`: where a silence is, and which rules of which tool it turns off."""
+    return f"{_where(silence)}: {silence.tool} {' '.join(silence.rules) or 'every warning'} off"
+
+
 def _configured(silence: Silence) -> Entry:
     """`ruff.toml: ruff check F401 off for gen/* (bug-finding rules, no reason)`, then the files it reaches."""
-    rules = " ".join(silence.rules) or "every warning"
     covers = {EVERYWHERE: "everywhere", TARGETS: f"for target {silence.what}"}.get(
         silence.scope, f"for {silence.what or 'what it matches'}"
     )
     files = ", ".join(f"{reached.path} ({counted(reached.lines, 'line')})" for reached in silence.reach)
     lines = sum(reached.lines for reached in silence.reach)
     reach = f"reaches {counted(len(silence.reach), 'file')}, {counted(lines, 'line')}: {files}"
-    lead = f"{_where(silence)}: {silence.tool} {rules} off {covers} ({silence.off}{_reasoned(silence)})"
+    lead = f"{_off(silence)} {covers} ({silence.off}{_reasoned(silence)})"
     if not silence.reach:
         reach = "reaches no file" if silence.reach_known else "reach not worked out"
     return lead, (reach,)
@@ -60,8 +64,18 @@ def _inline(found: Iterable[Silence], counts: Sequence[Marked]) -> tuple[Entry, 
     return tuple(entries)
 
 
+def _one_inline(silence: Silence) -> Entry:
+    """`a.py:2: ruff check F401 off for the line (bug-finding rules)`, then its reason where one was looked for."""
+    lead = f"{_off(silence)} for the {silence.scope} ({silence.off})"
+    return lead, () if silence.justified is None else (_quoted(silence.reason),)
+
+
+def _quoted(reason: str) -> str:
+    return f'"{reason}"' if reason else "no reason"
+
+
 def _reason(reason: str, places: Sequence[str]) -> str:
-    said = f'"{reason}"' if reason else "no reason"
+    said = _quoted(reason)
     return f"{said} ({len(places)}: {', '.join(places)})" if len(places) > 1 else f"{said} ({places[0]})"
 
 
@@ -82,9 +96,17 @@ def _unread(incomplete: Sequence[Unread]) -> tuple[Entry, ...]:
     """One entry for what a place hides for one reason: a file that does not parse hides every tool's settings."""
     subjects: dict[tuple[str, str], list[str]] = {}
     for unread in incomplete:
-        place = f"{unread.path}:{unread.line}" if unread.line else unread.path
-        subjects.setdefault((place, unread.reason), []).append(unread.subject)
+        subjects.setdefault((_where(unread), unread.reason), []).append(unread.subject)
     return tuple((f"{place}: {', '.join(named)}: {reason}", ()) for (place, reason), named in subjects.items())
+
+
+def lines_of(place: Silence | Unread) -> tuple[str, ...]:
+    """One silence by itself, with the lines under it: as the report words a configuration or CI one, and in the same
+    words for an inline one's place; or one thing not read, and what it may hide."""
+    if isinstance(place, Unread):
+        return f"{_where(place)}: {place.subject}: {place.reason}", f"may hide {place.hides}"
+    lead, under = {CONFIGURATION: _configured, INLINE: _one_inline, CI: _ci}[place.category](place)
+    return lead, *under
 
 
 def sections(
