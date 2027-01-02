@@ -49,6 +49,8 @@ from emptyproof.views import text as text_view
 from emptyproof.warning_settings import WarningSetting
 from emptyproof.warning_settings import incomplete as _warnings_incomplete
 from emptyproof.warning_settings import warning_settings as _warning_settings
+from emptyproof.warnings_as_errors import CompilerErrors
+from emptyproof.warnings_as_errors import warnings_as_errors as _warnings_as_errors
 
 if TYPE_CHECKING:
     from emptyproof import analysis as internal
@@ -69,6 +71,7 @@ JSON_FORMATS = {
     "code-roles": "1",
     "ci-compilers": "2",
     "warning-settings": "1",
+    "warnings-as-errors": "1",
 }
 
 type Format = Literal["text", "markdown", "json", "html"]
@@ -591,6 +594,33 @@ def warning_settings(analysis: Analysis) -> WarningSettings:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class WarningsAsErrors:
+    """Whether CI's builds fail on warnings, for each compiler (#992). `as_dict()` is its JSON form, format
+    `warnings-as-errors`."""
+
+    version: str
+    compilers: tuple[CompilerErrors, ...]
+    # What was not read that may set a flag (#975), as `WarningSettings.incomplete`.
+    incomplete: tuple[Unread, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        unread = [asdict(each) for each in self.incomplete]
+        return versioned("warnings-as-errors", [each.as_dict() for each in self.compilers], incomplete=unread)
+
+
+def warnings_as_errors(analysis: Analysis) -> WarningsAsErrors:
+    """The warnings-as-errors question's answers, for each compiler CI builds each unit's code with, and the
+    warnings a `-Wno-error=` exempts; none where extraction failed."""
+    found = analysis._found
+    names = (*found.structure.languages, *found.structure.formats) if found.structure else ()
+    return WarningsAsErrors(
+        version=JSON_FORMATS["warnings-as-errors"],
+        compilers=_warnings_as_errors(names, found.facts),
+        incomplete=_warnings_incomplete(found.facts),
+    )
+
+
 def versioned(kind: str, payload: object, **beside: object) -> dict[str, object]:
     """A JSON output tagged with its format and version, the payload under the format's name."""
     return {"format": kind, "version": JSON_FORMATS[kind], kind: payload, **beside}
@@ -658,6 +688,7 @@ __all__ = [
     "CiCompilers",
     "CodeRole",
     "CodeRoles",
+    "CompilerErrors",
     "ExtractionError",
     "Format",
     "JobCompilers",
@@ -676,6 +707,7 @@ __all__ = [
     "UsageError",
     "WarningSetting",
     "WarningSettings",
+    "WarningsAsErrors",
     "analyse",
     "ci_compilers",
     "code_roles",
@@ -689,4 +721,5 @@ __all__ = [
     "silence_counts",
     "silences",
     "warning_settings",
+    "warnings_as_errors",
 ]

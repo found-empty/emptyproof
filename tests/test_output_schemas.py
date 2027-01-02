@@ -40,6 +40,7 @@ PINNED = {
     "ci-compilers": ("2", "1ec3b49686b205c44f905158a520f005b2d618a658a3528d00789947aec22da3"),
     "code-roles": ("1", "ceb0dd26c08d11ceb1c6e51f262790ce9ab0354cc9647250f11e7c24f3419bbe"),
     "silences": ("1", "64c00c9bc2a1461b9d762efbdfa324d11f16bc68e276e20b9b945b356112f20e"),
+    "warnings-as-errors": ("1", "25cc823d8e56a2bda687c038e34ddfd1d381e06709af77a5be786a2d61566250"),
     "warning-settings": ("1", "d8d65e3116bd5a536f7d869411a5bcd1a80eb5d6b1bbef1493aff61e21f99821"),
     "silence-counts": ("1", "cca7c8ca6bd898477d55356258a0f5ca5ab7d0fb8d3fbd8f65b1de4eb6bd1de7"),
 }

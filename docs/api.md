@@ -114,6 +114,31 @@ print(api.render(analysis, "markdown", scored=True))
   - **Not followed:** a flag is listed where it is set. One a later command takes out again
     (`string(REPLACE …)`, `list(REMOVE_ITEM …)`) is still listed, and a CMake `include()` of a path that is not
     resolved is not said.
+- **`warnings_as_errors(analysis) -> WarningsAsErrors`:** the warnings-as-errors question's answers, one
+  `CompilerErrors` for each compiler CI builds each unit's code of a language with, and one for a build-file
+  format the question is asked of (CMake's own `-Werror=dev`). `WarningsAsErrors.as_dict()` is its JSON form
+  (format `warnings-as-errors`, with a schema).
+  - **`enforced`** is `yes` where a flag that makes warnings errors is found, with the flags and where each is set
+    in `by`; else `no`, with the flags that would in `missing`, or `unknown` where something not read may hold
+    one (`unread`).
+  - **Narrower than the check**, which finds a flag anywhere in CI, or behind a switch some CI build turns on,
+    for every compiler. `enforced` is `unknown`, with why in `unread`, where:
+    - CI builds the language with several compilers and the flag is not seen to be this one's. It is this
+      one's where a build file sets it behind no switch, or where a job that builds with this compiler alone
+      has it, as the check reads CI, or turns on the CMake option it is behind (or leaves on an `option()` whose
+      default is given once, for every build, and set by no preset). A flag of a preset, or of a job that builds with
+      several compilers, is not seen to be;
+    - a flag that makes every warning a warning again (`-Wno-error`, `/WX-`) is set for the compiler too;
+    - a job that builds with the compiler turns the build's own setting off
+      (`-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF`, Meson's `-Dwerror=false`), whatever set the flag that was found.
+  - **As the check:** where CI builds with one compiler its answer is given as it is, and a flag CI hands one
+    language's builds (`CFLAGS=-Werror`) counts for the unit's other languages too.
+  - **`compiler`** is none for a language with no compilers to tell apart (Python), and GCC where CI names no
+    compiler, as the check judges.
+  - **`exempt`** names the warnings a `-Wno-error=` keeps from failing a build of that compiler and language
+    somewhere, from `warning_settings`, which says where. MSVC's `/wd` turns a warning off; it is not listed.
+  - **`switched_off`** names the flags found behind a switch no CI build sets.
+  - **`incomplete`** is `WarningSettings.incomplete`.
 - **`render_silences(analysis, format) -> str`:** what `--silences --format text|markdown|json|html` prints.
 
 Nothing extracts again after `analyse`: the other functions read the same analysis.

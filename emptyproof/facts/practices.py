@@ -393,7 +393,8 @@ def met_reaching(
     targets (`scopes.without`, #727): none where CI meets it. `at`: only commands and runs that reach that language's
     files in that unit (ground-truth rule, 2026-12-07: practice checks per unit, by reach), and settings the build
     applies to a target there (2026-12-11, #938)."""
-    commands = _ci_commands(requirement, facts, ci_texts(facts), at)
+    matched = _ci_commands(requirement, facts, ci_texts(facts), at)
+    commands = tuple(Evidence(f"CI ({fact.origin.path})") for fact in matched)
     runs = _ci_runs(requirement, facts, at)
     settings = (
         Evidence(setting.path, reached=practice.scope(setting.path, facts))
@@ -413,7 +414,7 @@ def met_reaching(
     return evidence, unset, targets
 
 
-def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Evidence, ...]:
+def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place | None) -> tuple[Fact, ...]:
     """The CI commands and steps among `texts` meeting `requirement`, reaching `at` if given."""
     # Hints only spare searching commands no match can be in.
     matched = (
@@ -424,7 +425,7 @@ def _ci_commands(requirement: Requirement, facts: Facts, texts: Texts, at: Place
     # A tool run that checks nothing (eslint ignoring every file) meets nothing, nor a command `not_by` claims.
     inert = {(run.origin, run.job) for run in facts.of(InertRun) if run.tool in requirement.tools}
     return tuple(
-        Evidence(f"CI ({fact.origin.path})")
+        fact
         for fact in matched
         if (
             not isinstance(fact, Command)
@@ -445,6 +446,15 @@ def _theirs(command: Command, requirement: Requirement, facts: Facts) -> bool:
         tool.name.split()[0] in name and requirement.not_by & run.provides.keys()
         for tool in known_tools()
         if (run := tool.claims(command, facts)) is not None
+    )
+
+
+def ci_jobs_meeting(requirement: Requirement, facts: Facts) -> frozenset[str]:
+    """The CI jobs with a command or step that meets `requirement`, wherever in the project it reaches."""
+    return frozenset(
+        fact.job
+        for fact in _ci_commands(requirement, facts, ci_texts(facts), None)
+        if isinstance(fact, Command | ActionStep)  # pragma: no mutate (only these have text to match)
     )
 
 
@@ -487,6 +497,35 @@ def _switched_on(evidence: Evidence, facts: Facts) -> bool:
     return not _unset(evidence, facts)
 
 
+def holds_in(evidence: Evidence, facts: Facts, job: str) -> bool:
+    """Whether what `evidence` is behind is seen to hold in a build of the CI job: each is a CMake build option that
+    a configure of the job sets so, or that is so by a default nothing else may change (`_settled`) where none of
+    the job's sets it. Another kind of switch (a preset) is not seen to."""
+    configured = _definitions_by_job(facts).get(job, {})
+    settled = _settled(facts)
+    return all(
+        any(value is (switch == name) for value in configured.get(name) or settled.get(name, ()))
+        for switch in evidence.requires
+        for name in (switch.removeprefix(NOT),)
+    )
+
+
+def _settled(facts: Facts) -> dict[str, tuple[bool | None, ...]]:
+    """Each CMake switch whose default is the same in every build that does not configure it: an `option()` with a
+    true or false constant, given once and for every build, and set nowhere else that is read (a preset)."""
+    from emptyproof.build_systems.cmake.conditions import constant
+    from emptyproof.facts.build import Applies, BuildSetting
+
+    given: dict[str, list[BuildSetting]] = {}
+    for setting in facts.of(BuildSetting):
+        given.setdefault(setting.name, []).append(setting)
+    return {
+        name: (constant(only.value),)  # None, where the default is no constant, holds neither way
+        for name, (only, *others) in given.items()
+        if not others and only.origin.at == ("option",) and only.applies == Applies()
+    }
+
+
 def switched_off(
     requirement: Requirement, facts: Facts, compiler: str | None
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
@@ -514,15 +553,24 @@ def _cmake_options(facts: Facts) -> dict[str, bool]:
 
 def _ci_definitions(facts: Facts) -> dict[str, set[bool]]:
     """The values CI's cmake configures give variables with `-D`, by name: on, off, or both across commands."""
+    found: dict[str, set[bool]] = {}
+    for of_job in _definitions_by_job(facts).values():
+        for name, values in of_job.items():
+            found.setdefault(name, set()).update(values)
+    return found
+
+
+def _definitions_by_job(facts: Facts) -> dict[str, dict[str, set[bool]]]:
+    """For each CI job, the values its cmake configures give variables with `-D`, by name."""
     from emptyproof.build_systems.cmake.build import cmake_configures, definitions
     from emptyproof.build_systems.cmake.conditions import constant
 
-    found: dict[str, set[bool]] = {}
+    found: dict[str, dict[str, set[bool]]] = {}
     for command in facts.of(Command):
         argv = resolved(command)
         if cmake_configures(argv):
             for name, value in definitions(argv).items():
-                found.setdefault(name, set()).add(constant(value) is not False)
+                found.setdefault(command.job, {}).setdefault(name, set()).add(constant(value) is not False)
     return found
 
 
@@ -642,10 +690,12 @@ __all__ = [
     "Wording",
     "advisory_texts",
     "always",
+    "ci_jobs_meeting",
     "ci_texts",
     "command_text",
     "decided_in_ci",
     "handled",
+    "holds_in",
     "kept_defaults",
     "known_practices",
     "met",
