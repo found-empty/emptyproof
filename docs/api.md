@@ -1,7 +1,8 @@
 # The library API
 
 `emptyproof.api` is emptyproof as a library, for the other Found Empty tools
-([#975](https://github.com/found-empty/emptyproof/issues/975)). Everything outside this module is internal.
+([#975](https://github.com/found-empty/emptyproof/issues/975)). Everything outside this module is internal. The
+package is typed (`py.typed`), so a type checker reads these signatures from an installed copy.
 
 ```python
 from emptyproof import api

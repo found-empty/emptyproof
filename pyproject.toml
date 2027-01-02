@@ -21,6 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Quality Assurance",
+    "Typing :: Typed",
 ]
 dependencies = ["PyYAML>=6.0", "pathspec>=0.12"]
 
@@ -50,6 +51,8 @@ version = { attr = "emptyproof.__version__" }
 include = ["emptyproof*"]
 
 [tool.setuptools.package-data]
+# The marker that says the package is typed (PEP 561, upstream #1044).
+emptyproof = ["py.typed"]
 # The HTML report's stylesheet and scripts.
 "emptyproof.views" = ["assets/*"]
 # The policy tables (upstream #440).
