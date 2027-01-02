@@ -146,6 +146,10 @@ print(api.render(analysis, "markdown", scored=True))
   - **`switched_off`** names the flags found behind a switch no CI build sets.
   - **`incomplete`** is `WarningSettings.incomplete`.
 - **`render_silences(analysis, format) -> str`:** what `--silences --format text|markdown|json|html` prints.
+- **`silence_lines(place) -> tuple[str, ...]`:** one `Silence` by itself, then the lines under it: a
+  configuration or CI one as that report words it, an inline one in the same words for its one place (the report
+  groups those by tool); for an `Unread`, what it is and what it may hide. It is for views that show them one at a
+  time.
 
 Nothing extracts again after `analyse`: the other functions read the same analysis.
 

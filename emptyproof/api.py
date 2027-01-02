@@ -366,6 +366,13 @@ def progress(stream: TextIO, *, plain: bool = False) -> contextlib.AbstractConte
     return ProgressView(stream, plain=plain) if stream.isatty() else contextlib.nullcontext(None)
 
 
+def silence_lines(place: Silence | Unread) -> tuple[str, ...]:
+    """One silence by itself, then the lines under it: a configuration or CI one as the report words it, an inline
+    one in the same words for its one place (the report groups those by tool); for something not read, what it is
+    and what it may hide. For a view of one's own that shows them one at a time."""
+    return silences_view.lines_of(place)
+
+
 def render_silences(analysis: Analysis, format: Format = "text") -> str:
     """The silences as `emptyproof --silences --format FORMAT` prints them."""
     return rendered_silences(silences(analysis), format, analysis.version)
@@ -739,6 +746,7 @@ __all__ = [
     "results",
     "score",
     "silence_counts",
+    "silence_lines",
     "silences",
     "under_way",
     "warning_settings",

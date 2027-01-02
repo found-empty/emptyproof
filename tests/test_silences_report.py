@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import json
 import unittest
@@ -178,6 +179,38 @@ class ViewTests(unittest.TestCase):
             "  a.cfg:4: tool every warning off for target b (everything)\n    reach not worked out\n"
             "  a.cfg: tool A B off for gen/* (bug-finding rules, no reason)\n    reaches no file\n"
             "  a.cfg: tool impl Debug off for what it matches (everything, with a reason)\n    reaches no file\n",
+        )
+
+    def test_one_silence_is_worded_as_the_report_words_it(self) -> None:
+        setting = _silence(CONFIGURATION, rules=("A",), scope="paths", what="gen/*", off="bug-finding rules")
+        command = _silence(CI, path="ci.yml", line=3, scope="command", what="`x || true`: || true", jobs=("lint",))
+        late = Unread(path="ci.yml", line=4, subject="the build job", reason="its matrix is computed", hides="jobs")
+        self.assertEqual(
+            [api.silence_lines(each) for each in (setting, command, late, dataclasses.replace(late, line=0))],
+            [
+                ("a.cfg: tool A off for gen/* (bug-finding rules, no reason)", "reaches no file"),
+                ("ci.yml:3: tool: `x || true`: || true (job lint)",),
+                ("ci.yml:4: the build job: its matrix is computed", "may hide jobs"),
+                ("ci.yml: the build job: its matrix is computed", "may hide jobs"),
+            ],
+        )
+
+    def test_an_inline_silence_says_what_it_turns_off_what_it_covers_and_its_reason(self) -> None:
+        line = _silence(INLINE, path="a.py", line=2, scope="line", rules=("E1", "E2"), off="bug-finding rules")
+        self.assertEqual(
+            [
+                api.silence_lines(each)
+                for each in (
+                    dataclasses.replace(line, reason="- generated", justified=True),
+                    line,
+                    _silence(INLINE, path="a.py", scope="file", justified=None),
+                )
+            ],
+            [
+                ("a.py:2: tool E1 E2 off for the line (bug-finding rules)", '"- generated"'),
+                ("a.py:2: tool E1 E2 off for the line (bug-finding rules)", "no reason"),
+                ("a.py: tool every warning off for the file (everything)",),
+            ],
         )
 
     def test_reasons_of_as_many_places_are_in_their_own_order_under_a_part_with_no_note(self) -> None:
