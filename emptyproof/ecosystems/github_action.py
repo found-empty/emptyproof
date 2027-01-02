@@ -14,8 +14,8 @@ from collections.abc import Mapping
 
 from emptyproof.core import Project
 from emptyproof.ecosystems.model import ACTION_FILES, Ecosystem
-from emptyproof.facts.analysis import analysed, analyzer
-from emptyproof.facts.expansion import Action
+from emptyproof.facts.analysis import analyzer
+from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.manifests import read_json
 from emptyproof.facts.security import scanned, scanner
 from emptyproof.facts.settings import file_reader
@@ -85,7 +85,7 @@ SELF_TEST = test_runner(
     runs=when(starts((USES_ITSELF,)), tested),
     tests=tests_of(SELF_TESTS.name),
 )
-USES_ITSELF_ACTION = Action(name="./", runs=lambda _inputs: ((USES_ITSELF,),))
+USES_ITSELF_ACTION = Action(name="./", runs=fixed_runs((USES_ITSELF,)))
 
 
 # --- Linting and auditing the workflows and the action ---------------------------------------------------------------
@@ -95,10 +95,9 @@ ACTIONLINT = analyzer(
     name="actionlint",
     languages=GITHUB_ACTION_ONLY,
     how="actionlint (or rhysd/actionlint)",
-    analyses=when(starts(("actionlint",)), analysed),
     rules=defined_by(files=(ACTIONLINT_SETTINGS.name,)),
 )
-ACTIONLINT_ACTION = Action(name="rhysd/actionlint", runs=lambda _inputs: (("actionlint",),))
+ACTIONLINT_ACTION = Action(name="rhysd/actionlint", runs=fixed_runs(("actionlint",)))
 ZIZMOR_SETTINGS = file_reader("zizmor", ("zizmor.yml", ".github/zizmor.yml"))
 # zizmor audits workflows and the action for template injection, unpinned uses and the like.
 ZIZMOR = scanner(

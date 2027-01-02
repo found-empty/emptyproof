@@ -31,12 +31,12 @@ from emptyproof.facts.coverage import (
     reported,
     thresholds,
 )
-from emptyproof.facts.expansion import Action, joined
+from emptyproof.facts.expansion import Action, fixed_runs, joined
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.paths import directory_of
 from emptyproof.facts.scopes import Reached
 from emptyproof.facts.security import scanned, scanner
-from emptyproof.facts.settings import SettingsReader, matched_settings, settings, toml_settings
+from emptyproof.facts.settings import SettingsReader, matched_settings, settings, settings_reader, toml_settings
 from emptyproof.facts.shell import split_words
 from emptyproof.facts.suppressions import GLOBAL, Disabler, Marker, formatter_marker
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -45,11 +45,7 @@ from emptyproof.tools.audits import multi_ecosystem_audits
 from emptyproof.tools.limits import function_length_limiters
 from emptyproof.tools.scanners import multi_language_scanners
 
-RUSTFMT_SETTINGS = SettingsReader(
-    name="rustfmt",
-    files=("rustfmt.toml", ".rustfmt.toml"),
-    read=lambda path, text: toml_settings("rustfmt", path, text),
-)
+RUSTFMT_SETTINGS = settings_reader("rustfmt", ("rustfmt.toml", ".rustfmt.toml"), toml_settings)
 
 
 def _cargo_fmt(command: Command, facts: Facts) -> Run | None:
@@ -75,7 +71,7 @@ RUSTFMT_SKIP = formatter_marker(
     "rustfmt", RUST_LANGUAGE, "Rust", whole=(r"#!\[rustfmt::skip\]", r"\s*(?:$|//|/\*|\*|#!\[)")
 )
 
-RUSTFMT_ACTION = Action(name="actions-rust-lang/rustfmt", runs=lambda _inputs: (("cargo", "fmt", "--check"),))
+RUSTFMT_ACTION = Action(name="actions-rust-lang/rustfmt", runs=fixed_runs(("cargo", "fmt", "--check")))
 
 
 def _cargo_llvm_cov(command: Command, _: Facts) -> Run | None:
@@ -196,11 +192,7 @@ RUST_TEST_FILES = TestFiles(
 
 
 # Each package's name, as its manifest declares it: what `-p` selects.
-CARGO_PACKAGE_NAMES = SettingsReader(
-    name="Cargo package names",
-    files=("Cargo.toml",),
-    read=lambda path, text: toml_settings("Cargo package names", path, text, "package"),
-)
+CARGO_PACKAGE_NAMES = settings_reader("Cargo package names", ("Cargo.toml",), toml_settings, "package")
 
 
 def _selected(argv: tuple[str, ...], facts: Facts) -> Run:
@@ -374,9 +366,9 @@ MATURIN_ACTION = Action(
 )
 
 # Release actions that build the crate: katyo/publish-crates publishes it, upload-rust-binary-action builds a binary.
-PUBLISH_CRATES_ACTION = Action(name="katyo/publish-crates", runs=lambda _inputs: (("cargo", "publish"),))
+PUBLISH_CRATES_ACTION = Action(name="katyo/publish-crates", runs=fixed_runs(("cargo", "publish")))
 UPLOAD_RUST_BINARY_ACTION = Action(
-    name="taiki-e/upload-rust-binary-action", runs=lambda _inputs: (("cargo", "build", "--release"),)
+    name="taiki-e/upload-rust-binary-action", runs=fixed_runs(("cargo", "build", "--release"))
 )
 
 CARGO_DENY_ACTION = Action(

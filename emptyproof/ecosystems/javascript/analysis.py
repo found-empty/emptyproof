@@ -25,7 +25,7 @@ from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.limits import Rule, limiter, unlimited
 from emptyproof.facts.paths import directory_of
 from emptyproof.facts.security import scanned, scanner
-from emptyproof.facts.settings import SettingsReader, file_reader, json_settings, matched_settings
+from emptyproof.facts.settings import SettingsReader, file_reader, json_settings, matched_settings, settings_reader
 from emptyproof.facts.suppressions import GLOBAL, Disabler, Marker
 from emptyproof.facts.tools import ANCHORED, Run, Scoping, combined, defined_by, starts
 from emptyproof.includes import Chain, follow
@@ -44,9 +44,7 @@ TYPESCRIPT_SETTINGS = SettingsReader(
     files=(*TSCONFIG_FILES, "tsconfig.*.json"),
     read=lambda path, text: () if is_json_schema(text) else json_settings("TypeScript", path, text, comments=True),
 )
-DENO_SETTINGS = SettingsReader(
-    name="Deno", files=DENO_CONFIG_FILES, read=lambda path, text: json_settings("Deno", path, text, comments=True)
-)
+DENO_SETTINGS = settings_reader("Deno", DENO_CONFIG_FILES, json_settings, comments=True)
 # Published tsconfig bases that turn on strict.
 _STRICTEST = re.compile(
     r"@tsconfig/(?:strictest|recommended|node[\w-]*|bun|deno|svelte)\b|@sindresorhus/tsconfig\b|@vue/tsconfig\b"

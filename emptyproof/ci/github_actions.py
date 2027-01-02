@@ -35,6 +35,7 @@ from emptyproof.facts.expansion import (
     OUTSIDE,
     Action,
     advised,
+    fixed_runs,
     known_action,
     known_actions,
     required,
@@ -843,7 +844,8 @@ def _unparsed_labellers(project: Project) -> Iterator[PartlyRead]:
     """A labeler file that does not parse: it adds no label (#834)."""
     for path in _LABELLERS:
         if project.exists(path) and isinstance(error := yaml_support.loaded(project.read_text(path)), YamlError):
-            yield PartlyRead(origin=Origin(path=path), subject=f"the labels {path} adds", reason=str(error))
+            origin = Origin(path=path, span=error.span)
+            yield PartlyRead(origin=origin, subject=f"the labels {path} adds", reason=str(error))
 
 
 def relabelled(project: Project, facts: Iterable[Fact]) -> Iterator[Fact]:
@@ -1291,7 +1293,7 @@ ACTIONLINT = ci_linter(
 # zizmor also finds workflow security problems (template injection, persisted credentials).
 ZIZMOR = ci_linter("zizmor", "GitHub Actions", "zizmor (zizmorcore/zizmor-action)", starts(("zizmor",)))
 ACTIONLINT_ACTIONS = tuple(
-    Action(name=name, runs=lambda _inputs: (("actionlint",),))
+    Action(name=name, runs=fixed_runs(("actionlint",)))
     for name in ("raven-actions/actionlint", "devops-actions/actionlint", "docker://rhysd/actionlint")
 )
 

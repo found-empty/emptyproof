@@ -13,7 +13,7 @@ from emptyproof.facts import Command, Facts, Origin, Setting, resolved
 from emptyproof.facts.analysis import analysed, analyzer
 from emptyproof.facts.arguments import has_option, program, starts_with
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
-from emptyproof.facts.expansion import Action
+from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.settings import SettingsReader, file_reader, settings
 from emptyproof.facts.testing import TestFile, TestFiles, test_runner, tested, tests_of
@@ -209,13 +209,12 @@ SHELLCHECK = analyzer(
     name="shellcheck",
     languages=SHELL_ONLY,
     how="shellcheck <scripts> (or ludeeus/action-shellcheck)",
-    analyses=when(starts(("shellcheck",)), analysed),
     rules=defined_by(files=(SHELLCHECK_SETTINGS.name,)),
 )
-SHELLCHECK_ACTION = Action(name="ludeeus/action-shellcheck", runs=lambda _inputs: (("shellcheck",),))
+SHELLCHECK_ACTION = Action(name="ludeeus/action-shellcheck", runs=fixed_runs(("shellcheck",)))
 # Runs shellcheck on the scripts a change touches, failing on new defects.
 DIFFERENTIAL_SHELLCHECK_ACTION = Action(
-    name="redhat-plumbers-in-action/differential-shellcheck", runs=lambda _inputs: (("shellcheck",),)
+    name="redhat-plumbers-in-action/differential-shellcheck", runs=fixed_runs(("shellcheck",))
 )
 
 PSSCRIPTANALYZER_SETTINGS = file_reader("PSScriptAnalyzer", ("PSScriptAnalyzerSettings.psd1",))
@@ -226,6 +225,4 @@ PSSCRIPTANALYZER = analyzer(
     analyses=lambda command, _facts: analysed() if _cmdlet(resolved(command), "invoke-scriptanalyzer") else None,
     rules=defined_by(files=(PSSCRIPTANALYZER_SETTINGS.name,)),
 )
-PSSCRIPTANALYZER_ACTION = Action(
-    name="microsoft/psscriptanalyzer-action", runs=lambda _inputs: (("Invoke-ScriptAnalyzer",),)
-)
+PSSCRIPTANALYZER_ACTION = Action(name="microsoft/psscriptanalyzer-action", runs=fixed_runs(("Invoke-ScriptAnalyzer",)))

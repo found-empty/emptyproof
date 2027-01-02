@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from emptyproof.limits import GITHUB_EXPRESSION_NESTING
-from emptyproof.parsing import ParseError, Span
+from emptyproof.parsing import Lines, ParseError, Span
 
 type Value = str | float | bool | None
 
@@ -93,14 +93,8 @@ class _Source:
     """Offsets in the text as written, as lines and columns."""
 
     def __init__(self, text: str) -> None:
-        self.text = text
-
-    def position(self, offset: int) -> tuple[int, int]:
-        line = self.text.count("\n", 0, offset) + 1
-        return line, offset - (self.text.rfind("\n", 0, offset) + 1) + 1
-
-    def span(self, start: int, end: int) -> Span:
-        return Span(*self.position(start), *self.position(end))
+        self.text, lines = text, Lines(text)
+        self.position, self.span = lines.position, lines.span
 
     def error(self, message: str, offset: int | None = None) -> ExpressionSyntaxError:
         return (

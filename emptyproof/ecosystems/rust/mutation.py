@@ -10,15 +10,11 @@ from collections.abc import Iterator
 from emptyproof.ecosystems.rust import RUST_LANGUAGE
 from emptyproof.facts import Setting
 from emptyproof.facts.mutation import incremental_when, mutation_tool
-from emptyproof.facts.settings import SettingsReader, toml_settings
+from emptyproof.facts.settings import settings_reader, toml_settings
 from emptyproof.facts.suppressions import FILE, Disabler, Marker, listed
 from emptyproof.facts.tools import defined_by
 
-CARGO_MUTANTS_SETTINGS = SettingsReader(
-    name="cargo-mutants",
-    files=(".cargo/mutants.toml",),
-    read=lambda path, text: toml_settings("cargo-mutants", path, text),
-)
+CARGO_MUTANTS_SETTINGS = settings_reader("cargo-mutants", (".cargo/mutants.toml",), toml_settings)
 
 
 # `--in-diff` mutates only a diff's changes.

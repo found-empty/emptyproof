@@ -36,10 +36,7 @@ def _project_packages(text: str) -> tuple[str, ...]:
 
 
 def _stack_packages(text: str) -> tuple[str, ...]:
-    try:
-        document = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return ()
+    document = yaml_support.loaded(text)
     # `_members` passes only text with a top-level `packages:`: a mapping.
     listed = document.get("packages") if isinstance(document, Mapping) else None  # pragma: no mutate
     entries = (joined(None, str(entry)) for entry in listed) if isinstance(listed, list) else ()

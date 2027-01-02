@@ -21,19 +21,28 @@ from emptyproof.facts.arguments import has_option, option_values, starts_with
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, measured
 from emptyproof.facts.dependencies import Lock, PackageManager, lockfile_reader, manifest_reader
-from emptyproof.facts.expansion import Action
+from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.formatting import Enforcement, changes_kept, flagged, format_tool, formatted
 from emptyproof.facts.fuzzing import LIBFUZZER_OPTION, FuzzTargets, PropertyTests, fuzzed, fuzzer
 from emptyproof.facts.limits import Rule, limiter, unlimited
 from emptyproof.facts.mutation import mutated, mutation_tool
 from emptyproof.facts.outputs import BuildOutput, directories, directory_output, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.settings import (
     SettingsReader,
     file_reader,
     json_settings,
     matched_settings,
     settings,
+    settings_reader,
     xml_root,
     yaml_settings,
 )
@@ -283,18 +292,14 @@ SWIFT_BUILD_SETTINGS = requirement_reader(
     (*_SWIFT_WARNINGS, *_SWIFT_WARNINGS_AS_ERRORS),
     code=_swift_code,
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=SWIFT_ONLY,
-    requirements=always(*_SWIFT_WARNINGS_AS_ERRORS),
+WARNINGS_AS_ERRORS = errors_practice(
+    SWIFT_ONLY,
+    always(*_SWIFT_WARNINGS_AS_ERRORS),
     any_one=True,
     reads=(SWIFT_BUILD_SETTINGS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration, Package.swift, the Xcode build settings or Bazel's copts",
-        hint="build with -Xswiftc -warnings-as-errors (SwiftPM 6.2: treatAllWarnings(as: .error); Xcode: "
-        "SWIFT_TREAT_WARNINGS_AS_ERRORS = YES)",
-    ),
+    searched="CI configuration, Package.swift, the Xcode build settings or Bazel's copts",
+    hint="build with -Xswiftc -warnings-as-errors (SwiftPM 6.2: treatAllWarnings(as: .error); Xcode: "
+    "SWIFT_TREAT_WARNINGS_AS_ERRORS = YES)",
 )
 
 # Sanitizer builds: `swift test --sanitize=address`, or xcodebuild's scheme options.
@@ -343,9 +348,7 @@ HARDENING = Practice(
 )
 
 SWIFTLINT_CONFIG = ".swiftlint.yml"
-SWIFTLINT_SETTINGS = SettingsReader(
-    name="SwiftLint", files=(SWIFTLINT_CONFIG,), read=lambda path, text: yaml_settings("SwiftLint", path, text)
-)
+SWIFTLINT_SETTINGS = settings_reader("SwiftLint", (SWIFTLINT_CONFIG,), yaml_settings)
 _SWIFTLINT_PLUGIN = re.compile(r"\bSwiftLint(?:Build)?Plugin\b")
 SWIFTLINT_PLUGIN = SettingsReader(
     name="SwiftLint plugin",
@@ -432,7 +435,7 @@ BODY_LENGTH = limiter(
     reads=("SwiftLint plugin", "SwiftLint"),
 )
 FUNCTION_LENGTH_LIMITERS = (BODY_LENGTH, *function_length_limiters(SWIFT_ONLY))
-SWIFTLINT_ACTION = Action(name="norio-nomura/action-swiftlint", runs=lambda _inputs: (("swiftlint",),))
+SWIFTLINT_ACTION = Action(name="norio-nomura/action-swiftlint", runs=fixed_runs(("swiftlint",)))
 
 # Swift has no audit tool of its own; osv-scanner audits what Package.resolved pins.
 AUDITORS = multi_ecosystem_audits(SWIFT_ONLY)

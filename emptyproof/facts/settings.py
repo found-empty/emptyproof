@@ -9,17 +9,20 @@ from __future__ import annotations
 import configparser
 import re
 import xml.etree.ElementTree as ElementTree
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
+from xml.parsers import expat
 
 from emptyproof import policy_tables, yaml_support
 from emptyproof.components import known
 from emptyproof.core import Context, Project
-from emptyproof.facts import Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown
-from emptyproof.facts.manifests import load_json, load_toml, nested
+from emptyproof.facts import Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown, resolved
+from emptyproof.facts.arguments import option_values, program
+from emptyproof.facts.manifests import ini_error, load_json, load_toml, nested
+from emptyproof.facts.paths import joined
 from emptyproof.facts.roles import fixture_data, role
-from emptyproof.parsing import ParseError
+from emptyproof.parsing import ParseError, where
 
 type Read = Callable[[str, str], Iterable[Fact]]
 
@@ -52,6 +55,34 @@ def file_reader(name: str, files: tuple[str, ...]) -> SettingsReader:
     """A reader of files whose presence is what counts (`.clang-format`): each is a `ConfigurationFile`, contents
     unread."""
     return SettingsReader(name=name, files=files, read=_nothing)
+
+
+def settings_reader(
+    name: str,
+    files: tuple[str, ...],
+    settings: Callable[..., Iterable[Fact]],
+    *keys: str,
+    tool: str = "",
+    **options: bool,
+) -> SettingsReader:
+    """A reader of the settings one document holds at `keys`: `settings` is `toml_settings`, `json_settings` or
+    `yaml_settings`, and the settings are `tool`'s where that is not the reader's name."""
+    return SettingsReader(
+        name=name, files=files, read=lambda path, text: settings(tool or name, path, text, *keys, **options)
+    )
+
+
+def named_with(programs: Collection[str], *options: str) -> Callable[[Command], list[str]]:
+    """Gives the files a command of one of `programs` names with one of `options` (`--config`), relative to the
+    project: the `named_by` of most readers."""
+
+    def named(command: Command) -> list[str]:
+        argv = resolved(command)
+        if program(argv) not in programs:
+            return []
+        return [joined(command.directory, path) for path in option_values(argv, *options)]
+
+    return named
 
 
 def known_settings_readers() -> tuple[SettingsReader, ...]:
@@ -182,7 +213,7 @@ def settings(
 
 def unreadable(tool: str, path: str, error: Exception) -> Unknown:
     return Unknown(
-        origin=Origin(path=path, span=error.span if isinstance(error, ParseError) else None),
+        origin=Origin(path=path, span=where(error)),
         subject=f"the {tool} settings",
         reason=f"{error}",
         hides="settings",
@@ -215,7 +246,7 @@ def ini_settings(tool: str, path: str, text: str, sections: Callable[[str], str 
     try:
         parser.read_string(text)
     except configparser.Error as error:
-        yield unreadable(tool, path, error)
+        yield unreadable(tool, path, ini_error(error))
         return
     for section in parser.sections():
         if (prefix := sections(section)) is not None:
@@ -247,13 +278,17 @@ def xml_root(tool: str, path: str, text: str) -> ElementTree.Element | Unknown:
     """The root element of an XML file, without namespaces; unknown when it does not parse."""
     try:
         return xml_element(text)
-    except ElementTree.ParseError as error:
+    except ParseError as error:
         return unreadable(tool, path, error)
 
 
 def xml_element(text: str) -> ElementTree.Element:
     """The root element of an XML document, without namespaces; raises `ParseError` when it does not parse."""
-    root = ElementTree.fromstring(text)  # noqa: S314 - the project's own files, parsed without fetching anything
+    try:
+        root = ElementTree.fromstring(text)  # noqa: S314 - the project's own files, parsed without fetching anything
+    except ElementTree.ParseError as error:
+        line, column = error.position
+        raise ParseError(expat.ErrorString(error.code), line, column + 1) from error
     for element in root.iter():
         element.tag = element.tag.rpartition("}")[2]
     return root

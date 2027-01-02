@@ -1094,7 +1094,7 @@ class PreCommitTests(unittest.TestCase):
     def test_a_missing_or_broken_configuration_is_unknown(self) -> None:
         for files, reason in (
             ({}, "no pre-commit configuration is found"),
-            ({".pre-commit-config.yaml": "repos: [\n"}, ".pre-commit-config.yaml does not parse"),
+            ({".pre-commit-config.yaml": "repos: [\n"}, ".pre-commit-config.yaml:2:1 does not parse (expected"),
         ):
             with self.subTest(reason=reason):
                 facts = project_facts({**files, **github_job("ubuntu-latest", "pre-commit run -a")})

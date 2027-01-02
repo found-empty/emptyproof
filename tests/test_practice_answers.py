@@ -405,17 +405,17 @@ class HandMadePracticeTests(unittest.TestCase):
 
         def unsettled(practice: Practice, unit: str) -> tuple[str, ...] | None:
             found = _ask(practice, files, "lint --strict --pedantic .", unit=unit)
-            return found.unread_settings() if found and found.answer is Answer.YES else None
+            return found.unsettled if found and found.answer is Answer.YES else None
 
         self.assertEqual([said.partition(":")[0] for said in unsettled(practice, "app") or ()], ["the mypy settings"])
         self.assertEqual(unsettled(practice, "lib"), ())
         # A command not read may add to what is met, never undo it.
         added = _ask(practice, TWO_PYTHON_UNITS, "lint --strict --pedantic .", "$X", unit="app")
-        self.assertEqual(added.unread_settings() if added and added.unknowns else None, ())
+        self.assertEqual(added.unsettled if added and added.unknowns else None, ())
         # A practice that forbids settings is in doubt by its answer already, met or not.
         for command in ("lint --strict --pedantic .", "lint ."):
             forbidding = _ask(replace(practice, forbids=True), files, command, unit="app")
-            self.assertEqual(forbidding.unread_settings() if forbidding else None, ())
+            self.assertEqual(forbidding.unsettled if forbidding else None, ())
 
 
 if __name__ == "__main__":

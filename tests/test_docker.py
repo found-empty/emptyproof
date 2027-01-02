@@ -291,6 +291,9 @@ class DockerTests(LayoutTestCase, layout=LAYOUT):
             with self.subTest(line=line):
                 named = {"ci/hadolint.yaml": "ignored: []\n", **ci(line)}
                 self.assertEqual(self._run(static_analysis, named), Result.passed("hadolint (ci/hadolint.yaml) runs"))
+        # The file is named from where hadolint runs.
+        moved = {"docker/h.yaml": "ignored: []\n", **ci("cd docker && hadolint --config h.yaml Dockerfile")}
+        self.assertEqual(self._run(static_analysis, moved), Result.passed("hadolint (docker/h.yaml) runs"))
         # Another program's `--config` is not hadolint's.
         other = {"ci/hadolint.yaml": "", **ci("yamllint --config ci/hadolint.yaml .", "hadolint Dockerfile")}
         self.assertEqual(self._run(static_analysis, other), Result.passed("hadolint runs"))

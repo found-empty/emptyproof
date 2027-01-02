@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from emptyproof.parsing import ParseError
+from emptyproof.parsing import Lines, ParseError
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,18 +100,18 @@ def check_json(text: str) -> None:
     """Raise `JsonSyntaxError` unless `text` is one JSON value; reads without recursion, so any depth works."""
     stack: _Stack = []
     position, done = 0, False
-    while not done and (match := _JSON_TOKEN.match(text, position)) is not None:
-        kind = match.lastgroup or ""
+    # A mutant of the loop's head that does not move on never ends: it only times out.
+    while not done and (match := _JSON_TOKEN.match(text, position)) is not None:  # pragma: no mutate
+        kind = str(match.lastgroup)
         position = match.start(kind)
         if not _READ[kind](stack, match):
             break
-        position, done = match.end(), not stack and kind not in {"colon", "comma"}
+        position, done = match.end(), not stack
     if done:
         rest = text[position:]
         position += len(rest) - len(rest.lstrip(" \t\n\r"))
     if not done or position < len(text):
-        line = text.count("\n", 0, position) + 1
-        raise JsonSyntaxError("malformed JSON", line, position - text.rfind("\n", 0, position))
+        raise JsonSyntaxError("malformed JSON", *Lines(text).position(position))
 
 
 _RANGE = re.compile(r"^(\d+)-(\d+)$")

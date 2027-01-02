@@ -87,16 +87,16 @@ class SyntaxTests(unittest.TestCase):
 
     def test_what_does_not_parse(self) -> None:
         for text, problem in (
-            ("set(A", "line 1: the command's arguments are never closed"),
-            ("if(A)\nset(B 1)\n", "line 1: if() is never closed with endif()"),
-            ("endif()", "line 1: endif() closes nothing"),
-            ('set(A "x)', "line 1: unexpected '\"'"),
-            ("\n(x)", "line 2: expected a command, found '('"),
-            ("set A", "line 1: expected ( after set"),
+            ("set(A", (1, "the command's arguments are never closed")),
+            ("if(A)\nset(B 1)\n", (1, "if() is never closed with endif()")),
+            ("endif()", (1, "endif() closes nothing")),
+            ('set(A "x)', (1, "unexpected '\"'")),
+            ("\n(x)", (2, "expected a command, found '('")),
+            ("set A", (1, "expected ( after set")),
         ):
             with self.subTest(text=text), self.assertRaises(CMakeSyntaxError) as raised:
                 parse(text)
-            self.assertEqual(str(raised.exception), problem)
+            self.assertEqual((raised.exception.line, raised.exception.message), problem)
 
 
 def _lookup(variables: dict[str, tuple[Item, ...]]) -> Lookup:

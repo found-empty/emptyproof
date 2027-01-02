@@ -35,6 +35,7 @@ from emptyproof.facts.expansion import (
     found_at,
 )
 from emptyproof.facts.shell import command_line
+from emptyproof.parsing import unparsed
 from emptyproof.tools.linter_files import MEGALINTER_FILES, selection
 from emptyproof.yaml_support import scalar
 
@@ -152,7 +153,7 @@ def _configuration(
     try:
         settings = yaml_support.load(context.project.read_text(path))
     except yaml_support.YamlError as error:
-        return _unknown(command, f"{path} does not parse ({error})")
+        return _unknown(command, unparsed(path, error))
     if settings is not None and not isinstance(settings, Mapping):
         return _unknown(command, f"{path} is not a mapping")
     return path, {str(key): value for key, value in (settings or {}).items()}

@@ -13,7 +13,7 @@ from dataclasses import replace
 from emptyproof.facts import Command, Facts, Setting, resolved
 from emptyproof.facts.arguments import has_option
 from emptyproof.facts.formatting import changes_kept
-from emptyproof.facts.tools import CORRECTS, Claim, Definition, Run, Tool, defined_by, provided
+from emptyproof.facts.tools import CORRECTS, Claim, Definition, Run, Tool, defined_by, provided, starts, when
 
 ANALYSIS = "analysis"
 TYPE_CHECK = "type-check"
@@ -33,18 +33,19 @@ def analyzer(
     name: str,
     languages: frozenset[str],
     how: str,
-    analyses: Claim,
+    analyses: Claim | None = None,
     rules: Definition | None = None,
     reads: tuple[str, ...] = (),
     required: bool = False,
 ) -> Tool:
     """A static analyzer: `how` to run it and `rules`, where the project defines its checks (needed when its defaults
-    are not worth running). A `required` analyzer finds what others miss, so it must run too."""
+    are not worth running). It `analyses` where a command starts with its name, unless told otherwise. A `required`
+    analyzer finds what others miss, so it must run too."""
     return Tool(
         name=name,
         languages=languages,
         can={ANALYSIS: {CHECKS: how}},
-        claims=analyses,
+        claims=analyses or when(starts((name,)), analysed),
         reads=reads,
         definitions={ANALYSIS: rules or defined_by()},
         required=frozenset({ANALYSIS}) if required else frozenset(),

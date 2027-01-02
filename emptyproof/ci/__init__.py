@@ -37,6 +37,7 @@ from emptyproof.facts.expansion import action_repository, required, script_facts
 from emptyproof.facts.jobs import Job, Toolchain
 from emptyproof.facts.shell import CMD, POSIX
 from emptyproof.facts.tools import Condition, Run, Tool, builds, known_tools, provided, runs_nothing, when
+from emptyproof.parsing import Span
 from emptyproof.platforms import (
     COMPILING_ECOSYSTEMS,
     RUNNER_DEFAULT_COMPILERS,
@@ -399,6 +400,8 @@ def strings(value: object) -> dict[str, str]:
 
 
 _JOBS = "the jobs and commands"
+# What opens a YAML block scalar: no command.
+_BLOCK_MARKERS = ("|", ">", "|-", ">-")
 # An unparsed configuration line; list markers and a leading `key:` are not part of its command.
 _CONFIGURATION_LINE = re.compile(r"^\s*(?:-\s+)?(?:[\w.-]+:\s*)?(?P<value>.*?)\s*$")
 
@@ -439,13 +442,13 @@ _VALUE_BELOW = re.compile(r"\s*(?:&\S+\s*)?")
 _TRAILING_COMMENT = re.compile(r"\s(?:#|//).*$")
 
 
-def _heuristic_facts(ci_file: CiFile, text: str, reason: str) -> Iterator[Fact]:
+def _heuristic_facts(ci_file: CiFile, text: str, reason: str, where: Span | None = None) -> Iterator[Fact]:
     """Unparsed configuration: one job per OS it names, running each line that could be a command, in cmd for Windows
     (`.\\build.bat`), else a POSIX shell."""
     origin = Origin(path=ci_file.path)
     operating_systems = detect_operating_systems(_runner_lines(text)) or ["unknown"]
     lines = (match["value"].strip("'\"") for line in text.splitlines() if (match := _CONFIGURATION_LINE.match(line)))
-    script = "\n".join(line for line in lines if line and line not in ("|", ">", "|-", ">-"))
+    script = "\n".join(line for line in lines if line and line not in _BLOCK_MARKERS)
     for os in operating_systems:
         identity = ci_file.path if len(operating_systems) == 1 else f"{ci_file.path}[{os}]"
         yield CiJob(
@@ -455,7 +458,7 @@ def _heuristic_facts(ci_file: CiFile, text: str, reason: str) -> Iterator[Fact]:
         found = script_facts(script, job=identity, origin=origin, dialect=dialect)
         commands = (fact for fact in found if isinstance(fact, Command))
         yield from required(commands, _outside_trigger(ci_file.provider.name))
-    yield Unknown(origin=origin, subject=_JOBS, reason=reason, hides="jobs")
+    yield Unknown(origin=replace(origin, span=where), subject=_JOBS, reason=reason, hides="jobs")
 
 
 def _outside_trigger(provider: str) -> str:
@@ -476,7 +479,7 @@ def _file_facts(project: Project, ci_file: CiFile, *, fetch: bool = False) -> It
     try:
         document = provider.parse(text)
     except yaml_support.YamlError as error:
-        yield from _heuristic_facts(ci_file, text, f"invalid YAML ({error}), scanned heuristically")
+        yield from _heuristic_facts(ci_file, text, f"invalid YAML ({error}), scanned heuristically", error.span)
         return
     found = provider.facts(ci_file.path, document, _loader(project, fetch=fetch))
     yield from required(found, _outside_trigger(provider.name))

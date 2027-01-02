@@ -39,9 +39,6 @@ class CiLintAnswer:
     # Linters CI runs only where they can't fail it, with why (upstream #479).
     advisory: tuple[tuple[str, str], ...] = ()
 
-    def advised(self) -> tuple[tuple[str, str], ...]:
-        return self.advisory
-
     def lintable(self) -> tuple[ProviderLinting, ...]:
         return tuple(found for found in self.providers if found.lintable)
 

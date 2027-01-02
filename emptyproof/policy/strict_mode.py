@@ -7,7 +7,7 @@ from dataclasses import replace
 from emptyproof import policy_tables
 from emptyproof.core import Histogram, Result, itemized
 from emptyproof.questions.strict_mode import StrictModeAnswer
-from emptyproof.words import every, share
+from emptyproof.words import every, listed, share
 
 LISTED = 20
 _WORDING = policy_tables.load("strict_mode")
@@ -20,9 +20,7 @@ def judge_strict_mode(answer: StrictModeAnswer, *, allow_unknown: bool) -> Resul
     file = _WORDING["files"].get(answer.language, _WORDING["files"]["default"])
     if not lax:
         return Result.passed(f"strict mode is on in {every(count, file)}")
-    details = [f"{path}: lacks {lacks}" for path, lacks in lax[:LISTED]]
-    if len(lax) > LISTED:
-        details.append(f"and {len(lax) - LISTED} more")
+    details = listed([f"{path}: lacks {lacks}" for path, lacks in lax], LISTED)
     hint = _WORDING["hints"].get(answer.language, _WORDING["hints"]["default"])
     off = [path for path, _ in lax if path not in answer.rest_only]
     lines = _by_script(answer, off)

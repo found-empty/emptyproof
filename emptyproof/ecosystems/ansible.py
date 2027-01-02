@@ -16,7 +16,7 @@ from emptyproof.ecosystems.python import PYTHON_ONLY, PYTHON_TEST_FILES
 from emptyproof.facts import Command, Fact, Facts, Origin, resolved
 from emptyproof.facts.analysis import analysed, analyzer
 from emptyproof.facts.arguments import option_values, program
-from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Invocation, found_at
+from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Invocation, fixed_runs, found_at
 from emptyproof.facts.manifests import Unreadable, read_toml, table_at
 from emptyproof.facts.security import scanned, scanner
 from emptyproof.facts.settings import SettingsReader, file_reader, yaml_settings
@@ -165,10 +165,8 @@ ANSIBLE_LINT = combined(
         scans=when(_ANSIBLE_LINT_RUNS, scanned),
     ),
 )
-ANSIBLE_LINT_ACTION = Action(name="ansible/ansible-lint", runs=lambda _inputs: (("ansible-lint",),))
-ANSIBLE_LINT_COMMUNITY_ACTION = Action(
-    name="ansible-community/ansible-lint-action", runs=lambda _inputs: (("ansible-lint",),)
-)
+ANSIBLE_LINT_ACTION = Action(name="ansible/ansible-lint", runs=fixed_runs(("ansible-lint",)))
+ANSIBLE_LINT_COMMUNITY_ACTION = Action(name="ansible-community/ansible-lint-action", runs=fixed_runs(("ansible-lint",)))
 # checkov and KICS read Ansible; trivy does not.
 CHECKOV = misconfiguration_scanner("checkov", ANSIBLE_ONLY, "checkov -d . --framework ansible", starts(("checkov",)))
 KICS = misconfiguration_scanner("KICS", ANSIBLE_ONLY, "kics scan -p .", starts(("kics", "scan")))
@@ -178,7 +176,7 @@ KICS = misconfiguration_scanner("KICS", ANSIBLE_ONLY, "kics scan -p .", starts((
 
 # antsibull-nox: `nox` runs the sessions `antsibull-nox.toml` configures, also via its reusable workflow.
 ANTSIBULL_NOX_WORKFLOW = Action(
-    name="ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml", runs=lambda _inputs: (("nox",),)
+    name="ansible-community/antsibull-nox/.github/workflows/reusable-nox-matrix.yml", runs=fixed_runs(("nox",))
 )
 _ANTSIBULL_NOX = ("antsibull-nox.toml",)
 # A session and what it runs.

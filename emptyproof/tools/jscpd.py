@@ -14,7 +14,7 @@ from emptyproof.core import Detail
 from emptyproof.facts import Command, ConfigurationFile, Facts, resolved
 from emptyproof.facts.arguments import has_option, option_values, program
 from emptyproof.facts.expansion import joined
-from emptyproof.facts.settings import SettingsReader, json_settings
+from emptyproof.facts.settings import SettingsReader, json_settings, settings_reader
 from emptyproof.facts.tools import BY_SETTINGS, runs_nothing
 
 # Globs that match every path in fast-glob, which jscpd uses.
@@ -43,11 +43,7 @@ JSCPD_SETTINGS = SettingsReader(
     read=lambda path, text: json_settings("jscpd", path, text),
     named_by=_configurations,
 )
-JSCPD_IN_PACKAGE_JSON = SettingsReader(
-    name="package.json jscpd",
-    files=("package.json",),
-    read=lambda path, text: json_settings("jscpd", path, text, "jscpd"),
-)
+JSCPD_IN_PACKAGE_JSON = settings_reader("package.json jscpd", ("package.json",), json_settings, "jscpd", tool="jscpd")
 
 
 def ignores_everything(facts: Facts) -> str:

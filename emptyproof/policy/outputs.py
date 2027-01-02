@@ -9,6 +9,7 @@ from emptyproof.policy.docker_ignore import docker_ignore_result
 from emptyproof.questions import Answer
 from emptyproof.questions.docker_ignore import DockerIgnoreAnswer
 from emptyproof.questions.outputs import CommittedAnswer, IgnoreAnswer
+from emptyproof.words import listed
 
 # How many committed outputs to list.
 LISTED = 5
@@ -50,8 +51,7 @@ def judge_committed(answer: CommittedAnswer, *, allow_unknown: bool) -> Result:
         return Result.passed("no build outputs are committed")
     found = Result.failed(
         f"{count} build output{'s are' if count != 1 else ' is'} committed",
-        *answer.committed[:LISTED],
-        *((f"and {count - LISTED} more",) if count > LISTED else ()),
+        *listed(answer.committed, LISTED),
         COMMITTED_HINT,
     )
     # The share of the tracked files that are no output fills (#933).

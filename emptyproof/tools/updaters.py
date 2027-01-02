@@ -7,6 +7,7 @@ Readers match these names in any directory; the question counts only the places 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
+from dataclasses import replace
 
 from emptyproof import yaml_support
 from emptyproof.ecosystems.model import ACTION_FILES
@@ -23,7 +24,7 @@ from emptyproof.facts.updates import (
     UpdatesNothing,
     versioned_image,
 )
-from emptyproof.parsing import Span
+from emptyproof.parsing import Span, where
 from emptyproof.yaml_support import Place
 
 DEPENDABOT = "Dependabot"
@@ -127,7 +128,8 @@ def _renovate(path: str, text: str) -> Iterator[Fact]:
     try:
         config = load_json(text, comments=True) if text.strip() else {}
     except ValueError as error:
-        yield PartlyRead(origin=origin, subject=f"the {RENOVATE} settings", reason=f"{error}; its defaults are taken")
+        reason = f"{error}; its defaults are taken"
+        yield PartlyRead(origin=replace(origin, span=where(error)), subject=f"the {RENOVATE} settings", reason=reason)
         yield Updates(origin=origin, updater=RENOVATE)
         return
     config = config if isinstance(config, Mapping) else {}
@@ -170,10 +172,7 @@ def _renovate_cooldown(config: Mapping[object, object]) -> str:
 def _pre_commit_hooks(path: str, text: str) -> Iterator[Fact]:
     """Each hook repository at its `rev:`, as a reference an updater can move and as what the repository fetches;
     parse errors are left to data-wellformed."""
-    try:
-        config = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return
+    config = yaml_support.loaded(text)
     repos = config.get("repos") if isinstance(config, Mapping) else None
     for index, repo in enumerate(repos if isinstance(repos, list) else ()):
         if not isinstance(repo, Mapping) or repo.get("repo") in (None, "local", "meta"):

@@ -3,7 +3,7 @@ run them, and the configuration files that show one is meant to run."""
 
 from __future__ import annotations
 
-from emptyproof.facts.expansion import Action
+from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.settings import file_reader
 from emptyproof.facts.tools import Run, Tool, provided, starts, when
 
@@ -29,12 +29,12 @@ NOSEY_PARKER = _scanner("Nosey Parker", "noseyparker scan", ("noseyparker",), ("
 
 SCANNER_ACTIONS = (
     *(
-        Action(name=name, runs=lambda _inputs: (("gitleaks", "git"),))
+        Action(name=name, runs=fixed_runs(("gitleaks", "git")))
         for name in ("gitleaks/gitleaks-action", "zricethezav/gitleaks-action")
     ),
-    Action(name="trufflesecurity/trufflehog", runs=lambda _inputs: (("trufflehog", "git"),)),
-    Action(name="gitguardian/ggshield-action", runs=lambda _inputs: (("ggshield", "secret", "scan", "ci"),)),
-    Action(name="praetorian-inc/noseyparker-action", runs=lambda _inputs: (("noseyparker", "scan"),)),
+    Action(name="trufflesecurity/trufflehog", runs=fixed_runs(("trufflehog", "git"))),
+    Action(name="gitguardian/ggshield-action", runs=fixed_runs(("ggshield", "secret", "scan", "ci"))),
+    Action(name="praetorian-inc/noseyparker-action", runs=fixed_runs(("noseyparker", "scan"))),
 )
 
 # Configuration files showing a scanner is meant to run, read by a reader named after it.

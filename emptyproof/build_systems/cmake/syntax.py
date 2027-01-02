@@ -3,13 +3,12 @@ Parsing evaluates nothing."""
 
 from __future__ import annotations
 
-import bisect
 import enum
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from emptyproof.parsing import IDENTIFIER, ParseError, Span
+from emptyproof.parsing import IDENTIFIER, Lines, ParseError, Span
 
 
 class Kind(enum.Enum):
@@ -52,8 +51,7 @@ type Node = Invocation | Block
 
 
 class CMakeSyntaxError(ParseError):
-    def __init__(self, line: int, problem: str) -> None:
-        super().__init__(f"line {line}: {problem}", line)
+    pass
 
 
 _TOKEN = re.compile(
@@ -80,26 +78,13 @@ BLOCKS = {
 }
 
 
-class _Lines:
-    def __init__(self, text: str) -> None:
-        self.starts = [0, *(match.end() for match in re.finditer(r"\n", text))]
-
-    def of(self, offset: int) -> int:
-        return bisect.bisect_right(self.starts, offset)
-
-    def position(self, offset: int) -> tuple[int, int]:
-        """The line and column of `offset`, both from 1."""
-        line = self.of(offset)
-        return line, offset - self.starts[line - 1] + 1
-
-
 def _tokens(text: str) -> Iterator[tuple[str, str, int]]:
     """(kind, text, offset) of each token that is not blank or a comment."""
     position = 0
     while position < len(text):
         match = _TOKEN.match(text, position)
         if match is None or match.lastgroup is None:
-            raise CMakeSyntaxError(_Lines(text).of(position), f"unexpected {text[position]!r}")
+            raise CMakeSyntaxError(f"unexpected {text[position]!r}", Lines(text).line(position))
         if match.lastgroup not in ("space", "bracket_comment", "comment"):
             yield match.lastgroup, match[0], position
         position = match.end()
@@ -124,21 +109,21 @@ def _arguments(tokens: Iterator[tuple[str, str, int]], line: int) -> tuple[tuple
             return tuple(found), offset + 1
         depth += {"open": 1, "close": -1}.get(kind, 0)
         found.append(Argument(text, Kind.UNQUOTED) if kind in ("open", "close") else _argument(kind, text))
-    raise CMakeSyntaxError(line, "the command's arguments are never closed")
+    raise CMakeSyntaxError("the command's arguments are never closed", line)
 
 
 def invocations(text: str) -> Iterator[Invocation]:
     """Each command invocation of a CMake file, in order."""
-    lines = _Lines(text)
+    lines = Lines(text)
     tokens = _tokens(text)
     for kind, name, offset in tokens:
-        line = lines.of(offset)
+        line = lines.line(offset)
         if kind != "unquoted" or not IDENTIFIER.fullmatch(name):
-            raise CMakeSyntaxError(line, f"expected a command, found {name!r}")
+            raise CMakeSyntaxError(f"expected a command, found {name!r}", line)
         if next(tokens, ("", "", 0))[0] != "open":
-            raise CMakeSyntaxError(line, f"expected ( after {name}")
+            raise CMakeSyntaxError(f"expected ( after {name}", line)
         arguments, end = _arguments(tokens, line)
-        yield Invocation(name.lower(), arguments, Span(*lines.position(offset), *lines.position(end)))
+        yield Invocation(name.lower(), arguments, lines.span(offset, end))
 
 
 def _block(opening: Invocation, found: Iterator[Invocation]) -> Block:
@@ -151,7 +136,7 @@ def _block(opening: Invocation, found: Iterator[Invocation]) -> Block:
             block.branches.append((invocation, []))
         else:
             block.branches[-1][1].append(_node(invocation, found))
-    raise CMakeSyntaxError(opening.line, f"{opening.name}() is never closed with {closing}()")
+    raise CMakeSyntaxError(f"{opening.name}() is never closed with {closing}()", opening.line)
 
 
 def _node(invocation: Invocation, found: Iterator[Invocation]) -> Node:
@@ -167,7 +152,7 @@ def parse(text: str) -> list[Node]:
     nodes: list[Node] = []
     for invocation in found:
         if invocation.name in _CLOSINGS:
-            raise CMakeSyntaxError(invocation.line, f"{invocation.name}() closes nothing")
+            raise CMakeSyntaxError(f"{invocation.name}() closes nothing", invocation.line)
         nodes.append(_node(invocation, found))
     return nodes
 

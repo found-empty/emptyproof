@@ -21,7 +21,7 @@ from emptyproof.facts.expansion import Action
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.licenses import declared_license_reader
 from emptyproof.facts.outputs import BuildOutput, directories, directory_output, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required
+from emptyproof.facts.practices import Practice, PracticeName, Wording, always, errors_practice, required
 from emptyproof.facts.settings import SettingsReader, file_reader
 from emptyproof.facts.testing import TestFiles, of_the_compiled_code, test_runner, tested, tests_of
 from emptyproof.facts.tools import Run, defined_by, when
@@ -96,7 +96,7 @@ R_TESTS = test_runner(
     name="R CMD check",
     languages=R,
     how="R CMD check (or rcmdcheck::rcmdcheck(), r-lib/actions/check-r-package, devtools::test())",
-    runs=lambda command, _facts: tested() if _runs_tests(command) else None,
+    runs=when(_runs_tests, tested),
     tests=tests_of(R_TEST_FILES.name, R_TEST_SCRIPTS.name),
 )
 # R CMD check compiles src/ into the package, so the tests also test its C, C++ or Fortran (upstream #276).
@@ -175,16 +175,12 @@ WARNINGS = Practice(
 
 # With this, rcmdcheck (and check-r-package by default) fails on a WARNING or NOTE.
 ERROR_ON_WARNING = pattern('rcmdcheck error_on = "warning"', r"""\berror_on\s*=\s*\(?\s*["'](?:warning|note)["']""")
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=R,
-    requirements=always(required(ERROR_ON_WARNING, in_files=False)),
+WARNINGS_AS_ERRORS = errors_practice(
+    R,
+    always(required(ERROR_ON_WARNING, in_files=False)),
     any_one=True,
-    words=Wording(
-        kind="warnings as errors",
-        hint='check the package with rcmdcheck::rcmdcheck(error_on = "warning") (r-lib/actions/check-r-package does '
-        "by default) rather than R CMD check alone, which fails only on an ERROR",
-    ),
+    hint='check the package with rcmdcheck::rcmdcheck(error_on = "warning") (r-lib/actions/check-r-package does '
+    "by default) rather than R CMD check alone, which fails only on an ERROR",
 )
 
 LINTR_SETTINGS = file_reader("lintr", (".lintr",))

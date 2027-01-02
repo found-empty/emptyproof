@@ -11,7 +11,12 @@ from dataclasses import replace
 from emptyproof.ecosystems.model import Ecosystem
 from emptyproof.facts.analysis import analysed, analyzer
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
-from emptyproof.facts.practices import Practice, PracticeName, Requirement, Wording, always, requirement_reader
+from emptyproof.facts.practices import (
+    Requirement,
+    always,
+    errors_practice,
+    requirement_reader,
+)
 from emptyproof.facts.settings import file_reader
 from emptyproof.facts.tools import UNMAINTAINED as UNMAINTAINED_RUN
 from emptyproof.facts.tools import defined_by, starts, when
@@ -82,7 +87,6 @@ CMAKELINT = analyzer(
     name="cmakelint",
     languages=CMAKE_ONLY,
     how="cmakelint CMakeLists.txt",
-    analyses=when(starts(("cmakelint",)), analysed),
     rules=defined_by(files=(CMAKELINT_SETTINGS.name,)),
 )
 
@@ -97,14 +101,10 @@ WERROR_DEV = Requirement(
     hints=("-Werror=dev",),
 )
 CMAKE_PRESET_ERRORS = requirement_reader("CMake preset errors", ("CMakePresets.json",), (WERROR_DEV,))
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=CMAKE_ONLY,
-    requirements=always(WERROR_DEV),
+WARNINGS_AS_ERRORS = errors_practice(
+    CMAKE_ONLY,
+    always(WERROR_DEV),
     reads=(CMAKE_PRESET_ERRORS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration and CMakePresets.json",
-        hint='configure with cmake -Werror=dev (or a preset\'s "errors": {"dev": true}), so CMake\'s warnings fail CI',
-    ),
+    searched="CI configuration and CMakePresets.json",
+    hint='configure with cmake -Werror=dev (or a preset\'s "errors": {"dev": true}), so CMake\'s warnings fail CI',
 )

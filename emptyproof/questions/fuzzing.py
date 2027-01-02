@@ -68,9 +68,10 @@ class FuzzAnswer:
             return Answer.YES
         return Answer.UNKNOWN if self.tools.answer is Answer.NO and self.unread_runs else self.tools.answer
 
-    def advised(self) -> tuple[tuple[str, str], ...]:
+    @property
+    def advisory(self) -> tuple[tuple[str, str], ...]:
         """The fuzzers CI runs only where they cannot fail it, with why (see `judging.not_enforced`)."""
-        return (*self.tools.advised(), *self.advisory_runs)
+        return (*self.tools.advisory, *self.advisory_runs)
 
     def tools_ran(self) -> tuple[str, ...]:
         """The fuzzer tools CI ran (other runs are not named)."""

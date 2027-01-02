@@ -19,7 +19,7 @@ from emptyproof.facts.declaration import Declaration, Declares, declaring
 from emptyproof.facts.expansion import Action
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.schema import compatibility_checked, compatibility_checker, validated, validator
-from emptyproof.facts.settings import SettingsReader, yaml_settings
+from emptyproof.facts.settings import settings_reader, yaml_settings
 from emptyproof.facts.tools import Definition, Run, defined_by, starts, when
 
 PROTOBUF = "Protobuf"
@@ -35,9 +35,7 @@ PROTOBUF_ECOSYSTEM = Ecosystem(
     ci_usage=re.compile(r"(?<![\w-])buf-(?:setup-)?action\b"),
 )
 
-BUF_SETTINGS = SettingsReader(
-    name="buf", files=("buf.yaml", "buf.yml", "buf.work.yaml"), read=lambda path, text: yaml_settings("buf", path, text)
-)
+BUF_SETTINGS = settings_reader("buf", ("buf.yaml", "buf.yml", "buf.work.yaml"), yaml_settings)
 
 
 def _lint_section(facts: Facts) -> Iterator[str]:
@@ -79,10 +77,7 @@ def _module_configuration(project: Project, path: str) -> tuple[str, Mapping[str
     for directory in PurePosixPath(path).parents:
         for name in _BUF_CONFIGURATIONS:
             if project.exists(found := str(directory / name)):
-                try:
-                    loaded = yaml_support.load(project.read_text(found))
-                except yaml_support.YamlError:
-                    return None
+                loaded = yaml_support.loaded(project.read_text(found))
                 return (str(directory), loaded) if isinstance(loaded, Mapping) else None
     return None
 

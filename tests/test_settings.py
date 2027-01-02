@@ -16,13 +16,17 @@ from emptyproof.facts.settings import (
     known_settings_readers,
     parsed_reader,
     settings_facts,
+    settings_reader,
     toml_settings,
+    xml_root,
     yaml_settings,
 )
 from emptyproof.facts.structure import SourceFile
 from emptyproof.facts.tools import settings_read
 from emptyproof.facts.versions import DeclaredVersion, declared_version_reader
+from emptyproof.parsing import Span
 from emptyproof.questions import known_questions
+from emptyproof.tools.coverage import GCOVR_SETTINGS, _read_key_values
 from tests.support import github_job, make_context, temp_project
 
 
@@ -96,6 +100,17 @@ class FormatTests(unittest.TestCase):
         pairs = list(key_value_settings("t", "gcovr.cfg", "# xml = no\nxml = out.xml\nflag\n"))
         self.assertEqual([(found.key, found.value) for found in pairs], [("xml", "out.xml")])
 
+    def test_a_key_value_reader_is_of_its_tool_and_of_the_file_it_is_given(self) -> None:
+        text = "xml = out.xml\n"
+        self.assertEqual(
+            list(_read_key_values("gcovr")("a/gcovr.cfg", text)), list(GCOVR_SETTINGS.read("a/gcovr.cfg", text))
+        )
+        self.assertEqual(
+            list(_read_key_values("lcov")("a/.lcovrc", text)), list(key_value_settings("lcov", "a/.lcovrc", text))
+        )
+        [found] = _read_key_values("lcov")("a/.lcovrc", text)
+        self.assertIsInstance(found, Setting)
+
     def test_a_file_that_does_not_parse_is_unknown_for_its_tool(self) -> None:
         for found in (
             toml_settings("t", "p.toml", "[x", "tool"),
@@ -167,6 +182,14 @@ READ = (
 
 
 class ReaderTests(unittest.TestCase):
+    def test_a_settings_reader_reads_one_document_s_table_as_its_tool_s(self) -> None:
+        reader = settings_reader("package.json x", ("package.json",), json_settings, "x", tool="x", comments=True)
+        found = list(reader.read("package.json", '{"x": {"a": 1}} // c'))
+        self.assertEqual((reader.name, reader.files), ("package.json x", ("package.json",)))
+        self.assertEqual(found, list(json_settings("x", "package.json", '{"x": {"a": 1}}', "x")))
+        named = list(settings_reader("t", ("t.toml",), toml_settings).read("t.toml", "a = 1"))
+        self.assertEqual(named, list(toml_settings("t", "t.toml", "a = 1")))
+
     def test_a_parsed_reader_gives_nothing_from_a_file_that_does_not_parse(self) -> None:
         """#862: one parse-or-nothing reader for versions, licenses and package versions."""
         reader = parsed_reader(
@@ -414,3 +437,24 @@ class SettingsReadTests(unittest.TestCase):
 
         self.assertEqual(read("sub/"), ["ruff.toml", "sub/ruff.toml"])
         self.assertEqual(read(None), ["ruff.toml"])
+
+
+_NO_SECTION = "no section header before its first setting"
+
+
+class UnreadableSettingsTests(unittest.TestCase):
+    def test_a_file_that_does_not_parse_says_why_and_where_in_every_format(self) -> None:
+        for name, found, reason, span in (
+            ("TOML", toml_settings("t", "x", "a = 1\nb = = 2\n"), "Invalid value", Span(2, 5)),
+            ("JSON", json_settings("t", "x", '{"a": 1,\n "b": }\n'), "Expecting value", Span(2, 7)),
+            ("JSONC", json_settings("t", "x", '{// one\n "b": }\n', comments=True), "Expecting value", Span(2, 7)),
+            ("XML", [xml_root("t", "x", "<a>\n<b></a>\n")], "mismatched tag", Span(2, 6)),
+            ("YAML", yaml_settings("t", "x", "a: 1\nb: [1, 2\nc: 3\n"), "expected ',' or ']', but got ':'", Span(3, 2)),
+            ("INI", ini_settings("t", "x", "[a]\nb = 1\n= 2\n", str), "not INI", Span(3)),
+            ("INI, no section", ini_settings("t", "x", "\nb = 1\n", str), _NO_SECTION, Span(2)),
+            ("INI, a section twice", ini_settings("t", "x", "[a]\n[b]\n[a]\n", str), "'a' is given twice", Span(3)),
+            ("INI, a key twice", ini_settings("t", "x", "[a]\nb = 1\nb = 2\n", str), "'b' is given twice", Span(3)),
+        ):
+            with self.subTest(name):
+                said = [(fact.reason, fact.origin.span) for fact in found if isinstance(fact, Unknown)]
+                self.assertEqual(said, [(reason, span)])

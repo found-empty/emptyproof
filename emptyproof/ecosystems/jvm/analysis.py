@@ -25,6 +25,7 @@ from emptyproof.facts.settings import (
     SettingsReader,
     matched_settings,
     settings,
+    settings_reader,
     xml_root,
     yaml_settings,
 )
@@ -141,10 +142,8 @@ CHECKSTYLE = analyzer(
     rules=Definition(found=_checkstyle_rules),
     reads=("Maven", "Gradle"),
 )
-DETEKT_SETTINGS = SettingsReader(
-    name="detekt",
-    files=("detekt.yml", "detekt-config.yml", "config/detekt/detekt.yml"),
-    read=lambda path, text: yaml_settings("detekt", path, text),
+DETEKT_SETTINGS = settings_reader(
+    "detekt", ("detekt.yml", "detekt-config.yml", "config/detekt/detekt.yml"), yaml_settings
 )
 DETEKT = analyzer(
     name="detekt",

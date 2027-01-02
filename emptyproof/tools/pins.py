@@ -19,10 +19,7 @@ _REQUIREMENT = re.compile(r"^\s*(?P<package>[A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?\s
 
 
 def _pre_commit(path: str, text: str) -> Iterator[Fact]:
-    try:
-        config = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return
+    config = yaml_support.loaded(text)
     repos = config.get("repos") if isinstance(config, dict) else None
     frozen = frozen_tags(text)
     for repo in repos if isinstance(repos, list) else ():

@@ -149,7 +149,11 @@ class MegaLinterTests(unittest.TestCase):
 
     def test_settings_it_cannot_read_are_unknown(self) -> None:
         cases = {
-            "a configuration that does not parse": ({".mega-linter.yml": "ENABLE: [\n"}, {}, "does not parse"),
+            "a configuration that does not parse": (
+                {".mega-linter.yml": "ENABLE: [\n"},
+                {},
+                ".mega-linter.yml:2:1 does not parse (expected",
+            ),
             "one that is no mapping": ({".mega-linter.yml": "- ENABLE\n"}, {}, "is not a mapping"),
             "one that extends another": ({".mega-linter.yml": "EXTENDS: https://x/y.yml\n"}, {}, "extends"),
             "a remote configuration": ({}, {"MEGALINTER_CONFIG": "https://x/lint.yml"}, "is not read"),
@@ -183,3 +187,13 @@ class MegaLinterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DirectoryTests(unittest.TestCase):
+    def test_the_configuration_is_found_where_the_command_runs(self) -> None:
+        step = {"run": "npx mega-linter-runner", "working-directory": "sub"}
+        files = {
+            GITHUB_WORKFLOW: json.dumps({"jobs": {"lint": {"runs-on": "ubuntu-latest", "steps": [step]}}}),
+            "sub/.mega-linter.yml": "ENABLE_LINTERS: [PYTHON_RUFF]\n",
+        }
+        self.assertEqual(_programs(files), {"mega-linter-runner", "ruff"})

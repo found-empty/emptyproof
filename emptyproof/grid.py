@@ -22,7 +22,7 @@ from emptyproof.runner import Report
 from emptyproof.score import Score, floor_percent
 from emptyproof.views.common import dedupe, judged_places, place_label, score_parts
 from emptyproof.views.text import LOST_SLOTS, NEXT_STEPS
-from emptyproof.words import counted, folder
+from emptyproof.words import counted, folder, listed
 
 MARKS: Mapping[Status, str] = {
     Status.PASS: "✅",
@@ -270,10 +270,7 @@ def _next_steps(scored: Score) -> list[str]:
 
 
 def _lost_slots(slots: Sequence[Lost]) -> str:
-    named = [_md(lost.describe()) for lost in slots[:LOST_SLOTS]]
-    if len(slots) > LOST_SLOTS:
-        named.append(f"and {len(slots) - LOST_SLOTS} more")
-    return "<br>".join(named)
+    return "<br>".join(listed([_md(lost.describe()) for lost in slots], LOST_SLOTS))
 
 
 def _losses(scored: Score) -> list[str]:

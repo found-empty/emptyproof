@@ -109,17 +109,6 @@ class PracticeAnswer:
             return frozenset()
         return frozenset().union(*(compiled.without for compiled in self.compiled))
 
-    def unread_settings(self) -> tuple[str, ...]:
-        return self.unsettled
-
-    def advised(self) -> tuple[tuple[str, str], ...]:
-        """What meets the practice only where CI can't fail, each with why (upstream #479)."""
-        return self.advisory
-
-    def inert_tools(self) -> tuple[tuple[str, str], ...]:
-        """Tools that would meet the practice but whose runs check nothing, each with why (upstream #476, #477)."""
-        return self.inert
-
     def found(self) -> tuple[str, ...]:
         """Every requirement met for some compiler, in order."""
         return tuple(dict.fromkeys(name for compiled in self.compiled for name, _ in compiled.found))

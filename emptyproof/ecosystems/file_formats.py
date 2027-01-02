@@ -31,8 +31,9 @@ from pathlib import PurePosixPath
 from emptyproof import policy_tables
 from emptyproof.ecosystems.data import parse_xml
 from emptyproof.ecosystems.model import Ecosystem
-from emptyproof.facts.manifests import ini_parser
+from emptyproof.facts.manifests import ini_error, ini_parser
 from emptyproof.facts.wellformed import ParseError, Parser, decoded
+from emptyproof.words import counted
 
 PNG, JPEG, GIF, BMP, ICO, WEBP, SVG = "PNG", "JPEG", "GIF", "BMP", "ICO", "WebP", "SVG"
 ZIP, TAR, GZIP, BZIP2, XZ = "ZIP archive", "tar archive", "gzip", "bzip2", "xz"
@@ -378,16 +379,11 @@ def _read_ini(text: str) -> None:
 
 
 def _parse_ini(path: str, data: bytes) -> None:
-    text = decoded(data)
-    if PurePosixPath(path).name not in _SECTIONED:
-        text = _PREAMBLE + text
+    preamble = PurePosixPath(path).name not in _SECTIONED
     try:
-        _read_ini(text)
-    except configparser.MissingSectionHeaderError as error:
-        raise ParseError(f"line {error.lineno}: no section header before its first setting", error.lineno) from error
+        _read_ini(_PREAMBLE * preamble + decoded(data))
     except configparser.ParsingError as error:
-        line = error.errors[0][0] - (PurePosixPath(path).name not in _SECTIONED)
-        raise ParseError(f"not INI at line {line}", line) from error
+        raise ini_error(error, preamble) from error
 
 
 def _delimited(delimiter: str) -> Callable[[str, bytes], None]:
@@ -398,18 +394,18 @@ def _delimited(delimiter: str) -> Callable[[str, bytes], None]:
         try:
             text = decoded(data)
         except ParseError:
-            text = data.decode("latin-1")
-        rows = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter, strict=True)
+            text = data.decode("latin-1")  # pragma: no mutate (the name's case is not told apart)
+        # csv asks for newline=""; line ends it would translate parse to the same records.
+        text_lines = io.StringIO(text, newline="")  # pragma: no mutate (see above)
+        rows = csv.reader(text_lines, delimiter=delimiter, strict=True)
         try:
             header = next(rows, None)
             for row in rows:
                 if row and len(row) != len(header or ()):
-                    fields = f"{len(row)} field{'s' * (len(row) != 1)}"
-                    raise ParseError(
-                        f"line {rows.line_num} has {fields}, the header {len(header or ())}", rows.line_num
-                    )
+                    fields = counted(len(row), "field")
+                    raise ParseError(f"{fields}, the header {len(header or ())}", rows.line_num)
         except csv.Error as error:
-            raise ParseError(f"not CSV at line {rows.line_num}: {error}", rows.line_num) from error
+            raise ParseError(f"not CSV: {error}", rows.line_num) from error
 
     return parse
 

@@ -14,7 +14,7 @@ from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError
 from emptyproof.ecosystems.haskell.cabal import parse as parse_cabal
 from emptyproof.facts import Origin
 from emptyproof.facts.settings import unreadable
-from emptyproof.parsing import ParseError, Span, continued
+from emptyproof.parsing import Lines, ParseError, Span, continued, unparsed, where
 from emptyproof.text import JsonSyntaxError, check_json
 
 
@@ -23,6 +23,32 @@ class SpanTests(unittest.TestCase):
         self.assertEqual(str(Span(3, 7)), "3:7")
         self.assertEqual(str(Span(3)), "3")
         self.assertEqual(str(Span(3, 7, end_line=4, end_column=1)), "3:7")
+
+
+class LinesTests(unittest.TestCase):
+    def test_an_offset_is_its_line_and_column_from_one(self) -> None:
+        lines = Lines("ab\n\ncd")
+        found = [lines.position(offset) for offset in range(7)]
+        self.assertEqual(found, [(1, 1), (1, 2), (1, 3), (2, 1), (3, 1), (3, 2), (3, 3)])
+        self.assertEqual([lines.line(offset) for offset in (0, 2, 3, 4)], [1, 1, 2, 3])
+        self.assertEqual(Lines("").position(0), (1, 1))
+
+    def test_a_span_runs_from_its_start_to_just_past_its_end(self) -> None:
+        lines = Lines("ab\ncd\n")
+        self.assertEqual(lines.span(1, 4), Span(1, 2, 2, 2))
+        self.assertEqual(lines.span(3, 6), Span(2, 1, 3, 1))
+
+
+class PlacedErrorTests(unittest.TestCase):
+    def test_a_file_read_from_elsewhere_is_named_with_the_place_it_went_wrong(self) -> None:
+        self.assertEqual(unparsed("ci/a.yml", ParseError("no", 3, 7)), "ci/a.yml:3:7 does not parse (no)")
+        self.assertEqual(unparsed("ci/a.yml", ParseError("no", 3)), "ci/a.yml:3 does not parse (no)")
+        self.assertEqual(unparsed("ci/a.yml", ParseError("no")), "ci/a.yml does not parse (no)")
+
+    def test_only_a_parser_s_error_has_a_place(self) -> None:
+        self.assertEqual(where(ParseError("no", 3, 7)), Span(3, 7))
+        self.assertIsNone(where(ParseError("no")))
+        self.assertIsNone(where(ValueError("no")))
 
 
 class ContinuedTests(unittest.TestCase):
@@ -74,13 +100,13 @@ class ParseErrorTests(unittest.TestCase):
             self.assertIsInstance(raised.exception, ValueError)
             self.assertEqual(raised.exception.span, span)
 
-    def test_messages_are_unchanged(self) -> None:
+    def test_a_message_leaves_the_line_to_the_place(self) -> None:
         with self.assertRaises(CMakeSyntaxError) as raised:
             parse_cmake("project(x)\nif(a)\n")
-        self.assertEqual(str(raised.exception), "line 2: if() is never closed with endif()")
+        self.assertEqual(str(raised.exception), "if() is never closed with endif()")
         with self.assertRaises(CabalSyntaxError) as cabal:
             parse_cabal("name: x\n\tbad: y\n")
-        self.assertEqual(str(cabal.exception), "line 2: tab in indentation")
+        self.assertEqual((str(cabal.exception), cabal.exception.line), ("tab in indentation", 2))
 
 
 class OriginSpanTests(unittest.TestCase):

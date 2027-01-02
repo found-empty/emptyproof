@@ -110,9 +110,6 @@ class ToolAnswer:
     # language (see `emptyproof.facts.testing.TestedThrough`).
     through: tuple[str, ...] = ()
 
-    def unread_settings(self) -> tuple[str, ...]:
-        return self.unsettled
-
     def providing(self, level: str | None = None) -> tuple[str, ...]:
         """The tools CI runs that provide `level` (default: the answer's)."""
         wanted = self.level if level is None else level
@@ -121,14 +118,6 @@ class ToolAnswer:
     def tools_ran(self) -> tuple[str, ...]:
         """Every tool CI ran for the aspect, once each, in order."""
         return tuple(dict.fromkeys(ran.name for ran in self.runs))
-
-    def advised(self) -> tuple[tuple[str, str], ...]:
-        """Tools CI runs only where they cannot fail the pipeline, with why."""
-        return self.advisory
-
-    def inert_tools(self) -> tuple[tuple[str, str], ...]:
-        """Tools CI names only in commands that check no code, with why."""
-        return self.inert
 
     def others(self) -> tuple[str, ...]:
         """Tools CI runs that do not provide the answer's level (a formatter that only rewrites files)."""

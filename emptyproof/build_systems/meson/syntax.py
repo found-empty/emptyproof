@@ -6,12 +6,11 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
-from emptyproof.parsing import ParseError, Span
+from emptyproof.parsing import Lines, ParseError, Span
 
 
 class MesonSyntaxError(ParseError):
-    def __init__(self, line: int, problem: str) -> None:
-        super().__init__(f"line {line}: {problem}", line)
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,31 +47,22 @@ _CONTINUING = frozenset({"and", "or"})
 
 def tokens(text: str) -> Iterator[Token]:
     """The tokens of `text`; a newline inside brackets or after `and`/`or` is blank, as in Meson."""
-    position, line, start, depth, previous = 0, 1, 0, 0, ""
+    position, lines, depth, previous = 0, Lines(text), 0, ""
     while position < len(text):
         match = _TOKEN.match(text, position)
         if match is None or match.lastgroup is None:
-            raise MesonSyntaxError(line, f"unexpected {text[position]!r}")
+            raise MesonSyntaxError(f"unexpected {text[position]!r}", lines.line(position))
         kind, found = match.lastgroup, match[0]
         depth += (found in _OPENING) - (found in _CLOSING) if kind == "operator" else 0
         if kind == "name" and found in KEYWORDS:
             kind = "keyword"
         if kind not in ("space", "comment") and not (kind == "newline" and (depth > 0 or previous in _CONTINUING)):
-            yield Token(kind, found, _span(text, line, start, position, match.end()))
+            yield Token(kind, found, lines.span(position, match.end()))
             previous = found if kind == "keyword" else ""
-        if newlines := found.count("\n"):
-            line, start = line + newlines, position + found.rindex("\n") + 1
         position = match.end()
-    end = Span(line, position - start + 1)
+    end = Span(*lines.position(position))
     yield Token("newline", "\n", end)
     yield Token("end", "", end)
-
-
-def _span(text: str, line: int, start: int, position: int, end: int) -> Span:
-    """The span of the token from `position` to `end`, starting on `line` (which starts at `start`)."""
-    newlines = text.count("\n", position, end)
-    last = text.rfind("\n", position, end) + 1 if newlines else start
-    return Span(line, position - start + 1, line + newlines, end - last + 1)
 
 
 # --- the tree
@@ -202,7 +192,7 @@ class _Parser:
     def _expect(self, text: str) -> Token:
         found = self._take(text)
         if found is None:
-            raise MesonSyntaxError(self.token.line, f"expected {text!r}, found {self.token.text!r}")
+            raise MesonSyntaxError(f"expected {text!r}, found {self.token.text!r}", self.token.line)
         return found
 
     def _newlines(self) -> None:
@@ -217,7 +207,7 @@ class _Parser:
             nodes.append(self.statement())
             self._newlines()
         if ends and self.token.kind == "end":
-            raise MesonSyntaxError(self.token.line, f"expected {' or '.join(ends)}")
+            raise MesonSyntaxError(f"expected {' or '.join(ends)}", self.token.line)
         return nodes
 
     def statement(self) -> Node:
@@ -233,8 +223,8 @@ class _Parser:
         if isinstance(expression, Name) and (operator := self._take("=", "+=")):
             value = self.expression()
             return Assignment(expression.name, operator.text, value, self.since(first))
-        if self.token.kind not in ("newline", "end"):
-            raise MesonSyntaxError(line, f"unexpected {self.token.text!r}")
+        if self.token.kind != "newline":
+            raise MesonSyntaxError(f"unexpected {self.token.text!r}", line)
         return Statement(expression, self.since(first))
 
     def _if(self, opening: Token) -> If:
@@ -266,7 +256,7 @@ class _Parser:
     def _name(self) -> str:
         token = self.token
         if token.kind != "name":
-            raise MesonSyntaxError(token.line, f"expected a name, found {token.text!r}")
+            raise MesonSyntaxError(f"expected a name, found {token.text!r}", token.line)
         self.position += 1
         return token.text
 
@@ -354,7 +344,7 @@ class _Parser:
             return Array(tuple(self._items("]", self.expression)))
         if token.text == "{":
             return Dictionary(tuple(self._items("}", self._pair)))
-        raise MesonSyntaxError(token.line, f"unexpected {token.text!r}")
+        raise MesonSyntaxError(f"unexpected {token.text!r}", token.line)
 
     def _pair(self) -> tuple[Expression, Expression]:
         key = self.expression()
@@ -401,7 +391,7 @@ def parse(text: str) -> list[Node]:
     try:
         return parser.block()
     except RecursionError as error:
-        raise MesonSyntaxError(parser.token.line, "nested too deeply to read") from error
+        raise MesonSyntaxError("nested too deeply to read", parser.token.line) from error
 
 
 __all__ = [

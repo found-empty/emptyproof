@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from emptyproof.words import counted, every, folder, plain, share, thousands, together
+from emptyproof.words import counted, every, folder, listed, plain, share, thousands, together
 
 
 class CountedTests(unittest.TestCase):
@@ -13,6 +13,12 @@ class CountedTests(unittest.TestCase):
 
     def test_an_irregular_plural_is_given(self) -> None:
         self.assertEqual(counted(3, "directory", "directories"), "3 directories")
+
+
+class ListedTests(unittest.TestCase):
+    def test_the_rest_of_a_list_past_those_shown_is_counted(self) -> None:
+        found = [listed(list("abc"[:n]), 2) for n in (1, 2, 3)]
+        self.assertEqual(found, [("a",), ("a", "b"), ("a", "b", "and 1 more")])
 
 
 class ThousandsTests(unittest.TestCase):

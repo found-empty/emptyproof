@@ -83,7 +83,7 @@ class NoManifestTests(unittest.TestCase):
         files = {**SCRIPTS, "src/app.py": "print('x')\n", "pyproject.toml": "[project\n"}
         result = run_check(dependency_audit, files)
         self.assertEqual(result.status, Status.UNKNOWN, said(result))
-        self.assertIn("(pyproject.toml)", result.details[0])
+        self.assertIn("(pyproject.toml:1:9)", result.details[0])
 
     def test_nothing_is_installed_to_ignore_where_no_dependencies_are_declared(self) -> None:
         result = run_check(vcs_ignore, SCRIPTS)

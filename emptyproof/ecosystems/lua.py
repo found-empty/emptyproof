@@ -7,7 +7,7 @@ from collections.abc import Iterator, Mapping
 
 from emptyproof.ecosystems.model import BuildSystem, Ecosystem, toolchain_patterns
 from emptyproof.facts import Command, Facts, Setting, resolved
-from emptyproof.facts.analysis import Strictness, analysed, analyzer, type_checked, type_checker
+from emptyproof.facts.analysis import Strictness, analyzer, type_checked, type_checker
 from emptyproof.facts.arguments import has_option, starts_with
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
@@ -15,7 +15,7 @@ from emptyproof.facts.expansion import Action
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.outputs import BuildOutput, directories, ignored_at_top_level
 from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required
-from emptyproof.facts.settings import SettingsReader, file_reader, json_settings, matched_settings
+from emptyproof.facts.settings import SettingsReader, file_reader, json_settings, matched_settings, settings_reader
 from emptyproof.facts.shell import split_words
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Run, defined_by, either, setting_off, starts, unless_off, when
@@ -54,7 +54,7 @@ BUSTED = test_runner(
     name="busted",
     languages=LUA,
     how="busted (or luarocks test)",
-    runs=lambda command, _facts: tested() if _runs_busted(command) else None,
+    runs=when(_runs_busted, tested),
     tests=tests_of(BUSTED_SPECS.name),
 )
 
@@ -131,7 +131,6 @@ LUACHECK_ANALYZER = analyzer(
     name="luacheck",
     languages=LUA,
     how="luacheck .",
-    analyses=when(starts(("luacheck",)), analysed),
     rules=defined_by(files=(LUACHECK_SETTINGS.name,)),
 )
 # selene needs a `selene.toml` naming its standard library (`std = "lua54"`).
@@ -139,18 +138,13 @@ SELENE_ANALYZER = analyzer(
     name="selene",
     languages=LUA,
     how="selene .",
-    analyses=when(starts(("selene",)), analysed),
     rules=defined_by(files=(SELENE_SETTINGS.name,), default=False),
 )
 LUACHECK_ACTION = Action(
     name="lunarmodules/luacheck", runs=lambda inputs: (("luacheck", *split_words(inputs.get("args", "."))),)
 )
 
-LUALS_SETTINGS = SettingsReader(
-    name="lua-language-server",
-    files=(".luarc.json", ".luarc.jsonc"),
-    read=lambda path, text: json_settings("lua-language-server", path, text, comments=True),
-)
+LUALS_SETTINGS = settings_reader("lua-language-server", (".luarc.json", ".luarc.jsonc"), json_settings, comments=True)
 
 # The Lua language server checks LuaCATS annotations (`---@param`); luau-analyze checks Luau's own types.
 LUALS = type_checker(

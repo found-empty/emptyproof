@@ -22,7 +22,15 @@ from emptyproof.facts.expansion import CommandExpander, Expansion, Launched, Scr
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.jobs import Job
 from emptyproof.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.settings import file_reader
 from emptyproof.facts.shell import command_line
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -111,7 +119,7 @@ CLOJURE_TEST = test_runner(
     name="clojure.test",
     languages=CLOJURE,
     how="clojure -M:test (or -X:test, lein test, kaocha, bb test)",
-    runs=lambda command, _facts: tested() if _runs_tests(command) else None,
+    runs=when(_runs_tests, tested),
     tests=tests_of(CLOJURE_TEST_FILES.name),
 )
 
@@ -231,15 +239,11 @@ WARNINGS = Practice(
         "(set! *warn-on-reflection* true) in the namespaces)",
     ),
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=CLOJURE,
-    requirements=always(required(KONDO_FAILS, in_files=False)),
+WARNINGS_AS_ERRORS = errors_practice(
+    CLOJURE,
+    always(required(KONDO_FAILS, in_files=False)),
     any_one=True,
-    words=Wording(
-        kind="warnings as errors",
-        hint="run clj-kondo in CI without --fail-level error, so that a warning fails the job (its default)",
-    ),
+    hint="run clj-kondo in CI without --fail-level error, so that a warning fails the job (its default)",
 )
 
 CLJ_KONDO_SETTINGS = file_reader("clj-kondo", (".clj-kondo/config.edn",))

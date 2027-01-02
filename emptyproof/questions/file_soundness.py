@@ -30,9 +30,6 @@ class FileSoundnessAnswer:
     # Tools CI runs only where they can't fail it, with why.
     advisory: tuple[tuple[str, str], ...] = ()
 
-    def advised(self) -> tuple[tuple[str, str], ...]:
-        return self.advisory
-
     def unchecked(self) -> tuple[str, ...]:
         return tuple(kind for kind in self.files if not self.checked.get(kind))
 

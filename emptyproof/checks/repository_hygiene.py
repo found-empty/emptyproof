@@ -14,7 +14,7 @@ from emptyproof.core import Context, Detail, Result, repository_check, reworded
 from emptyproof.ecosystems import registered
 from emptyproof.facts.roles import role
 from emptyproof.facts.structure import SourceFile
-from emptyproof.words import counted
+from emptyproof.words import counted, listed
 
 # Unicode bidirectional controls, which reorder how source reads (CVE-2021-42574).
 _BIDI = re.compile("[\u202a-\u202e\u2066-\u2069]")
@@ -121,8 +121,7 @@ def repository_hygiene(context: Context) -> Result:
     floor = (items - len(defective)) / items
     product = [defect for path, defect in found if role(path) != "test"]
     tests = [reworded(f"{defect} (test code)", defect) for path, defect in found if role(path) == "test"]
-    listed = [*product, *tests]
-    details = [*listed[:LISTED], *((f"and {len(listed) - LISTED} more",) if len(listed) > LISTED else ()), HINT]
+    details = [*listed([*product, *tests], LISTED), HINT]
     if product:
         return replace(
             Result.failed(f"{counted(len(product), 'defect')} in the repository's files", *details), floor=floor

@@ -85,6 +85,7 @@ from emptyproof.facts.settings import (
     file_reader,
     json_settings,
     matched_settings,
+    named_with,
     plain,
     settings,
     unreadable,
@@ -152,10 +153,7 @@ def _named_package(text: str) -> bool:
 
 def _pnpm_packages(text: str) -> tuple[str, ...]:
     """A pnpm-workspace.yaml's `packages:` globs (`!` excludes)."""
-    try:
-        declared = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return ()
+    declared = yaml_support.loaded(text)
     packages = declared.get("packages") if isinstance(declared, dict) else None
     return tuple(str(pattern) for pattern in packages) if isinstance(packages, list) else ()
 
@@ -743,16 +741,7 @@ BOTH = (Granularity.LINE, Granularity.BRANCH)
 
 def _named_config(name: str) -> Callable[[Command], list[str]]:
     """The `--config` file a `name` command gives, relative to the project."""
-
-    def named(command: Command) -> list[str]:
-        argv = resolved(command)
-        return (
-            [joined(command.directory, path) for path in option_values(argv, "--config", "-c")]
-            if program(argv) == name
-            else []
-        )
-
-    return named
+    return named_with({name}, "--config", "-c")
 
 
 def _runner_settings(

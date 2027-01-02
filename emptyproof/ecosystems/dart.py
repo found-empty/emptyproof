@@ -23,7 +23,15 @@ from emptyproof.facts.dependencies import Lock, PackageManager, lockfile_reader,
 from emptyproof.facts.expansion import Action
 from emptyproof.facts.formatting import Enforcement, format_tool, formatted
 from emptyproof.facts.outputs import directory_output
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.shell import split_words
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Condition, Run, defined_by, starts, when
@@ -176,11 +184,10 @@ WARNINGS = Practice(
         searched="analysis_options.yaml and CI configuration",
     ),
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=DART,
-    requirements=always(required(FATAL_INFOS, in_files=False)),
-    words=Wording(kind="warnings as errors", hint="run dart analyze --fatal-infos (or flutter analyze) in CI"),
+WARNINGS_AS_ERRORS = errors_practice(
+    DART,
+    always(required(FATAL_INFOS, in_files=False)),
+    hint="run dart analyze --fatal-infos (or flutter analyze) in CI",
 )
 
 DART_ANALYZE = analyzer(

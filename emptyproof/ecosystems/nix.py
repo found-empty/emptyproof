@@ -18,7 +18,7 @@ from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.jobs import Job
 from emptyproof.facts.manifests import Unreadable, nested, read_toml
 from emptyproof.facts.outputs import BuildOutput, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Requirement, Wording, always
+from emptyproof.facts.practices import Practice, PracticeName, Requirement, Wording, always, errors_practice
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Run, defined_by, starts, when
 
@@ -211,7 +211,6 @@ DEADNIX = analyzer(
     name="deadnix",
     languages=NIX,
     how="deadnix --fail .",
-    analyses=when(starts(("deadnix",)), analysed),
 )
 STATIX_RUNS = Requirement(name="statix", tools=("statix",))
 DEADNIX_RUNS = Requirement(name="deadnix", tools=("deadnix",))
@@ -231,15 +230,11 @@ WARNINGS = Practice(
         hint="run statix check and deadnix over the expressions in CI (nix run nixpkgs#statix -- check .)",
     ),
 )
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=NIX,
-    requirements=always(STATIX_FAILS, DEADNIX_FAILS),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration",
-        hint="run statix check (which fails on any finding) and deadnix --fail in CI",
-    ),
+WARNINGS_AS_ERRORS = errors_practice(
+    NIX,
+    always(STATIX_FAILS, DEADNIX_FAILS),
+    searched="CI configuration",
+    hint="run statix check (which fails on any finding) and deadnix --fail in CI",
 )
 
 

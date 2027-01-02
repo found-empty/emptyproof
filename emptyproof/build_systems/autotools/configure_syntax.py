@@ -9,11 +9,10 @@ code splits into statements at line ends and `;` outside quotes.
 
 from __future__ import annotations
 
-import bisect
 import re
 from dataclasses import dataclass
 
-from emptyproof.parsing import IDENTIFIER, Problem, Span
+from emptyproof.parsing import IDENTIFIER, Lines, Problem, Span
 
 # Autoconf's macro families, which are calls even without parentheses (`AC_PROG_CC`).
 _FAMILY = re.compile(r"(?:A[CMSXU]|LT|PKG|gl|m4|_A[CM])_\w+")
@@ -24,16 +23,16 @@ class Source:
     """A file's text, and where each of its lines starts."""
 
     text: str
-    starts: tuple[int, ...]
+    lines: Lines
 
     @staticmethod
     def of(text: str) -> Source:
-        return Source(text, (0, *(match.end() for match in re.finditer("\n", text))))
+        return Source(text, Lines(text))
 
     def span(self, start: int, end: int) -> Span:
-        line = bisect.bisect_right(self.starts, start)
-        end_line = bisect.bisect_right(self.starts, max(start, end - 1))
-        return Span(line, start - self.starts[line - 1] + 1, end_line, end - self.starts[end_line - 1] + 1)
+        """From `start` to `end`; one that ends with its line's end ends on that line."""
+        end_line = self.lines.line(max(start, end - 1))
+        return Span(*self.lines.position(start), end_line, end - self.lines.starts[end_line - 1] + 1)
 
 
 @dataclass(frozen=True, slots=True)

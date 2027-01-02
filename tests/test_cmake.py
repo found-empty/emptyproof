@@ -699,7 +699,7 @@ class FileTests(unittest.TestCase):
             for fact in _listed("set(A 1)", "if(A)")
             if isinstance(fact, Unknown)
         ]
-        reason = "line 2: if() is never closed with endif()"
+        reason = "if() is never closed with endif()"
         self.assertEqual(unknowns, [("the CMake file CMakeLists.txt", reason, "CMakeLists.txt:2")])
         with mock.patch.object(evaluation, "MOST_COMMANDS", 3):
             [note] = (fact for fact in _listed(*["set(A 1)"] * 5) if isinstance(fact, PartlyRead))
@@ -1284,8 +1284,8 @@ class PresetTests(unittest.TestCase):
         second = {"configurePresets": [{"name": "dev", "cacheVariables": {"B": "2"}}]}
         files = {"broken/CMakePresets.json": "{", "a/CMakePresets.json": json.dumps(first)}
         facts = list(preset_facts({**files, "b/CMakePresets.json": json.dumps(second)}))
-        reason = "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
-        broken = Origin(path="broken/CMakePresets.json")
+        reason = "Expecting property name enclosed in double quotes"
+        broken = Origin(path="broken/CMakePresets.json", span=Span(1, 2))
         unknown = Unknown(origin=broken, subject="the CMake presets", reason=reason, hides="settings", tools=("CMake",))
         self.assertEqual([fact for fact in facts if isinstance(fact, Unknown)], [unknown])
         placed = [(fact.origin.path, fact.origin.at, fact.value) for fact in facts if isinstance(fact, BuildSetting)]
@@ -1367,7 +1367,7 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(
             replace(unknown, reason=""),
             Unknown(
-                origin=Origin(path="CMakePresets.json"),
+                origin=Origin(path="CMakePresets.json", span=Span(1, 2)),
                 subject="the CMake presets",
                 reason="",
                 hides="settings",
@@ -1485,7 +1485,7 @@ class CustomTargetTests(unittest.TestCase):
 
     def test_a_cmake_script_that_cannot_be_evaluated_is_unknown(self) -> None:
         scripts = {
-            "if(A)\n": "line 1: if() is never closed with endif()",
+            "if(A)\n": "if() is never closed with endif()",
             "set(A 1)\n" * 5: "evaluation stopped after 3",
         }
         for script, reason in scripts.items():

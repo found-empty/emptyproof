@@ -5,9 +5,7 @@ Unlike languages, they are also recognised in configuration directories (`.githu
 
 from __future__ import annotations
 
-import json
 import re
-import tomllib
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 from xml.parsers import expat
@@ -61,24 +59,12 @@ def _parse_json(path: str, data: bytes) -> None:
         return
     try:
         load_json(text)
-    except json.JSONDecodeError as error:
-        raise ParseError(error.msg, error.lineno, error.colno) from error
     except RecursionError:
         check_json(text)
 
 
-# The position tomllib writes into its message (Python 3.14 also sets `lineno` and `colno`).
-_TOML_POSITION = re.compile(r" \(at line (\d+), column (\d+)\)$")
-
-
 def _parse_toml(_path: str, data: bytes) -> None:
-    try:
-        load_toml(decoded(data))
-    except tomllib.TOMLDecodeError as error:
-        message, position = str(error), _TOML_POSITION.search(str(error))
-        if position is None:
-            raise ParseError(message) from error
-        raise ParseError(message[: position.start()], int(position[1]), int(position[2])) from error
+    load_toml(decoded(data))
 
 
 def _parse_yaml(_path: str, data: bytes) -> None:

@@ -19,6 +19,7 @@ from emptyproof.facts.suppressions import FILE, Disabled, Suppression, Suppressi
 from emptyproof.facts.tools import known_tools
 from emptyproof.questions.reach import product_files
 from emptyproof.test_idioms import TestCode
+from emptyproof.words import listed
 
 # Breaches named in a result's details; the rest are counted.
 _SHOWN = 5
@@ -204,8 +205,7 @@ def breached(
     if not breaching:
         return result
     found = tuple(said for _, said in breaching)
-    more = len(found) - _SHOWN
-    said = (*found[:_SHOWN], *([f"and {more} more"] if more > 0 else ()))
+    said = listed(found, _SHOWN)
     message = f"{result.message}, but {_faults(found)}"
     # A breaching file's lines fill nothing; the rest keep what they fill (an unknown: what the known facts earn, #932).
     lines = {source.path: source.lines for source in product_files(language, unit, facts, auxiliary=auxiliary)}

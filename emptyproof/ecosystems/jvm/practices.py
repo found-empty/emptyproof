@@ -18,6 +18,7 @@ from emptyproof.facts.practices import (
     Wording,
     always,
     ci_texts,
+    errors_practice,
     required,
     requirement_reader,
 )
@@ -123,16 +124,12 @@ KOTLIN_WARNINGS_PRACTICE = Practice(
 
 
 # javac and kotlinc only: groovyc cannot make warnings errors.
-WARNINGS_AS_ERRORS = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=frozenset({JAVA, KOTLIN}),
-    requirements=always(*_JVM_WARNINGS_AS_ERRORS),
+WARNINGS_AS_ERRORS = errors_practice(
+    frozenset({JAVA, KOTLIN}),
+    always(*_JVM_WARNINGS_AS_ERRORS),
     any_one=True,
     reads=(JVM_WARNING_SETTINGS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="the Maven or Gradle build, or CI configuration",
-        hint="set maven-compiler-plugin's <failOnWarning>true</failOnWarning>, or add -Werror to javac's compilerArgs "
-        "(Kotlin: allWarningsAsErrors = true)",
-    ),
+    searched="the Maven or Gradle build, or CI configuration",
+    hint="set maven-compiler-plugin's <failOnWarning>true</failOnWarning>, or add -Werror to javac's compilerArgs "
+    "(Kotlin: allWarningsAsErrors = true)",
 )

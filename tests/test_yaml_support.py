@@ -5,6 +5,7 @@ from unittest import mock
 
 from emptyproof import yaml_support
 from emptyproof.parsing import Span
+from emptyproof.yaml_support import _error
 
 
 class YamlSupportTests(unittest.TestCase):
@@ -22,10 +23,12 @@ class YamlSupportTests(unittest.TestCase):
             yaml_support.check_documents("a: 1")
         self.assertEqual(str(raised.exception), yaml_support.MISSING_MESSAGE)
 
-    def test_invalid_yaml_is_reported_on_one_line(self) -> None:
-        with self.assertRaises(yaml_support.YamlError) as raised:
-            yaml_support.load("a: [unclosed\n")
-        self.assertNotIn("\n", str(raised.exception))
+    def test_invalid_yaml_is_its_problem_alone_at_its_place_however_it_is_read(self) -> None:
+        for read in (yaml_support.load, yaml_support.load_pairs, yaml_support.check_documents):
+            with self.subTest(read=read.__name__), self.assertRaises(yaml_support.YamlError) as raised:
+                read("a: [unclosed\n")
+            problem = "expected ',' or ']', but got '<stream end>'"
+            self.assertEqual((raised.exception.message, raised.exception.span), (problem, Span(2, 1)))
 
     def test_an_escape_past_the_last_character_is_a_yaml_error_not_a_crash(self) -> None:
         """PyYAML passes `\\U99999999` to chr(), which raises ValueError (found by fuzzing)."""
@@ -206,3 +209,36 @@ class TabTests(unittest.TestCase):
         for text in ("a:\n\tb: 1\n", "\ta: 1\n"):
             with self.subTest(text=text), self.assertRaises(yaml_support.YamlError):
                 yaml_support.load(text)
+
+
+class ErrorTests(unittest.TestCase):
+    """What a text that is not YAML is said to be: the parser's problem alone, on one line."""
+
+    def test_the_problem_is_said_or_else_its_context_or_else_the_whole_error_on_one_line(self) -> None:
+        import yaml
+
+        for error, message in (
+            (yaml.MarkedYAMLError(context="while x", problem="bad"), "bad"),
+            (yaml.MarkedYAMLError(context="while x", note="a note"), "while x"),
+            (yaml.YAMLError("a\nb"), "a b"),
+            (RecursionError(), yaml_support.NESTED_MESSAGE),
+        ):
+            with self.subTest(message=message):
+                found = _error(error)
+                self.assertEqual((found.message, found.span), (message, None))
+
+
+class LoadPairsTests(unittest.TestCase):
+    def test_what_is_no_mapping_is_the_document_itself(self) -> None:
+        self.assertIsNone(yaml_support.load_pairs(""))
+        self.assertEqual(yaml_support.load_pairs("- a\n"), ["a"])
+
+    def test_keys_and_values_are_read_whole(self) -> None:
+        self.assertEqual(
+            yaml_support.load_pairs("? [1, 2]\n: {b: [3]}\na: 1\na: 2\n"), [([1, 2], {"b": [3]}), ("a", 1), ("a", 2)]
+        )
+
+    def test_without_pyyaml_it_says_what_is_missing(self) -> None:
+        with mock.patch.object(yaml_support, "_yaml", None), self.assertRaises(yaml_support.YamlError) as raised:
+            yaml_support.load_pairs("a: 1\n")
+        self.assertEqual(raised.exception.message, yaml_support.MISSING_MESSAGE)

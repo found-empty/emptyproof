@@ -20,7 +20,7 @@ from unittest import mock
 from emptyproof.checks.data_wellformed import data_wellformed
 from emptyproof.core import Status
 from emptyproof.ecosystems import file_formats
-from emptyproof.ecosystems.file_formats import FILE_FORMATS, LFS_POINTER, PARSERS
+from emptyproof.ecosystems.file_formats import FILE_FORMATS, LFS_POINTER, PARSERS, _delimited
 from emptyproof.facts.structure import SourceFile
 from emptyproof.parsing import ParseError
 from tests.support import make_context, temp_project
@@ -230,8 +230,8 @@ class UnsoundFileTests(unittest.TestCase):
         self._says("source.tar", b"x" * 1024, "a broken tar archive")
         self._says("source.tar", bytes(512) + b"x" * 512, "a broken tar archive: no member could be read")
         self._says("cache.sqlite", b"SQLite format 3\x00" + b"\xff" * 200, "its integrity check fails")
-        self._says("tox.ini", b"[tox]\n= value\n", "not INI at line 2")
-        self._says(".editorconfig", b"root = true\n= value\n", "not INI at line 2")
+        self._says("tox.ini", b"[tox]\n= value\n", "not INI")
+        self._says(".editorconfig", b"root = true\n= value\n", "not INI")
 
     def test_an_ini_problem_names_its_line_in_the_file(self) -> None:
         """A file that may start with settings is read after a section added above it: the line is the file's own."""
@@ -243,7 +243,7 @@ class UnsoundFileTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ParseError) as raised:
                 PARSERS[file_formats.format_of(path) or ""].parse(path, data)
             self.assertEqual(raised.exception.line, line)
-            self.assertIn(f"line {line}", raised.exception.message)
+            self.assertNotIn("line", raised.exception.message)
 
     def test_a_riff_file_shorter_than_it_says(self) -> None:
         longer = WEBP[:4] + struct.pack("<I", len(WEBP) + 100) + WEBP[8:]
@@ -302,13 +302,44 @@ class UnsoundFileTests(unittest.TestCase):
         self._says("cert.pem", b"-----BEGIN CERTIFICATE-----\nTUlJQg==\n", "BEGIN CERTIFICATE has no END")
         self._says("cert.pem", b"-----BEGIN CERTIFICATE-----\n!!!\n-----END CERTIFICATE-----\n", "not base64")
         self._says("cert.pem", b"no blocks\n", "no PEM block")
-        self._says(".gitmodules", b'[submodule "lib"\n\tpath = lib\n', "line 1")
+        self._says(".gitmodules", b'[submodule "lib"\n\tpath = lib\n', "no section header")
         self._says("setup.cfg", b"name = app\n", "no section header")
         self._says("Info.plist", b"<plist><dict><key>a</key></plist>", "not a property list")
-        self._says("table.csv", b"a,b\n1,2,3\n", "line 2 has 3 fields, the header 2")
-        self._says("table.tsv", b"a\tb\n1\n", "line 2 has 1 field, the header 2")
+        self._says("table.csv", b"a,b\n1,2,3\n", "3 fields, the header 2")
+        self._says("table.tsv", b"a\tb\n1\n", "1 field, the header 2")
         self._says("icon.svg", b"<svg>", "no element found")
         self._says("table.csv", b'a,b\n"1,2\n', "not CSV")
+
+
+class DelimitedTests(unittest.TestCase):
+    """The CSV and TSV parser, made anew: the one in `PARSERS` was made before any test ran."""
+
+    def _problem(self, delimiter: str, data: bytes) -> tuple[str, int | None] | None:
+        try:
+            _delimited(delimiter)("table", data)
+        except ParseError as error:
+            return error.message, error.line
+        return None
+
+    def test_every_record_has_as_many_fields_as_the_header(self) -> None:
+        self.assertIsNone(self._problem(",", b"a,b\n1,2\n3,4\n"))
+        self.assertIsNone(self._problem("\t", b"a\tb\n1\t2\n"))
+        self.assertEqual(self._problem(",", b"a,b\n1,2\n1,2,3\n"), ("3 fields, the header 2", 3))
+        self.assertEqual(self._problem("\t", b"a\tb\n1\n"), ("1 field, the header 2", 2))
+        self.assertEqual(self._problem(",", b"a\tb\n1,2\n"), ("2 fields, the header 1", 2))
+
+    def test_an_empty_line_is_no_record_and_an_empty_file_has_no_header_to_miss(self) -> None:
+        self.assertIsNone(self._problem(",", b""))
+        self.assertIsNone(self._problem(",", b"a,b\n\n1,2\n"))
+        self.assertEqual(self._problem(",", b"\n1,2\n"), ("2 fields, the header 0", 2))
+
+    def test_a_quoted_field_may_hold_a_line_break_and_one_left_open_is_not_csv(self) -> None:
+        self.assertIsNone(self._problem(",", b'a,b\n"1\r\n2",3\n'))
+        self.assertEqual(self._problem(",", b'a,b\n1,2\n"3,4\n'), ("not CSV: unexpected end of data", 3))
+
+    def test_bytes_that_are_not_utf_8_are_read_as_latin_1(self) -> None:
+        self.assertIsNone(self._problem(",", "nom,montant\ncaf\u00e9,3\n".encode("cp1252")))
+        self.assertEqual(self._problem(",", b"a,b\n\xe9\n"), ("1 field, the header 2", 2))
 
 
 class RealWorldTests(unittest.TestCase):

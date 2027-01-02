@@ -9,10 +9,7 @@ from emptyproof.core import Result
 from emptyproof.policy import files
 from emptyproof.questions import Answer
 from emptyproof.questions.declaration import DeclarationAnswer
-
-
-def _files(count: int, format_: str) -> str:
-    return f"{count} {format_} file{'s' * (count != 1)}"
+from emptyproof.words import counted
 
 
 def _own(count: int) -> str:
@@ -21,23 +18,24 @@ def _own(count: int) -> str:
 
 def judge_schema_declared(answer: DeclarationAnswer, *, allow_unknown: bool) -> Result:
     """Every judged schema declares what its format asks (`what`); never unknown, since the schemas are read here."""
+    file = f"{answer.language} file"
     if answer.answer is Answer.IMPOSSIBLE:
-        return Result.skipped(f"no {answer.language} file declares anything")
+        return Result.skipped(f"no {file} declares anything")
     noted = tuple(f"test data, not judged: {problem}" for problem in answer.test_problems)
     if answer.problems:
         paths = dict.fromkeys(problem.rsplit(": no ", 1)[0] for problem in answer.problems)
         undeclared = len(paths)
         verb = "does" if undeclared == 1 else "do"
-        message = f"{_files(undeclared, answer.language)} {verb} not declare {_own(undeclared)} {answer.what}"
+        message = f"{counted(undeclared, file)} {verb} not declare {_own(undeclared)} {answer.what}"
         declare = f"declare {answer.what} in {files(paths)}"
         return Result.failed(message, *answer.problems, *answer.outdated, declare, *noted)
     if not answer.declared:
-        return Result.passed(f"no {answer.language} file to judge", *noted)
+        return Result.passed(f"no {file} to judge", *noted)
     count = len(answer.declared)
-    message = f"{_files(count, answer.language)} declare{'s' * (count == 1)} {_own(count)} {answer.what}"
+    message = f"{counted(count, file)} declare{'s' * (count == 1)} {_own(count)} {answer.what}"
     if answer.outdated:
         old = len(answer.outdated)
-        superseded = f"{_files(old, answer.language)} declare{'s' * (old == 1)} a superseded {answer.what.split()[0]}"
+        superseded = f"{counted(old, file)} declare{'s' * (old == 1)} a superseded {answer.what.split()[0]}"
         dated = files(problem.split(": ")[0] for problem in answer.outdated)
         update = f"update {dated} to a current {answer.what.split()[0]}"
         return Result.warned(superseded, *answer.outdated, update, *noted, cause="core-only")

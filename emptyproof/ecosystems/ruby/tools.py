@@ -26,7 +26,14 @@ from emptyproof.facts.expansion import CommandExpander, Expansion, Launched, joi
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.limits import Rule, limiter, unlimited
 from emptyproof.facts.security import scanned, scanner
-from emptyproof.facts.settings import SettingsReader, file_reader, matched_settings, settings, yaml_settings
+from emptyproof.facts.settings import (
+    SettingsReader,
+    file_reader,
+    matched_settings,
+    settings,
+    settings_reader,
+    yaml_settings,
+)
 from emptyproof.facts.suppressions import Marker
 from emptyproof.facts.testing import TestFile, TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import (
@@ -116,9 +123,7 @@ def _lints(program_name: str, autocorrects: frozenset[str], tool: str) -> Claim:
     return analyses
 
 
-RUBOCOP_SETTINGS = SettingsReader(
-    name="RuboCop", files=(RUBOCOP_CONFIG,), read=lambda path, text: yaml_settings("RuboCop", path, text)
-)
+RUBOCOP_SETTINGS = settings_reader("RuboCop", (RUBOCOP_CONFIG,), yaml_settings)
 
 
 STANDARD_FILES = file_reader("Standard", (".standard.yml",))

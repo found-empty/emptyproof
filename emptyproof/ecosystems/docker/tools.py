@@ -12,11 +12,11 @@ from emptyproof.ecosystems.docker.dockerfile import Instruction, instructions
 from emptyproof.ecosystems.docker.files import dockerfiles
 from emptyproof.facts import Command, Fact, Facts, Origin, resolved
 from emptyproof.facts.analysis import analysed, analyzer
-from emptyproof.facts.arguments import has_option, option_values, program, starts_with
+from emptyproof.facts.arguments import has_option, option_values, starts_with
 from emptyproof.facts.audit import audited, auditor
 from emptyproof.facts.expansion import Action
 from emptyproof.facts.security import scanned, scanner
-from emptyproof.facts.settings import SettingsReader
+from emptyproof.facts.settings import SettingsReader, named_with
 from emptyproof.facts.tools import ABOVE_THRESHOLD, Run, combined, defined_by, starts, when
 from emptyproof.facts.updates import DOCKERFILE_IMAGES, BaseImage, Reused, versioned_image
 from emptyproof.tools.misconfiguration import misconfiguration_scanners
@@ -24,13 +24,8 @@ from emptyproof.tools.misconfiguration import misconfiguration_scanners
 # --- hadolint -------------------------------------------------------------------------------------------------------
 
 
-def _hadolint_configuration(command: Command) -> list[str]:
-    argv = resolved(command)
-    return option_values(argv, "--config", "-c") if program(argv) == "hadolint" else []
-
-
 HADOLINT_SETTINGS = SettingsReader(
-    name="hadolint", files=(".hadolint.yaml", ".hadolint.yml"), named_by=_hadolint_configuration
+    name="hadolint", files=(".hadolint.yaml", ".hadolint.yml"), named_by=named_with({"hadolint"}, "--config", "-c")
 )
 # hadolint's `--failure-threshold`: it fails on findings of this severity and above (`info` by default, `style` below
 # it). `warning` and `error` let findings through; `none` and `ignore` never fail.

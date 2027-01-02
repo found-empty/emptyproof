@@ -19,10 +19,7 @@ _JOB = "pre-commit.ci"
 
 def _configured(text: str) -> bool:
     """Whether a pre-commit configuration has a `ci:` section."""
-    try:
-        document = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return False
+    document = yaml_support.loaded(text)
     return isinstance(document, Mapping) and "ci" in document
 
 

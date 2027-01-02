@@ -20,12 +20,20 @@ from emptyproof.facts.audit import audited, auditor
 from emptyproof.facts.axes import ToolchainAxis, toolchain_versions
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
 from emptyproof.facts.dependencies import Declared, PackageManager, lockfile_reader, manifest_reader
-from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Script, joined
+from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Script, fixed_runs, joined
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.jobs import Job
 from emptyproof.facts.licenses import declared_license_reader
 from emptyproof.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
-from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
+from emptyproof.facts.practices import (
+    Practice,
+    PracticeName,
+    Wording,
+    always,
+    errors_practice,
+    required,
+    requirement_reader,
+)
 from emptyproof.facts.security import scanned, scanner
 from emptyproof.facts.settings import SettingsReader, file_reader, matched_settings
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -364,28 +372,19 @@ ERLANG_WARNINGS = Practice(
         searched="CI configuration or rebar.config",
     ),
 )
-ELIXIR_WARNINGS_AS_ERRORS_PRACTICE = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=ELIXIR_ONLY,
-    requirements=always(required(ELIXIR_WARNINGS_AS_ERRORS)),
+ELIXIR_WARNINGS_AS_ERRORS_PRACTICE = errors_practice(
+    ELIXIR_ONLY,
+    always(required(ELIXIR_WARNINGS_AS_ERRORS)),
     reads=(BEAM_COMPILER_OPTIONS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration or mix.exs",
-        hint="run mix compile --warnings-as-errors in CI, or set elixirc_options: [warnings_as_errors: true] in "
-        "mix.exs",
-    ),
+    searched="CI configuration or mix.exs",
+    hint="run mix compile --warnings-as-errors in CI, or set elixirc_options: [warnings_as_errors: true] in mix.exs",
 )
-ERLANG_WARNINGS_AS_ERRORS_PRACTICE = Practice(
-    name=PracticeName.WARNINGS_AS_ERRORS,
-    languages=ERLANG_ONLY,
-    requirements=always(required(ERLANG_WARNINGS_AS_ERRORS)),
+ERLANG_WARNINGS_AS_ERRORS_PRACTICE = errors_practice(
+    ERLANG_ONLY,
+    always(required(ERLANG_WARNINGS_AS_ERRORS)),
     reads=(BEAM_COMPILER_OPTIONS.name,),
-    words=Wording(
-        kind="warnings as errors",
-        searched="CI configuration or rebar.config",
-        hint="add warnings_as_errors to erl_opts in rebar.config",
-    ),
+    searched="CI configuration or rebar.config",
+    hint="add warnings_as_errors to erl_opts in rebar.config",
 )
 
 
@@ -473,7 +472,7 @@ SECURITY_SCANNERS = (
     SOBELOW,
     *multi_language_scanners(BEAM_LANGUAGES),
 )
-SOBELOW_ACTION = Action(name="sobelow/action", runs=lambda _inputs: (("mix", "sobelow", "--exit"),))
+SOBELOW_ACTION = Action(name="sobelow/action", runs=fixed_runs(("mix", "sobelow", "--exit")))
 
 # mix_audit checks Hex advisories (`mix hex.audit` only retired packages); nothing audits rebar.lock.
 MIX_AUDIT = auditor(
