@@ -18,11 +18,13 @@ from emptyproof.facts.settings import (
     settings_facts,
     settings_reader,
     toml_settings,
+    xml_root,
     yaml_settings,
 )
 from emptyproof.facts.structure import SourceFile
 from emptyproof.facts.tools import settings_read
 from emptyproof.facts.versions import DeclaredVersion, declared_version_reader
+from emptyproof.parsing import Span
 from emptyproof.questions import known_questions
 from tests.support import github_job, make_context, temp_project
 
@@ -423,3 +425,23 @@ class SettingsReadTests(unittest.TestCase):
 
         self.assertEqual(read("sub/"), ["ruff.toml", "sub/ruff.toml"])
         self.assertEqual(read(None), ["ruff.toml"])
+
+
+_NO_SECTION = "no section header before its first setting"
+
+
+class UnreadableSettingsTests(unittest.TestCase):
+    def test_a_file_that_does_not_parse_says_why_and_where_in_every_format(self) -> None:
+        for name, found, reason, span in (
+            ("TOML", toml_settings("t", "x", "a = 1\nb = = 2\n"), "Invalid value", Span(2, 5)),
+            ("JSON", json_settings("t", "x", '{"a": 1,\n "b": }\n'), "Expecting value", Span(2, 7)),
+            ("JSONC", json_settings("t", "x", '{// one\n "b": }\n', comments=True), "Expecting value", Span(2, 7)),
+            ("XML", [xml_root("t", "x", "<a>\n<b></a>\n")], "mismatched tag", Span(2, 6)),
+            ("INI", ini_settings("t", "x", "[a]\nb = 1\n= 2\n", str), "not INI", Span(3)),
+            ("INI, no section", ini_settings("t", "x", "\nb = 1\n", str), _NO_SECTION, Span(2)),
+            ("INI, a section twice", ini_settings("t", "x", "[a]\n[b]\n[a]\n", str), "'a' is given twice", Span(3)),
+            ("INI, a key twice", ini_settings("t", "x", "[a]\nb = 1\nb = 2\n", str), "'b' is given twice", Span(3)),
+        ):
+            with self.subTest(name):
+                said = [(fact.reason, fact.origin.span) for fact in found if isinstance(fact, Unknown)]
+                self.assertEqual(said, [(reason, span)])

@@ -6,7 +6,6 @@ changes. Each schema should name its dialect and `$id`; a dialect older than 201
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
@@ -29,6 +28,7 @@ from emptyproof.facts.schema import (
     validator,
 )
 from emptyproof.facts.tools import Condition, Run, Tool, all_of, any_of, combined, defined_by, starts, when
+from emptyproof.parsing import ParseError
 from emptyproof.tools.prettier import prettier_tool
 
 JSON_SCHEMA = "JSON Schema"
@@ -72,7 +72,7 @@ def _read_schema(text: str) -> Declaration | None:
     """A schema's dialect (`$schema`) and `$id` (`id` in draft-04 and before); None unless it parses as an object."""
     try:
         schema = load_json(text)
-    except (json.JSONDecodeError, RecursionError):
+    except (ParseError, RecursionError):
         return None
     if not isinstance(schema, dict):
         return None

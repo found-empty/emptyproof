@@ -54,6 +54,11 @@ class Problem:
     span: Span | None = None
 
 
+def where(error: Exception) -> Span | None:
+    """Where a file went wrong, when `error` is a parser's and says."""
+    return error.span if isinstance(error, ParseError) else None
+
+
 def _never(_line: str) -> bool:
     return False
 

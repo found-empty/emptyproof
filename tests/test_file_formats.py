@@ -230,8 +230,8 @@ class UnsoundFileTests(unittest.TestCase):
         self._says("source.tar", b"x" * 1024, "a broken tar archive")
         self._says("source.tar", bytes(512) + b"x" * 512, "a broken tar archive: no member could be read")
         self._says("cache.sqlite", b"SQLite format 3\x00" + b"\xff" * 200, "its integrity check fails")
-        self._says("tox.ini", b"[tox]\n= value\n", "not INI at line 2")
-        self._says(".editorconfig", b"root = true\n= value\n", "not INI at line 2")
+        self._says("tox.ini", b"[tox]\n= value\n", "not INI")
+        self._says(".editorconfig", b"root = true\n= value\n", "not INI")
 
     def test_an_ini_problem_names_its_line_in_the_file(self) -> None:
         """A file that may start with settings is read after a section added above it: the line is the file's own."""
@@ -243,7 +243,7 @@ class UnsoundFileTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ParseError) as raised:
                 PARSERS[file_formats.format_of(path) or ""].parse(path, data)
             self.assertEqual(raised.exception.line, line)
-            self.assertIn(f"line {line}", raised.exception.message)
+            self.assertNotIn("line", raised.exception.message)
 
     def test_a_riff_file_shorter_than_it_says(self) -> None:
         longer = WEBP[:4] + struct.pack("<I", len(WEBP) + 100) + WEBP[8:]
@@ -302,7 +302,7 @@ class UnsoundFileTests(unittest.TestCase):
         self._says("cert.pem", b"-----BEGIN CERTIFICATE-----\nTUlJQg==\n", "BEGIN CERTIFICATE has no END")
         self._says("cert.pem", b"-----BEGIN CERTIFICATE-----\n!!!\n-----END CERTIFICATE-----\n", "not base64")
         self._says("cert.pem", b"no blocks\n", "no PEM block")
-        self._says(".gitmodules", b'[submodule "lib"\n\tpath = lib\n', "line 1")
+        self._says(".gitmodules", b'[submodule "lib"\n\tpath = lib\n', "no section header")
         self._says("setup.cfg", b"name = app\n", "no section header")
         self._says("Info.plist", b"<plist><dict><key>a</key></plist>", "not a property list")
         self._says("table.csv", b"a,b\n1,2,3\n", "line 2 has 3 fields, the header 2")

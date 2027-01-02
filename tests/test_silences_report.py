@@ -251,7 +251,7 @@ class EdgeTests(unittest.TestCase):
         self.assertEqual(
             shown,
             "Silences: 0, reaching 0 of 3 lines\n\nNot read (silences there are not listed):\n"
-            f"  ruff.toml: the ruff settings: {unread.reason}\n\nTotals (a file's lines count once):\n"
+            f"  ruff.toml:1: the ruff settings: {unread.reason}\n\nTotals (a file's lines count once):\n"
             "  product: 0 silences reach 0 of 3 lines\n",
         )
 

@@ -158,7 +158,7 @@ class DataWellformedTests(unittest.TestCase):
         error.args = ("unreadable",)
         loads = tomllib.loads
         with mock.patch(
-            "emptyproof.ecosystems.data.tomllib.loads",
+            "emptyproof.facts.manifests.tomllib.loads",
             side_effect=lambda text, **options: _raise(error) if text.rstrip() == "x = 1" else loads(text, **options),
         ):
             self.assert_fails({"a.toml": "x = 1\n"}, "a.toml: unreadable")

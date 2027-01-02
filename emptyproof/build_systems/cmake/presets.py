@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import posixpath
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ from emptyproof.facts.build import BuildSetting
 from emptyproof.facts.conditions import ALWAYS, NEVER, Condition, both, either, negated, requiring
 from emptyproof.facts.manifests import load_json
 from emptyproof.facts.paths import joined
+from emptyproof.parsing import ParseError, where
 
 PRESET_FILES = ("CMakePresets.json", "CMakeUserPresets.json")
 _HOST = "${hostSystemName}"
@@ -114,9 +114,9 @@ def preset_facts(files: Mapping[str, str]) -> Iterator[Fact]:
     for path, text in files.items():
         try:
             found = _presets(text)
-        except (json.JSONDecodeError, AttributeError) as error:
+        except (ParseError, AttributeError) as error:
             yield Unknown(
-                origin=Origin(path=path),
+                origin=Origin(path=path, span=where(error)),
                 subject="the CMake presets",
                 reason=str(error),
                 hides="settings",
@@ -151,7 +151,7 @@ def preset_build_types(command: Command, read: Callable[[str], str | None]) -> f
         text = read(joined(command.directory, name))
         try:
             presets |= _presets(text) if text is not None else {}
-        except (json.JSONDecodeError, AttributeError):  # the presets are unknown: Unknown facts say why
+        except (ParseError, AttributeError):  # the presets are unknown: Unknown facts say why
             return frozenset()
     found = _variables(named[0], presets).get("CMAKE_BUILD_TYPE")
     return build_type_kinds(found) if found else frozenset()

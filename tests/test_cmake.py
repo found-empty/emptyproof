@@ -1284,8 +1284,8 @@ class PresetTests(unittest.TestCase):
         second = {"configurePresets": [{"name": "dev", "cacheVariables": {"B": "2"}}]}
         files = {"broken/CMakePresets.json": "{", "a/CMakePresets.json": json.dumps(first)}
         facts = list(preset_facts({**files, "b/CMakePresets.json": json.dumps(second)}))
-        reason = "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
-        broken = Origin(path="broken/CMakePresets.json")
+        reason = "Expecting property name enclosed in double quotes"
+        broken = Origin(path="broken/CMakePresets.json", span=Span(1, 2))
         unknown = Unknown(origin=broken, subject="the CMake presets", reason=reason, hides="settings", tools=("CMake",))
         self.assertEqual([fact for fact in facts if isinstance(fact, Unknown)], [unknown])
         placed = [(fact.origin.path, fact.origin.at, fact.value) for fact in facts if isinstance(fact, BuildSetting)]
@@ -1367,7 +1367,7 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(
             replace(unknown, reason=""),
             Unknown(
-                origin=Origin(path="CMakePresets.json"),
+                origin=Origin(path="CMakePresets.json", span=Span(1, 2)),
                 subject="the CMake presets",
                 reason="",
                 hides="settings",

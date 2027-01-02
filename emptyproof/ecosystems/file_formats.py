@@ -31,7 +31,7 @@ from pathlib import PurePosixPath
 from emptyproof import policy_tables
 from emptyproof.ecosystems.data import parse_xml
 from emptyproof.ecosystems.model import Ecosystem
-from emptyproof.facts.manifests import ini_parser
+from emptyproof.facts.manifests import ini_error, ini_parser
 from emptyproof.facts.wellformed import ParseError, Parser, decoded
 
 PNG, JPEG, GIF, BMP, ICO, WEBP, SVG = "PNG", "JPEG", "GIF", "BMP", "ICO", "WebP", "SVG"
@@ -378,16 +378,11 @@ def _read_ini(text: str) -> None:
 
 
 def _parse_ini(path: str, data: bytes) -> None:
-    text = decoded(data)
-    if PurePosixPath(path).name not in _SECTIONED:
-        text = _PREAMBLE + text
+    preamble = PurePosixPath(path).name not in _SECTIONED
     try:
-        _read_ini(text)
-    except configparser.MissingSectionHeaderError as error:
-        raise ParseError(f"line {error.lineno}: no section header before its first setting", error.lineno) from error
+        _read_ini(_PREAMBLE * preamble + decoded(data))
     except configparser.ParsingError as error:
-        line = error.errors[0][0] - (PurePosixPath(path).name not in _SECTIONED)
-        raise ParseError(f"not INI at line {line}", line) from error
+        raise ini_error(error, preamble) from error
 
 
 def _delimited(delimiter: str) -> Callable[[str, bytes], None]:

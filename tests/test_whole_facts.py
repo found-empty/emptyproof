@@ -451,9 +451,9 @@ class XmlAndProfileReaderTests(unittest.TestCase):
             list(_read_checkstyle("c.xml", "<module")),
             [
                 Unknown(
-                    origin=Origin(path="c.xml"),
+                    origin=Origin(path="c.xml", span=Span(1, 1)),
                     subject="the Checkstyle settings",
-                    reason="unclosed token: line 1, column 0",
+                    reason="unclosed token",
                     hides="settings",
                     tools=("Checkstyle",),
                 )

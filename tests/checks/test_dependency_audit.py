@@ -156,7 +156,7 @@ class UnreadManifestTests(unittest.TestCase):
         self.assertEqual(
             result.message, "whether CI audits the dependencies is unknown: some of what it runs could not be read"
         )
-        self.assertIn("(pyproject.toml)", result.details[0])
+        self.assertIn("(pyproject.toml:1:9)", result.details[0])
         [answer] = dependency_audit_answers("Python", project_facts({**self.UNREAD, **_steps({"run": "pytest"})})).units
         self.assertEqual(answer.as_dict()["unreadable"], list(answer.unreadable))
         self.assertEqual(len(answer.unreadable), 1)
@@ -167,7 +167,7 @@ class UnreadManifestTests(unittest.TestCase):
         jobs = {"t": {"steps": [{"run": "pytest"}]}, "r": {"uses": "some/org/.github/workflows/audit.yml@v1"}}
         result = run_as(self, dependency_audit, {**self.UNREAD, GITHUB_WORKFLOW: json.dumps({"jobs": jobs})}, PYTHON)
         self.assertEqual(result.status, Status.UNKNOWN)
-        self.assertIn("(pyproject.toml)", result.details[0])
+        self.assertIn("(pyproject.toml:1:9)", result.details[0])
         self.assertIn("some/org/.github/workflows/audit.yml@v1", result.details[1])
 
     def test_a_language_no_tool_audits_has_no_manifest_to_name(self) -> None:

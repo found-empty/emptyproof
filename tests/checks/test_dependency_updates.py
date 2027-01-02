@@ -136,7 +136,7 @@ class UnitsTests(unittest.TestCase):
         self.assertEqual(
             result.message, "whether the dependencies are updated is unknown: some of what it runs could not be read"
         )
-        self.assertIn("(pyproject.toml)", result.details[0])
+        self.assertIn("(pyproject.toml:1:9)", result.details[0])
         allowed = run(unread, Options(allow_unknown=True))
         self.assertEqual(allowed, Result.skipped("no dependencies are declared, so there are none to update"))
         self.assertEqual(run({"a.py": "x = 1\n"}), allowed)

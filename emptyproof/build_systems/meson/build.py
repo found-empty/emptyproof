@@ -88,7 +88,7 @@ _WRAP_SECTIONS: list[str] = policy_tables.load("fetches")["wraps"]["sections"]
 
 def _wrap_fetches(origin: Origin, text: str) -> Iterator[Fetched]:
     """What a wrap fetches: its `[wrap-git]` repository at its revision, or its `[wrap-file]` archive."""
-    sections = ini_sections(text, origin.path)
+    sections = ini_sections(text)
     for section in _WRAP_SECTIONS:
         if section in sections:
             yield from fetched_from(origin, "Meson wraps", PurePosixPath(origin.path).stem, sections[section])

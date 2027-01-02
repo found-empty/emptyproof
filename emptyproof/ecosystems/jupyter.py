@@ -6,7 +6,6 @@ and `.ipynb_checkpoints/` stays ignored. A Python project with notebooks uses bo
 
 from __future__ import annotations
 
-import json
 import re
 
 from emptyproof.ecosystems.model import Ecosystem
@@ -36,7 +35,7 @@ def code_cell_lines(data: bytes) -> int:
     it is no notebook."""
     try:
         notebook = load_json(decoded(data))
-    except (json.JSONDecodeError, ParseError):
+    except ParseError:
         return 0
     cells = notebook.get("cells") if isinstance(notebook, dict) else None
     sources = (
@@ -64,10 +63,7 @@ JUPYTER_ECOSYSTEM = Ecosystem(
 
 def _parse_notebook(_path: str, data: bytes) -> None:
     """A notebook is a JSON object with an integer `nbformat` and a list of `cells`."""
-    try:
-        notebook = load_json(decoded(data))
-    except json.JSONDecodeError as error:
-        raise ParseError(error.msg, error.lineno, error.colno) from error
+    notebook = load_json(decoded(data))
     if not isinstance(notebook, dict):
         raise ParseError("not a notebook: the document is not an object")
     if not isinstance(notebook.get("nbformat"), int):

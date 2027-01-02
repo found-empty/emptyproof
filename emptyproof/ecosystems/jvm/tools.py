@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import replace
-from xml.etree import ElementTree
 
 from emptyproof.ecosystems.jvm import (
     GRADLE_PLUGIN,
@@ -34,6 +33,7 @@ from emptyproof.facts.formatting import Enforcement, flagged, format_tool, forma
 from emptyproof.facts.settings import SettingsReader, matched_settings, settings, xml_element
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Claim, Run, defined_by, either, starts
+from emptyproof.parsing import ParseError
 from emptyproof.tools.audits import multi_ecosystem_audits
 
 # JUnit and TestNG annotate tests; Kotest specs extend a spec style.
@@ -89,7 +89,7 @@ def _read_maven_plugins(path: str, text: str) -> Iterator[Setting]:
     """Each plugin a POM declares with its bound goals (`plugin.<artifactId>`); regex-matched if the POM won't parse."""
     try:
         root = xml_element(text)
-    except ElementTree.ParseError:
+    except ParseError:
         blocks = ((_ARTIFACT.search(block), _GOAL.findall(block)) for block in _PLUGIN_BLOCK.findall(text))
         found = ((f"plugin.{artifact[1]}", tuple(goals)) for artifact, goals in blocks if artifact)
         yield from settings("Maven", path, found, heuristic=True)

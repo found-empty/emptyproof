@@ -18,6 +18,7 @@ from emptyproof.facts.dependencies import (
 from emptyproof.facts.manifests import ini_sections
 from emptyproof.facts.submodules import Submodule, foreign, read_submodules, submodules
 from emptyproof.facts.updates import Reused
+from emptyproof.parsing import ParseError, Span
 from emptyproof.questions.pinning import BRANCH, UNPINNED, pinning, ref_pin
 from tests.support import project_facts
 
@@ -50,6 +51,9 @@ CPM, DECLARE = "cpmaddpackage", "fetchcontent_declare"
 
 def _at(line: int, call: str) -> str:
     return f"CMakeLists.txt:{line}:1 ({call})"
+
+
+_NO_SECTION = "no section header before its first setting"
 
 
 class BuildSystemTests(unittest.TestCase):
@@ -138,8 +142,8 @@ class BuildSystemTests(unittest.TestCase):
         files = {"meson.build": "project('a', 'cpp')\n", "subprojects/fmt.wrap": "url = https://x/fmt.git\n"}
         unknown = [each for each in project_facts(files).of(Unknown) if each.origin.path == "subprojects/fmt.wrap"]
         self.assertEqual(
-            [each.reason for each in unknown],
-            ["File contains no section headers.\nfile: 'subprojects/fmt.wrap', line: 1\n'url = https://x/fmt.git\\n'"],
+            [(each.reason, each.origin.span) for each in unknown],
+            [(_NO_SECTION, Span(1))],
         )
 
     def test_bazel_repository_rules(self) -> None:
@@ -397,11 +401,10 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(ini_sections("[a]\nb\nc = d ; e\n"), {"a": {"b": "", "c": "d ; e"}})
         self.assertEqual(ini_sections("[a]\nc = d ; e\nf = g #h\n", comments=True), {"a": {"c": "d", "f": "g"}})
 
-    def test_ini_that_does_not_parse_names_its_source(self) -> None:
-        for arguments, source in ((("a = 1\n",), "<string>"), (("a = 1\n", "x.wrap"), "x.wrap")):
-            with self.subTest(source=source), self.assertRaises(ValueError) as raised:
-                ini_sections(*arguments)
-            self.assertIn(f"file: '{source}', line: 1", str(raised.exception))
+    def test_ini_that_does_not_parse_says_why_and_where(self) -> None:
+        with self.assertRaises(ParseError) as raised:
+            ini_sections("\na = 1\n")
+        self.assertEqual((raised.exception.message, raised.exception.span), (_NO_SECTION, Span(2)))
 
     def test_a_reference_s_pin_is_said_without_its_verb(self) -> None:
         self.assertEqual(pinning("actions/checkout@v4"), "pinned to a tag")
