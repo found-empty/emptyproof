@@ -548,7 +548,6 @@ VALE = analyzer(
     name="vale",
     languages=PROSE,
     how="vale docs (or errata-ai/vale-action)",
-    analyses=when(starts(("vale",)), analysed),
     rules=defined_by(files=(VALE_SETTINGS.name,), default=False),
 )
 # sphinx-lint, a reStructuredText linter with no configuration.
@@ -556,20 +555,17 @@ SPHINX_LINT = analyzer(
     name="sphinx-lint",
     languages=_only(SPHINX),
     how="sphinx-lint docs",
-    analyses=when(starts(("sphinx-lint",)), analysed),
 )
 # codespell and aspell check spelling; recognised, not suggested.
 CODESPELL = analyzer(
     name="codespell",
     languages=PROSE,
     how="",
-    analyses=when(starts(("codespell",)), analysed),
 )
 ASPELL = analyzer(
     name="aspell",
     languages=PROSE,
     how="",
-    analyses=when(starts(("aspell",)), analysed),
 )
 MARKDOWNLINT_ACTION = Action(
     name="DavidAnson/markdownlint-cli2-action",

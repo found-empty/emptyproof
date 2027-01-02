@@ -209,7 +209,6 @@ SHELLCHECK = analyzer(
     name="shellcheck",
     languages=SHELL_ONLY,
     how="shellcheck <scripts> (or ludeeus/action-shellcheck)",
-    analyses=when(starts(("shellcheck",)), analysed),
     rules=defined_by(files=(SHELLCHECK_SETTINGS.name,)),
 )
 SHELLCHECK_ACTION = Action(name="ludeeus/action-shellcheck", runs=fixed_runs(("shellcheck",)))

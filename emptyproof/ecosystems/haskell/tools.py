@@ -169,7 +169,6 @@ HLINT = analyzer(
     name="hlint",
     languages=HASKELL_LANGUAGE,
     how="hlint .",
-    analyses=when(starts(("hlint",)), analysed),
     rules=defined_by(),
     reads=("hlint",),
 )

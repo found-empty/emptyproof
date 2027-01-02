@@ -4,8 +4,8 @@ around them, judged by cython-lint in CI. Its tests are the Python package's."""
 from __future__ import annotations
 
 from emptyproof.ecosystems.model import Ecosystem
-from emptyproof.facts.analysis import analysed, analyzer
-from emptyproof.facts.tools import defined_by, starts, when
+from emptyproof.facts.analysis import analyzer
+from emptyproof.facts.tools import defined_by
 
 CYTHON = "Cython"
 CYTHON_ONLY = frozenset({CYTHON})
@@ -22,6 +22,5 @@ CYTHON_LINT = analyzer(
     name="cython-lint",
     languages=CYTHON_ONLY,
     how="cython-lint .",
-    analyses=when(starts(("cython-lint",)), analysed),
     rules=defined_by(),
 )

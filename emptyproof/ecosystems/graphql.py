@@ -131,7 +131,6 @@ GRAPHQL_SCHEMA_LINTER = analyzer(
     name="graphql-schema-linter",
     languages=GRAPHQL_ONLY,
     how="graphql-schema-linter 'schema/**/*.graphql'",
-    analyses=when(starts(("graphql-schema-linter",)), analysed),
     rules=defined_by(files=(GRAPHQL_SCHEMA_LINTER_SETTINGS.name,)),
 )
 

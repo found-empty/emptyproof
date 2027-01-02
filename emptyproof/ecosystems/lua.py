@@ -7,7 +7,7 @@ from collections.abc import Iterator, Mapping
 
 from emptyproof.ecosystems.model import BuildSystem, Ecosystem, toolchain_patterns
 from emptyproof.facts import Command, Facts, Setting, resolved
-from emptyproof.facts.analysis import Strictness, analysed, analyzer, type_checked, type_checker
+from emptyproof.facts.analysis import Strictness, analyzer, type_checked, type_checker
 from emptyproof.facts.arguments import has_option, starts_with
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
@@ -131,7 +131,6 @@ LUACHECK_ANALYZER = analyzer(
     name="luacheck",
     languages=LUA,
     how="luacheck .",
-    analyses=when(starts(("luacheck",)), analysed),
     rules=defined_by(files=(LUACHECK_SETTINGS.name,)),
 )
 # selene needs a `selene.toml` naming its standard library (`std = "lua54"`).
@@ -139,7 +138,6 @@ SELENE_ANALYZER = analyzer(
     name="selene",
     languages=LUA,
     how="selene .",
-    analyses=when(starts(("selene",)), analysed),
     rules=defined_by(files=(SELENE_SETTINGS.name,), default=False),
 )
 LUACHECK_ACTION = Action(

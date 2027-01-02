@@ -14,7 +14,7 @@ from collections.abc import Mapping
 
 from emptyproof.core import Project
 from emptyproof.ecosystems.model import ACTION_FILES, Ecosystem
-from emptyproof.facts.analysis import analysed, analyzer
+from emptyproof.facts.analysis import analyzer
 from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.manifests import read_json
 from emptyproof.facts.security import scanned, scanner
@@ -95,7 +95,6 @@ ACTIONLINT = analyzer(
     name="actionlint",
     languages=GITHUB_ACTION_ONLY,
     how="actionlint (or rhysd/actionlint)",
-    analyses=when(starts(("actionlint",)), analysed),
     rules=defined_by(files=(ACTIONLINT_SETTINGS.name,)),
 )
 ACTIONLINT_ACTION = Action(name="rhysd/actionlint", runs=fixed_runs(("actionlint",)))

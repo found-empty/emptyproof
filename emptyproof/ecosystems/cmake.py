@@ -82,7 +82,6 @@ CMAKELINT = analyzer(
     name="cmakelint",
     languages=CMAKE_ONLY,
     how="cmakelint CMakeLists.txt",
-    analyses=when(starts(("cmakelint",)), analysed),
     rules=defined_by(files=(CMAKELINT_SETTINGS.name,)),
 )
 

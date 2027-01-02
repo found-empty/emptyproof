@@ -211,7 +211,6 @@ DEADNIX = analyzer(
     name="deadnix",
     languages=NIX,
     how="deadnix --fail .",
-    analyses=when(starts(("deadnix",)), analysed),
 )
 STATIX_RUNS = Requirement(name="statix", tools=("statix",))
 DEADNIX_RUNS = Requirement(name="deadnix", tools=("deadnix",))

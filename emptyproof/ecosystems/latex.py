@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from emptyproof.core import Project
 from emptyproof.ecosystems.model import Ecosystem, toolchain_patterns
 from emptyproof.facts import Command, Facts, resolved
-from emptyproof.facts.analysis import analysed, analyzer
+from emptyproof.facts.analysis import analyzer
 from emptyproof.facts.arguments import program
 from emptyproof.facts.expansion import Action
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
@@ -147,14 +147,12 @@ CHKTEX = analyzer(
     name="chktex",
     languages=LATEX_ONLY,
     how="chktex -q <your .tex document>",
-    analyses=when(starts(("chktex",)), analysed),
     rules=defined_by(files=(CHKTEX_SETTINGS.name,)),
 )
 LACHECK = analyzer(
     name="lacheck",
     languages=LATEX_ONLY,
     how="lacheck <your .tex document>",
-    analyses=when(starts(("lacheck",)), analysed),
 )
 WARNINGS = Practice(
     name=PracticeName.WARNINGS,
