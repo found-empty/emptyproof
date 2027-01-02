@@ -15,7 +15,7 @@ from emptyproof.facts.arguments import has_option, program
 from emptyproof.facts.audit import audited, auditor
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
 from emptyproof.facts.dependencies import Lock, PackageManager, lockfile_reader, manifest_reader
-from emptyproof.facts.expansion import Action, fixed_runs, launcher
+from emptyproof.facts.expansion import Action, launcher
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.licenses import declared_license_reader
 from emptyproof.facts.outputs import BuildOutput, directories, ignored_at_top_level
@@ -157,7 +157,7 @@ FORMATTER_STYLE_FILES = file_reader("Haskell formatter styles", ("fourmolu.yaml"
 
 
 def _check_with(name: str) -> Action:
-    return Action(name=f"haskell-actions/run-{name}", runs=fixed_runs((name, "--mode", "check")))
+    return Action(name=f"haskell-actions/run-{name}", runs=lambda _inputs: ((name, "--mode", "check"),))
 
 
 FORMATTER_ACTIONS = (_check_with("ormolu"), _check_with("fourmolu"))

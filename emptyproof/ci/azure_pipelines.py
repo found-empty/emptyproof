@@ -440,7 +440,10 @@ def _clearly_a_pipeline(text: str) -> bool:
     mappings under stages, jobs or steps; not a template or a GitLab file."""
     if not _PIPELINE_KEY.search(text):
         return False
-    document = yaml_support.loaded(text)
+    try:
+        document = yaml_support.load(text)
+    except yaml_support.YamlError:
+        return False
     if not isinstance(document, Mapping) or not any(key in document for key in _PIPELINE_KEYS):
         return False
     work = (document[key] for key in _WORK_KEYS if key in document)

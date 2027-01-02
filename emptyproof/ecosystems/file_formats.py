@@ -33,7 +33,6 @@ from emptyproof.ecosystems.data import parse_xml
 from emptyproof.ecosystems.model import Ecosystem
 from emptyproof.facts.manifests import ini_parser
 from emptyproof.facts.wellformed import ParseError, Parser, decoded
-from emptyproof.words import counted
 
 PNG, JPEG, GIF, BMP, ICO, WEBP, SVG = "PNG", "JPEG", "GIF", "BMP", "ICO", "WebP", "SVG"
 ZIP, TAR, GZIP, BZIP2, XZ = "ZIP archive", "tar archive", "gzip", "bzip2", "xz"
@@ -405,7 +404,7 @@ def _delimited(delimiter: str) -> Callable[[str, bytes], None]:
             header = next(rows, None)
             for row in rows:
                 if row and len(row) != len(header or ()):
-                    fields = counted(len(row), "field")
+                    fields = f"{len(row)} field{'s' * (len(row) != 1)}"
                     raise ParseError(
                         f"line {rows.line_num} has {fields}, the header {len(header or ())}", rows.line_num
                     )

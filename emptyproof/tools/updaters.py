@@ -189,7 +189,10 @@ def _pre_commit_hooks(path: str, text: str) -> Iterator[Fact]:
 
 def _compose_images(path: str, text: str) -> Iterator[Fact]:
     """Each versioned image a Compose file's services name; parse errors are left to data-wellformed."""
-    document = yaml_support.loaded(text)
+    try:
+        document = yaml_support.load(text)
+    except yaml_support.YamlError:
+        return
     services = document.get("services") if isinstance(document, Mapping) else None
     for name, service in services.items() if isinstance(services, Mapping) else ():
         image = service.get("image") if isinstance(service, Mapping) else None
@@ -200,7 +203,10 @@ def _compose_images(path: str, text: str) -> Iterator[Fact]:
 
 def _action_image(path: str, text: str) -> Iterator[Fact]:
     """The versioned `docker://` image a container action runs (a Dockerfile is read as one)."""
-    document = yaml_support.loaded(text)
+    try:
+        document = yaml_support.load(text)
+    except yaml_support.YamlError:
+        return
     runs = document.get("runs") if isinstance(document, Mapping) else None
     image = runs.get("image") if isinstance(runs, Mapping) else None
     if isinstance(image, str) and image.startswith("docker://") and versioned_image(image.removeprefix("docker://")):
