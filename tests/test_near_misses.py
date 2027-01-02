@@ -26,10 +26,11 @@ from emptyproof.facts.exit_status import ERREXIT
 from emptyproof.facts.expansion import script_facts
 from emptyproof.facts.formatting import FORMAT, Enforcement, _keeps, flagged
 from emptyproof.facts.manifests import Unreadable
+from emptyproof.facts.settings import named_with
 from emptyproof.facts.structure import SourceFile
 from emptyproof.facts.tools import Run, defined_by
 from emptyproof.tools.audits import _gitlab_dependency_scanning
-from emptyproof.tools.coverage import _GCOVR, _named
+from emptyproof.tools.coverage import _GCOVR
 from emptyproof.tools.scanners import multi_language_scanners
 from tests.support import command
 
@@ -98,7 +99,7 @@ class GitDiffEnforcementTests(unittest.TestCase):
 
 class NamedConfigurationTests(unittest.TestCase):
     def test_only_the_tools_own_option_names_its_configuration_relative_to_the_job(self) -> None:
-        named = _named(_GCOVR, "--config")
+        named = named_with(_GCOVR, "--config")
         self.assertEqual(named(command("gcovr --config ci/gcovr.cfg -r .")), ["ci/gcovr.cfg"])
         self.assertEqual(named(replace(command("gcovr --config=gcovr.cfg"), directory="build")), ["build/gcovr.cfg"])
         self.assertEqual(named(command("gcovr -r .")), [])

@@ -15,7 +15,7 @@ from emptyproof.facts.arguments import has_option, option_values, program, short
 from emptyproof.facts.build import CompilerOption
 from emptyproof.facts.coverage import Granularity, coverage_tool, gated_by, measured, reported
 from emptyproof.facts.expansion import joined, launcher
-from emptyproof.facts.settings import SettingsReader, key_value_settings
+from emptyproof.facts.settings import SettingsReader, key_value_settings, named_with
 from emptyproof.facts.tools import Run, Tool
 
 # The languages GCC's --coverage instruments.
@@ -42,20 +42,6 @@ _GCOVR_BRANCH_REPORTS = (
 )
 
 
-def _named(programs: frozenset[str], option: str) -> Callable[[Command], list[str]]:
-    """The configuration files a `programs` command names with `option`, relative to the project."""
-
-    def named(command: Command) -> list[str]:
-        argv = resolved(command)
-        return (
-            [joined(command.directory, path) for path in option_values(argv, option)]
-            if program(argv) in programs
-            else []
-        )
-
-    return named
-
-
 def _read_key_values(tool: str) -> Callable[[str, str], Iterable[Fact]]:
     def read(path: str, text: str) -> Iterable[Fact]:
         return key_value_settings(tool, path, text)
@@ -66,10 +52,10 @@ def _read_key_values(tool: str) -> Callable[[str, str], Iterable[Fact]]:
 _GCOVR = frozenset({"gcovr"})
 _LCOV_PROGRAMS = frozenset({"lcov", "genhtml", "geninfo"})
 GCOVR_SETTINGS = SettingsReader(
-    name="gcovr", files=("gcovr.cfg",), read=_read_key_values("gcovr"), named_by=_named(_GCOVR, "--config")
+    name="gcovr", files=("gcovr.cfg",), read=_read_key_values("gcovr"), named_by=named_with(_GCOVR, "--config")
 )
 LCOV_SETTINGS = SettingsReader(
-    name="lcov", files=(".lcovrc",), read=_read_key_values("lcov"), named_by=_named(_LCOV_PROGRAMS, "--config-file")
+    name="lcov", files=(".lcovrc",), read=_read_key_values("lcov"), named_by=named_with(_LCOV_PROGRAMS, "--config-file")
 )
 
 
@@ -82,7 +68,7 @@ def _gcovr(command: Command, facts: Facts) -> Run | None:
     argv = resolved(command)
     if program(argv) not in _GCOVR:
         return None
-    read = _configuration("gcovr", command, facts, _named(_GCOVR, "--config")(command), "gcovr.cfg")
+    read = _configuration("gcovr", command, facts, named_with(_GCOVR, "--config")(command), "gcovr.cfg")
     words = (*argv, *(word for setting in read for word in (f"--{setting.key}", str(setting.value))))
     branch = (
         has_option(words, *_GCOVR_BRANCH_REPORTS)
@@ -106,7 +92,7 @@ def _lcov(command: Command, facts: Facts) -> Run | None:
     argv = resolved(command)
     if program(argv) not in _LCOV_PROGRAMS:
         return None
-    read = _configuration("lcov", command, facts, _named(_LCOV_PROGRAMS, "--config-file")(command), ".lcovrc")
+    read = _configuration("lcov", command, facts, named_with(_LCOV_PROGRAMS, "--config-file")(command), ".lcovrc")
     settings = [*option_values(argv, "--rc"), *(f"{setting.key}={setting.value}" for setting in read)]
     branch = has_option(argv, "--branch-coverage") or _rc_enabled(settings, "branch_coverage")
     path = has_option(argv, "--mcdc-coverage") or _rc_enabled(settings, "mcdc_coverage")

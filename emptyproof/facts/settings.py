@@ -9,15 +9,17 @@ from __future__ import annotations
 import configparser
 import re
 import xml.etree.ElementTree as ElementTree
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 
 from emptyproof import policy_tables, yaml_support
 from emptyproof.components import known
 from emptyproof.core import Context, Project
-from emptyproof.facts import Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown
+from emptyproof.facts import Command, ConfigurationFile, Fact, Facts, Origin, Setting, Unknown, resolved
+from emptyproof.facts.arguments import option_values, program
 from emptyproof.facts.manifests import load_json, load_toml, nested
+from emptyproof.facts.paths import joined
 from emptyproof.facts.roles import fixture_data, role
 from emptyproof.parsing import ParseError
 
@@ -67,6 +69,19 @@ def settings_reader(
     return SettingsReader(
         name=name, files=files, read=lambda path, text: settings(tool or name, path, text, *keys, **options)
     )
+
+
+def named_with(programs: Collection[str], *options: str) -> Callable[[Command], list[str]]:
+    """Gives the files a command of one of `programs` names with one of `options` (`--config`), relative to the
+    project: the `named_by` of most readers."""
+
+    def named(command: Command) -> list[str]:
+        argv = resolved(command)
+        if program(argv) not in programs:
+            return []
+        return [joined(command.directory, path) for path in option_values(argv, *options)]
+
+    return named
 
 
 def known_settings_readers() -> tuple[SettingsReader, ...]:
