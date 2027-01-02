@@ -152,10 +152,7 @@ def _named_package(text: str) -> bool:
 
 def _pnpm_packages(text: str) -> tuple[str, ...]:
     """A pnpm-workspace.yaml's `packages:` globs (`!` excludes)."""
-    try:
-        declared = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return ()
+    declared = yaml_support.loaded(text)
     packages = declared.get("packages") if isinstance(declared, dict) else None
     return tuple(str(pattern) for pattern in packages) if isinstance(packages, list) else ()
 

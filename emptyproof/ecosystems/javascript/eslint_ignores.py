@@ -47,10 +47,7 @@ def _read_config(path: str, text: str) -> Iterator[Setting]:
 
 def _document_patterns(name: str, text: str) -> Iterator[str]:
     """The `ignorePatterns` of a JSON or YAML eslintrc, or of package.json's `eslintConfig`."""
-    try:
-        document = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return
+    document = yaml_support.loaded(text)
     if name == PACKAGE_JSON:
         document = document.get("eslintConfig") if isinstance(document, dict) else None
     found = document.get("ignorePatterns") if isinstance(document, dict) else None

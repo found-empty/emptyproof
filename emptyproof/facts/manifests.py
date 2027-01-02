@@ -57,10 +57,7 @@ def read_mapping(text: str) -> Mapping[str, object] | None:
     no mapping (#913)."""
     document = read_json(text)
     if isinstance(document, Unreadable):
-        try:
-            document = yaml_support.load(text)
-        except yaml_support.YamlError:
-            return None
+        document = yaml_support.loaded(text)
     return document if isinstance(document, dict) else None
 
 

@@ -170,10 +170,7 @@ def _renovate_cooldown(config: Mapping[object, object]) -> str:
 def _pre_commit_hooks(path: str, text: str) -> Iterator[Fact]:
     """Each hook repository at its `rev:`, as a reference an updater can move and as what the repository fetches;
     parse errors are left to data-wellformed."""
-    try:
-        config = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return
+    config = yaml_support.loaded(text)
     repos = config.get("repos") if isinstance(config, Mapping) else None
     for index, repo in enumerate(repos if isinstance(repos, list) else ()):
         if not isinstance(repo, Mapping) or repo.get("repo") in (None, "local", "meta"):
@@ -192,10 +189,7 @@ def _pre_commit_hooks(path: str, text: str) -> Iterator[Fact]:
 
 def _compose_images(path: str, text: str) -> Iterator[Fact]:
     """Each versioned image a Compose file's services name; parse errors are left to data-wellformed."""
-    try:
-        document = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return
+    document = yaml_support.loaded(text)
     services = document.get("services") if isinstance(document, Mapping) else None
     for name, service in services.items() if isinstance(services, Mapping) else ():
         image = service.get("image") if isinstance(service, Mapping) else None
@@ -206,10 +200,7 @@ def _compose_images(path: str, text: str) -> Iterator[Fact]:
 
 def _action_image(path: str, text: str) -> Iterator[Fact]:
     """The versioned `docker://` image a container action runs (a Dockerfile is read as one)."""
-    try:
-        document = yaml_support.load(text)
-    except yaml_support.YamlError:
-        return
+    document = yaml_support.loaded(text)
     runs = document.get("runs") if isinstance(document, Mapping) else None
     image = runs.get("image") if isinstance(runs, Mapping) else None
     if isinstance(image, str) and image.startswith("docker://") and versioned_image(image.removeprefix("docker://")):

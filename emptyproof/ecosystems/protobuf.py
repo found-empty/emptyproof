@@ -79,10 +79,7 @@ def _module_configuration(project: Project, path: str) -> tuple[str, Mapping[str
     for directory in PurePosixPath(path).parents:
         for name in _BUF_CONFIGURATIONS:
             if project.exists(found := str(directory / name)):
-                try:
-                    loaded = yaml_support.load(project.read_text(found))
-                except yaml_support.YamlError:
-                    return None
+                loaded = yaml_support.loaded(project.read_text(found))
                 return (str(directory), loaded) if isinstance(loaded, Mapping) else None
     return None
 
