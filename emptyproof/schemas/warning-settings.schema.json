@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/warning-settings.schema.json",
+  "title": "emptyproof.api.warning_settings",
+  "description": "Each warning flag a project's builds set: in its build files, with its target and the builds it applies to, and in CI, where it reaches a compiler. Nothing in it is judged.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "warning-settings"
+    },
+    "version": {
+      "const": "1"
+    },
+    "warning-settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/setting"
+      }
+    },
+    "incomplete": {
+      "description": "What was not read that may set a warning flag.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unread"
+      }
+    }
+  },
+  "required": ["format", "version", "warning-settings", "incomplete"],
+  "additionalProperties": false,
+  "$defs": {
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flag",
+        "source",
+        "path",
+        "line",
+        "build_system",
+        "target",
+        "targets",
+        "job",
+        "compilers",
+        "platforms",
+        "configurations",
+        "languages",
+        "requires",
+        "unread"
+      ],
+      "properties": {
+        "flag": {
+          "description": "The option as written (`-Wall`, `/W4`, `-Wno-error=deprecated`). A build setting that stands for flags (Meson's `warning_level`, `-DCMAKE_COMPILE_WARNING_AS_ERROR=ON` in CI) is listed as the flags it passes.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where it is set: a build file, or a CI job (a command that reaches a compiler or hands a build tool flags, or the environment of a step or of the job).",
+          "enum": ["build-file", "ci"]
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where no line is known. For a flag of a CI job's environment, the job's line.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "build_system": {
+          "description": "The build system of the file; empty for CI.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target it is set on; null for every target of the file and those below, and for CI.",
+          "type": ["string", "null"]
+        },
+        "targets": {
+          "description": "The targets the build applies it to.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "job": {
+          "description": "The CI job's id, as `ci-compilers` gives it; empty for a build file.",
+          "type": "string"
+        },
+        "compilers": {
+          "description": "The compilers it applies to; empty for any. `other` stands for every compiler not told apart. For CI, those the job builds with: a job that builds with several does not say which of them a flag is for.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "platforms": {
+          "description": "The platforms it applies to; empty for any. For CI, the job's OS.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "configurations": {
+          "description": "The build types it applies to; empty for any.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "languages": {
+          "description": "The languages it applies to; empty for any. For CI, the language whose builds take the flag where the way it is handed says so (`CFLAGS`, `-DCMAKE_CXX_FLAGS=`).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires": {
+          "description": "The switches that must hold for it, as the build file names them (`NOT ` before one that must be off). Whether they hold is not decided.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unread": {
+          "description": "What of the setting is not known.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line", "subject", "reason", "hides"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where no line is known.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "subject": {
+          "description": "What was not read.",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "hides": {
+          "description": "What it may hide: a build file's or tool's settings, jobs that are not listed, a job's commands or matrix values, or steps of a run that gates no change.",
+          "enum": ["settings", "jobs", "commands", "matrix", "steps"]
+        }
+      }
+    }
+  }
+}

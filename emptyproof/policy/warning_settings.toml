@@ -1,0 +1,120 @@
+# What the warning settings view (emptyproof/warning_settings.py, upstream #991) lists.
+
+# An option is a warning flag where the whole of it is one of these.
+flags = [
+  # GCC and Clang: `-Wall`, `-Wno-…`, `-Werror`, `-Werror=…`, `-W` alone; not what `-Wl,`, `-Wa,` and `-Wp,` pass on
+  # to the linker, assembler and preprocessor.
+  '-W(?![lap],)[\w=+,.:/-]*',
+  '-w',
+  '--?pedantic(-errors)?',
+  # MSVC, each also with `-`: `/W4`, `/Wall`, `/WX`, `/WX-`, `/w`, `/wd4996`, `/we4996`, `/wo4996`, `/w14242`,
+  # `/external:W3`. A path (`/Work/src`) is none of them. clang-cl passes Clang's on (`/clang:-Wall`).
+  '[/-]W([0-4]|all|X-?)',
+  '/w',
+  '[/-]w[deo]\d+',
+  '[/-]w[1-4]\d{4,5}',
+  '[/-]external:W[0-4]',
+  '/clang:-W[\w=+,.:/-]+',
+]
+# The build systems whose files may set a compiler's flags: what was not read of them is the view's `incomplete`.
+build_systems = ["CMake", "Meson", "Make", "Autotools", "Bazel"]
+# A flag that keeps one warning a warning where the rest are errors starts with one of these; one of `undoes` makes
+# every warning a warning again (the warnings-as-errors view, upstream #992).
+exempts = ["-Wno-error="]
+undoes = ["-Wno-error", "/WX-", "-WX-"]
+
+# On CI's command lines only what reaches a compiler is a flag: another program's `-W…` or `-w` is its own
+# (`cmake -Wno-dev`, `ninja -w dupbuild=err`, `python -W error`, `echo CFLAGS=-Wall`).
+[ci]
+# A compiler's own arguments: the program's name, without its directory, is the whole of this (`g++-13`,
+# `x86_64-linux-gnu-g++`).
+compilers = '([a-z0-9_.]+-)*(gcc|g\+\+|cc|c\+\+|clang|clang\+\+|clang-cl|cl|icx|icpx)(-\d+(\.\d+)*)?'
+# The environment variables whose words are flags, in a job's or a step's environment, each with the languages
+# whose builds take them (none: every language's).
+[ci.variables]
+CFLAGS = ["C"]
+CXXFLAGS = ["C++"]
+CPPFLAGS = []
+
+# A word one of `programs` is given that hands flags to the build: its group holds them, split at `split`
+# (default: spaces), for the builds of `languages` (default: every language's).
+[[ci.assigned]]
+programs = ["make", "gmake", "mingw32-make", "nmake", "configure", "scons"]
+pattern = 'CFLAGS\+?=(.*)'
+languages = ["C"]
+
+[[ci.assigned]]
+programs = ["make", "gmake", "mingw32-make", "nmake", "configure", "scons"]
+pattern = 'CXXFLAGS\+?=(.*)'
+languages = ["C++"]
+
+[[ci.assigned]]
+programs = ["make", "gmake", "mingw32-make", "nmake", "configure", "scons"]
+pattern = 'CPPFLAGS\+?=(.*)'
+
+[[ci.assigned]]
+programs = ["cmake"]
+pattern = '(?:-D)?CMAKE_C_FLAGS(?:_[A-Z]+)?(?::[A-Z]+)?=(.*)'
+languages = ["C"]
+
+[[ci.assigned]]
+programs = ["cmake"]
+pattern = '(?:-D)?CMAKE_CXX_FLAGS(?:_[A-Z]+)?(?::[A-Z]+)?=(.*)'
+languages = ["C++"]
+
+# Meson splits it as a shell does, or takes an array (`['-Wall', '-Werror']`).
+[[ci.assigned]]
+programs = ["meson"]
+pattern = '(?:-D)?c_args=(.*)'
+split = "[\\s,\\[\\]'\"]+"
+languages = ["C"]
+
+[[ci.assigned]]
+programs = ["meson"]
+pattern = '(?:-D)?cpp_args=(.*)'
+split = "[\\s,\\[\\]'\"]+"
+languages = ["C++"]
+
+[[ci.assigned]]
+programs = ["bazel", "bazelisk"]
+pattern = '--copt=(.*)'
+
+[[ci.assigned]]
+programs = ["bazel", "bazelisk"]
+pattern = '--conlyopt=(.*)'
+languages = ["C"]
+
+[[ci.assigned]]
+programs = ["bazel", "bazelisk"]
+pattern = '--cxxopt=(.*)'
+languages = ["C++"]
+
+# A setting one of `programs` is given, anywhere on its command line, that stands for flags: they are listed as the
+# flags Meson's `setting` with `value` (default: the pattern's group) passes each compiler, as the build files' own
+# settings are.
+[[ci.stands_for]]
+programs = ["cmake"]
+pattern = '(?i)(?<!\S)(?:-D\s*)?CMAKE_COMPILE_WARNING_AS_ERROR(?::\w+)?=(?:ON|1|TRUE|YES)(?!\S)'
+setting = "werror"
+value = "true"
+
+[[ci.stands_for]]
+programs = ["meson"]
+pattern = '(?<!\S)(?:--werror|-D\s*werror=true)(?!\S)'
+setting = "werror"
+value = "true"
+
+[[ci.stands_for]]
+programs = ["meson"]
+pattern = '(?<!\S)(?:-D\s*warning_level=|--warnlevel[=\s])(\w+)(?!\S)'
+setting = "warning_level"
+
+# A setting one of `programs` is given that turns the build's own warnings-as-errors setting off. It passes no
+# flag: the build stops adding its own, and a flag set another way still holds.
+[[ci.turns_off]]
+programs = ["cmake"]
+pattern = '(?i)(?<!\S)(?:(?:-D\s*)?CMAKE_COMPILE_WARNING_AS_ERROR(?::\w+)?=(?:OFF|0|FALSE|NO)|--compile-no-warning-as-error)(?!\S)'
+
+[[ci.turns_off]]
+programs = ["meson"]
+pattern = '(?<!\S)-D\s*werror=false(?!\S)'

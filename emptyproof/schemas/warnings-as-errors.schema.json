@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/found-empty/emptyproof/main/emptyproof/schemas/warnings-as-errors.schema.json",
+  "title": "emptyproof.api.warnings_as_errors",
+  "description": "For each compiler CI builds a unit's code with, whether warnings fail its builds: the warnings-as-errors question's answers, narrowed where a flag found in CI is another compiler's.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "warnings-as-errors"
+    },
+    "version": {
+      "const": "1"
+    },
+    "warnings-as-errors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/compiler"
+      }
+    },
+    "incomplete": {
+      "description": "What was not read that may set a flag.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unread"
+      }
+    }
+  },
+  "required": ["format", "version", "warnings-as-errors", "incomplete"],
+  "additionalProperties": false,
+  "$defs": {
+    "compiler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "unit", "compiler", "enforced", "by", "missing", "exempt", "switched_off", "unread"],
+      "properties": {
+        "language": {
+          "description": "The language, or a build-file format the question is asked of (CMake).",
+          "type": "string"
+        },
+        "unit": {
+          "description": "The unit's folder; `.` for the root.",
+          "type": "string"
+        },
+        "compiler": {
+          "description": "The compiler CI builds the unit's code of the language with; null where the language has none to tell apart. GCC where CI names none, as the check judges.",
+          "type": ["string", "null"]
+        },
+        "enforced": {
+          "description": "Whether warnings fail this compiler's builds. `unknown`: something not read may hold a flag, or a flag found may not hold for this compiler (CI builds with several and the flag is not seen to be this one's, a flag that undoes it is set too, or a job turns the build's own setting off); `unread` says which.",
+          "enum": ["yes", "no", "unknown"]
+        },
+        "by": {
+          "description": "The flags that make warnings errors, each with where it is set (`CI (path)`, or a build file, with `(when SWITCH)` behind a switch).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["flag", "where"],
+            "properties": {
+              "flag": {
+                "type": "string"
+              },
+              "where": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "missing": {
+          "description": "The flags that would, where none is found.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exempt": {
+          "description": "The warnings a `-Wno-error=` keeps from failing a build of this compiler and language somewhere; the warning settings view says where.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "switched_off": {
+          "description": "The flags found behind a switch no CI build sets, each with where and the definitions that would set it.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unread": {
+          "description": "What was not read that may change the answer.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "line", "subject", "reason", "hides"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "description": "0 where no line is known.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "subject": {
+          "description": "What was not read.",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "hides": {
+          "description": "What it may hide: a build file's or tool's settings, jobs that are not listed, a job's commands or matrix values, or steps of a run that gates no change.",
+          "enum": ["settings", "jobs", "commands", "matrix", "steps"]
+        }
+      }
+    }
+  }
+}

@@ -20,29 +20,95 @@ assigning = ["make", "gmake", "configure", "export", "declare", "typeset", "read
 unresolved = ["$", "`", "%"]
 inputs = ["compiler", "cc", "cxx"]
 
+# `file` is what it is, for the warning settings view, which says it is not read for flags, or what `flags` says.
 [[hidden.files]]
 program = "cmake"
 options = ["--preset", "--workflow"]
 unless = ["--build", "--install"]
+file = "CMake preset"
+flags = "its flags are listed; a toolchain file it names is not read"
 note = "the compiler its CMake preset sets: presets are not read for compilers"
 
 [[hidden.files]]
 program = "cmake"
 options = ["--toolchain"]
 defines = ["CMAKE_TOOLCHAIN_FILE"]
+file = "toolchain file"
 note = "the compiler its toolchain file sets: toolchain files are not read for compilers"
 
 [[hidden.files]]
 program = "cmake"
 attached = ["-C"]
+file = "CMake cache script"
 note = "the compiler its CMake cache script sets: cache scripts are not read for compilers"
 
 [[hidden.files]]
 program = "meson"
 options = ["--cross-file", "--native-file"]
+file = "Meson machine file"
 note = "the compiler its Meson machine file sets: machine files are not read for compilers"
 
 [[hidden.files]]
 program = "conan"
 options = ["--profile", "-pr", "--profile:host", "-pr:h", "--profile:all", "-pr:a"]
+file = "Conan profile"
 note = "the compiler its Conan profile sets: profiles are not read for compilers"
+
+# How a job names a compiler's version (upstream #1032), by family. A version is what follows one of `names` after
+# `-`, `@` or `:` (`g++-13`, `gcc@14`, the image `gcc:13.2`) with nothing joined on after it (`g++-13-multilib` is
+# another package), or the group of one of `patterns`. It is looked for in the job's matrix values, image,
+# environment, setup actions' inputs and commands. One that is not named is not known: no runner's default is taken
+# for it. Every version the job names is listed: which of them a build uses is not decided.
+[versions.gcc]
+names = ["gcc", "g++", "gfortran"]
+# A matrix entry with a name and a version (`{name: gcc, version: 12}`), in any order.
+patterns = ['\{(?=[^{}]*"name": "(?:gcc|g\+\+)")[^{}]*"version": "?(\d+(?:\.\d+)*)"?[,}]']
+
+# `llvm-17` is LLVM's tools, without Clang; Homebrew's `llvm@18` has Clang.
+[versions.clang]
+names = ["clang", "clang++"]
+patterns = [
+  '(?<![\w-])llvm@(\d+(?:\.\d+)*)(?![\w-])',
+  '\{(?=[^{}]*"name": "(?:clang|clang\+\+|llvm)")[^{}]*"version": "?(\d+(?:\.\d+)*)"?[,}]',
+]
+
+# Visual Studio's year (`Visual Studio 17 2022`) or its toolset (`-T v143`).
+[versions.msvc]
+patterns = ['(?i)\bvisual studio \d+ (20\d\d)\b', '-T\s*(v1[4-9]\d)\b']
+
+# Apple Clang is named by its Xcode's version (`Xcode_15.4.app`).
+[versions.appleclang]
+patterns = ['(?i)\bxcode[_-](\d+(?:\.\d+)*)']
+
+# Setup actions whose `input` is the version of the one compiler they install: the whole of it is `value`'s group
+# (default: a number).
+[[versions.actions]]
+uses = "egor-tensin/setup-gcc"
+family = "gcc"
+input = "version"
+
+[[versions.actions]]
+uses = "egor-tensin/setup-clang"
+family = "clang"
+input = "version"
+
+[[versions.actions]]
+uses = "KyleMayes/install-llvm-action"
+family = "clang"
+input = "version"
+
+[[versions.actions]]
+uses = "aminya/setup-cpp"
+family = "clang"
+input = "compiler"
+value = 'llvm-(\d+(?:\.\d+)*)'
+
+[[versions.actions]]
+uses = "maxim-lobanov/setup-xcode"
+family = "appleclang"
+input = "xcode-version"
+
+[[versions.actions]]
+uses = "ilammy/msvc-dev-cmd"
+family = "msvc"
+input = "toolset"

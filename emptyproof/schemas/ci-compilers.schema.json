@@ -9,7 +9,7 @@
       "const": "ci-compilers"
     },
     "version": {
-      "const": "1"
+      "const": "2"
     },
     "ci-compilers": {
       "type": "array",
@@ -42,6 +42,7 @@
         "compilers",
         "fortran",
         "runner_default",
+        "versions",
         "unread"
       ],
       "properties": {
@@ -91,6 +92,16 @@
         "runner_default": {
           "description": "Whether it names no compiler, and `compilers` is its runner's default.",
           "type": "boolean"
+        },
+        "versions": {
+          "description": "Each of the job's compilers with every version the job names for it, lowest first; which of them a build uses is not decided. An empty list: the job names none, so the version is not known; no runner's default is taken for it.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         },
         "unread": {
           "description": "What of the job was not read, which may name other compilers.",
