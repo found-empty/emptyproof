@@ -9,7 +9,9 @@ import contextlib
 import dataclasses
 import io
 import json
+import os
 import re
+import sys
 import tempfile
 import unittest
 from collections.abc import AsyncIterator, Iterator
@@ -18,6 +20,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 from unittest import mock
 
+from emptyproof import api
 from emptyproof.addresses import check_id
 from emptyproof.analysis import Analysis, Git, Stage, analyse
 from emptyproof.cli import EXIT_FAILURE, EXIT_USAGE
@@ -30,7 +33,8 @@ from emptyproof.score import Score, score
 from emptyproof.views import common, html, text, tui
 from emptyproof.views import console as console_view
 from emptyproof.views.common import NOTES_TITLE, LanguageResult, LanguageView, UnitView, language_views
-from emptyproof.views.progress import ProgressView
+from emptyproof.views.console import ACCENT
+from emptyproof.views.progress import ProgressView, finished, under_way
 from emptyproof.words import plain
 from tests.support import FIXTURES, checks_named, json_output, make_context, requires_rich, temp_project
 from tests.test_cli import run_cli
@@ -1281,14 +1285,19 @@ class ProgressViewTests(unittest.TestCase):
 
     @requires_rich
     def test_the_status_says_what_is_under_way_and_a_finished_stage_what_it_found(self) -> None:
+        from rich.console import Console
+
         stream = io.StringIO()
         with (
             mock.patch.dict("os.environ", {"TERM": "xterm", "NO_COLOR": ""}),
             mock.patch("rich.status.Status") as status,
+            mock.patch("rich.console.Console", wraps=Console) as console,
             ProgressView(stream) as view,
         ):
             for event in self.EVENTS:
                 view(event)
+        console.assert_called_once_with(file=stream, force_terminal=True, highlight=False)
+        self._started_and_stopped(status, Console)
         self.assertEqual(
             [call.args for call in status.return_value.update.call_args_list],
             [
@@ -1304,11 +1313,107 @@ class ProgressViewTests(unittest.TestCase):
             "\x1b[32m✔\x1b[0m Working out what each CI job builds, and on what \x1b[2m1,500 facts, 0.25 s\x1b[0m\n",
         )
 
-    def test_without_rich_it_shows_nothing(self) -> None:
+    def _started_and_stopped(self, status: mock.Mock, console: type) -> None:
+        """rich's status was made on the view's console, started once and stopped once."""
+        status.assert_called_once_with("Starting", console=mock.ANY, spinner="dots", spinner_style=ACCENT)
+        self.assertIsInstance(status.call_args.kwargs["console"], console)
+        status.return_value.start.assert_called_once_with()
+        status.return_value.stop.assert_called_once_with()
+        self.assertEqual(under_way(self.EVENTS[0]), "[bold]Working out what each CI job builds, and on what[/]…")
+
+    def test_without_rich_one_line_says_what_is_under_way_and_goes_at_the_end(self) -> None:
         stream = io.StringIO()
-        with mock.patch("emptyproof.views.progress.available", return_value=False), ProgressView(stream) as view:
-            view(Progress(kind="stage", name="x", done=True))
-        self.assertEqual(stream.getvalue(), "")
+        with (
+            mock.patch("emptyproof.views.progress.available", return_value=False),
+            mock.patch("shutil.get_terminal_size", return_value=os.terminal_size((40, 24))),
+            ProgressView(stream) as view,
+        ):
+            for event in self.EVENTS:
+                view(event)
+            self.assertEqual(
+                stream.getvalue().split("\r\x1b[K")[1:],
+                [
+                    "Working out what each CI job builds, an",
+                    "a new stage…",
+                    "Running the checks 3/40 coverage",
+                    "Running the checks 4/40 license",
+                ],
+            )
+        self.assertTrue(stream.getvalue().endswith("license\r\x1b[K"))
+
+    @requires_rich
+    def test_a_plain_view_is_one_line_though_rich_is_installed(self) -> None:
+        stream = io.StringIO()
+        with (
+            mock.patch.object(stream, "flush", wraps=lambda: shown.append(stream.getvalue())),
+            ProgressView(stream, plain=True) as view,
+        ):
+            shown: list[str] = []
+            view(self.EVENTS[1])
+        # Each line is there as soon as it is written: a stream that buffers is flushed.
+        self.assertEqual(shown, ["\r\x1b[Ka new stage…", "\r\x1b[Ka new stage…\r\x1b[K"])
+
+    def test_a_finished_stage_is_one_line_of_markup_and_nothing_else_is(self) -> None:
+        done = [finished(event) for event in self.EVENTS]
+        self.assertEqual(
+            done,
+            [
+                None,
+                None,
+                "[green]✔[/] a new stage [dim]1 fact, 0.25 s[/]",
+                "[green]✔[/] Working out what each CI job builds, and on what [dim]1,500 facts, 0.25 s[/]",
+                None,
+                None,
+                None,
+            ],
+        )
+        self.assertEqual(api.finished(self.EVENTS[2]), done[2])
+        self.assertEqual(api.under_way(self.EVENTS[4], plain=True), "Running the checks 3/40 coverage")
+
+    def test_a_name_is_never_read_as_markup(self) -> None:
+        check = Progress(kind="check", name="bad[/]", done=False, index=1, total=1)
+        stage = Progress(kind="stage", name="a [red]stage", done=False)
+        self.assertEqual(under_way(check), "[bold]Running the checks[/] [dim]1/1[/] bad\\[/]")
+        self.assertEqual(under_way(stage), "[bold]a \\[red]stage[/]…")
+        self.assertEqual(under_way(check, plain=True), "Running the checks 1/1 bad[/]")
+        self.assertEqual(under_way(stage, plain=True), "a [red]stage…")
+        done = dataclasses.replace(stage, done=True, seconds=1.0, found=2)
+        self.assertEqual(finished(done), "[green]✔[/] a \\[red]stage [dim]2 facts, 1.00 s[/]")
+
+    @requires_rich
+    def test_a_check_of_any_name_is_shown_as_it_is_named(self) -> None:
+        stream = io.StringIO()
+        with ProgressView(stream) as view:
+            view(Progress(kind="check", name="bad[/]", done=False, index=1, total=1))
+            view(Progress(kind="stage", name="a [red]stage", done=True, seconds=1.0, found=2))
+        self.assertIn("a [red]stage", re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", stream.getvalue()))
+
+    def test_the_plain_line_is_cut_to_the_width_of_the_terminal_it_is_written_to(self) -> None:
+        stream = io.StringIO()
+        sizes = {7: os.terminal_size((20, 24))}
+        with (
+            mock.patch.object(stream, "fileno", return_value=7, create=True),
+            mock.patch("os.get_terminal_size", sizes.__getitem__),
+            mock.patch("shutil.get_terminal_size", return_value=os.terminal_size((80, 24))),
+            ProgressView(stream, plain=True) as view,
+        ):
+            view(self.EVENTS[0])
+            self.assertEqual(stream.getvalue(), "\r\x1b[KWorking out what ea")
+
+
+class ApiProgressTests(unittest.TestCase):
+    def test_the_api_s_progress_is_a_view_on_a_terminal_and_none_elsewhere(self) -> None:
+        terminal = mock.Mock(spec=io.StringIO)
+        terminal.isatty.return_value = True
+        terminal.fileno.side_effect = io.UnsupportedOperation  # as a StringIO's does
+        with api.progress(terminal, plain=True) as view:
+            self.assertIsInstance(view, ProgressView)
+        self.assertEqual(terminal.write.call_args_list, [mock.call("\r\x1b[K")])
+        with api.progress(io.StringIO()) as view:
+            self.assertIsNone(view)
+        with mock.patch("emptyproof.api.ProgressView") as made:
+            api.progress(terminal)
+        made.assert_called_once_with(terminal, plain=False)
 
 
 class TuiPageTests(unittest.TestCase):
@@ -1477,19 +1582,23 @@ _LOADING_EVENTS = (
     Progress(kind="check", name="last", done=False, index=40, total=40),
     Progress(kind="check", name="last", done=True, index=40, total=40),
 )
+# What the header says after each of them.
+_LOADING_HEADS = [*["one…"] * 5, *["Running the checks 40/40 last"] * 2]
 
 
-async def _loading_log() -> tuple[list[str], list[bool], bool, str]:
+async def _loading_log() -> tuple[list[str], list[bool], bool, str, list[str]]:
     """Run the TUI on an analysis that reports `_LOADING_EVENTS`: the loading log's lines, whether the main view showed
     while it loaded, whether the log wraps, and the project's root."""
     found = _analysis(MIXED)
 
     shown: list[bool] = []
+    headed: list[str] = []
 
     def reported(*_: object, progress: Any) -> Analysis:
         shown.append(app.query_one("#main").display)
         for event in _LOADING_EVENTS:
             progress(event)
+            headed.append(str(app.sub_title))
         return found
 
     with temp_project(MIXED) as root, mock.patch("emptyproof.views.tui_app.analyse", reported):
@@ -1503,7 +1612,7 @@ async def _loading_log() -> tuple[list[str], list[bool], bool, str]:
             log: Any = app.query_one("#loading")
             logged = [line.text.rstrip() for line in log.lines]
             await pilot.press("q")
-    return logged, shown, log.wrap, str(root)
+    return logged, shown, log.wrap, str(root), headed
 
 
 async def _help_screen() -> tuple[str, str, str]:
@@ -1612,7 +1721,9 @@ class TuiAppTests(unittest.TestCase):
             self.assertIn(tui.KEY_NAMES[found], text)
 
     def test_the_loading_log_names_the_project_then_counts_the_facts_and_the_checks(self) -> None:
-        logged, shown, wraps, root = asyncio.run(_loading_log())
+        logged, shown, wraps, root, headed = asyncio.run(_loading_log())
+        # The header says what is under way, stage or check, until the next starts.
+        self.assertEqual(headed, _LOADING_HEADS)
         # Long lines wrap, and the main view shows only once the analysis is read.
         self.assertEqual((logged[0], shown, wraps), (f"Reading {root}", [False], True))
         self.assertEqual(
@@ -1686,7 +1797,12 @@ class CliTests(unittest.TestCase):
         with mock.patch("sys.stderr") as stderr:
             stderr.isatty.return_value = True
             self.assertIsInstance(_progress(shown), ProgressView)
-            self.assertNotIsInstance(_progress(Namespace(tui=False, color="never")), ProgressView)
+            with mock.patch("emptyproof.cli.ProgressView") as made:
+                _progress(shown)
+                _progress(Namespace(tui=False, color="never"))
+            self.assertEqual(
+                made.call_args_list, [mock.call(sys.stderr, plain=False), mock.call(sys.stderr, plain=True)]
+            )
             self.assertNotIsInstance(_progress(Namespace(tui=True, color="auto")), ProgressView)
             stderr.isatty.return_value = False
             self.assertNotIsInstance(_progress(shown), ProgressView)

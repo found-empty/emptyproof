@@ -22,7 +22,7 @@ from emptyproof.views.common import (
     language_views,
     unit_views,
 )
-from emptyproof.views.progress import STAGE_NAMES
+from emptyproof.views.progress import finished, under_way
 from emptyproof.views.tui import (
     detected,
     facts_page,
@@ -40,7 +40,7 @@ from emptyproof.views.tui import (
     unit_label,
     unit_page,
 )
-from emptyproof.words import counted, thousands
+from emptyproof.words import counted
 
 
 class NavTree(Tree[Any]):
@@ -137,7 +137,7 @@ class Validator(App[int]):
     CSS = """
     #loading { height: 1fr; border: round $accent; padding: 1 2; }
     #main { height: 1fr; }
-    #nav { width: 38; border-right: solid $panel; }
+    #nav { width: 44; border-right: solid $panel; }
     #pane { padding: 1 2; }
     #search { display: none; }
     #search.shown { display: block; }
@@ -182,9 +182,11 @@ class Validator(App[int]):
     def _progress(self, event: Progress) -> None:
         # Not mutated: `#loading` is the app's one RichLog, and the type only says so to the type checker.
         log = self.query_one(RichLog)
-        if event.kind == "stage" and event.done:
-            name = STAGE_NAMES.get(event.name, event.name)
-            log.write(f"[green]✔[/] {markup(name)} [dim]{thousands(event.found, 'fact')}, {event.seconds:.2f} s[/]")
+        if doing := under_way(event, plain=True):
+            # The header says what is under way: the checks take long and end no stage.
+            self.sub_title = doing
+        if done := finished(event):
+            log.write(done)
         elif event.kind == "check" and event.done and event.index == event.total:
             log.write(f"[green]✔[/] Ran {counted(event.total, 'check')}")
 

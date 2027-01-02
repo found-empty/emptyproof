@@ -344,10 +344,10 @@ def _print_analysis(analysis: Analysis, arguments: argparse.Namespace, compared:
 
 
 def _progress(arguments: argparse.Namespace) -> contextlib.AbstractContextManager[Observer | None]:
-    """Progress on stderr, when it is a terminal and rich is installed."""
-    if arguments.tui or not sys.stderr.isatty() or not console_view.available() or arguments.color == "never":
+    """Progress on stderr, when it is a terminal: one plain line without colour."""
+    if arguments.tui or not sys.stderr.isatty():
         return contextlib.nullcontext(None)
-    return ProgressView(sys.stderr)
+    return ProgressView(sys.stderr, plain=arguments.color == "never")
 
 
 def _dump(context: Context, arguments: argparse.Namespace) -> object:

@@ -28,6 +28,11 @@ print(api.render(analysis, "markdown", scored=True))
   `exclude`, `auxiliary`, `primary`, `only`, `skip`, `plugin_dirs`, `allow_unknown`, `allow_official_tags`,
   `max_file_size`, `local_checks`, `fetch`, `scored`, and `progress`, which is sent each stage and check as it starts
   and ends. It reads the project's `.emptyproof.toml` as the CLI does.
+- **`progress(stream, plain=False)`:** a context manager giving what `analyse`'s `progress` takes: on a terminal it
+  shows the stage or check under way as `emptyproof` does, as one plain line without rich or with `plain`; elsewhere it
+  gives None. For a view of your own, **`under_way(event, plain=False) -> str | None`** is what a stage or check that
+  starts is doing and **`finished(event) -> str | None`** a finished stage's line, both in rich's markup (`plain`:
+  without).
 - **`results(analysis) -> Results`:** each check's result and its places. `Results.as_dict()` is `--format json`
   without the score.
 - **`score(analysis) -> Score | None`:** the percent, whether every check was judged, and the summary line.

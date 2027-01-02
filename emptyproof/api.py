@@ -14,6 +14,7 @@ docs/api.md.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import json
 import os
@@ -21,7 +22,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Literal, TypedDict, Unpack
+from typing import TYPE_CHECKING, Literal, TextIO, TypedDict, Unpack
 
 from emptyproof import __version__, gitignore, yaml_support
 from emptyproof.addresses import check_id, place_id
@@ -32,7 +33,16 @@ from emptyproof.ci_compilers import incomplete as _jobs_incomplete
 from emptyproof.code_roles import CodeRole
 from emptyproof.code_roles import code_roles as _code_roles
 from emptyproof.code_roles import incomplete as _roles_incomplete
-from emptyproof.core import DEFAULT_MAX_FILE_SIZE, Context, Detail, ExtractionError, Options, Progress, Project
+from emptyproof.core import (
+    DEFAULT_MAX_FILE_SIZE,
+    Context,
+    Detail,
+    ExtractionError,
+    Observer,
+    Options,
+    Progress,
+    Project,
+)
 from emptyproof.facts import Facts
 from emptyproof.facts.auxiliary import COMMAND_LINE_KEY, Selectors
 from emptyproof.facts.manifests import Unreadable, read_json
@@ -46,6 +56,7 @@ from emptyproof.silences import silences as _silences
 from emptyproof.views import html as html_view
 from emptyproof.views import silences as silences_view
 from emptyproof.views import text as text_view
+from emptyproof.views.progress import ProgressView, finished, under_way
 from emptyproof.warning_settings import WarningSetting
 from emptyproof.warning_settings import incomplete as _warnings_incomplete
 from emptyproof.warning_settings import warning_settings as _warning_settings
@@ -346,6 +357,13 @@ def silences_of(facts: Facts) -> Silences:
         totals=totals(found, facts),
         incomplete=unread(facts),
     )
+
+
+def progress(stream: TextIO, *, plain: bool = False) -> contextlib.AbstractContextManager[Observer | None]:
+    """What `analyse`'s `progress` takes, while it is open: the stage or check under way shown on `stream` as
+    `emptyproof` shows it, when `stream` is a terminal; else None. `plain` is one line without rich. `under_way` is
+    what an event starts and `finished` a finished stage's line, for a view of one's own."""
+    return ProgressView(stream, plain=plain) if stream.isatty() else contextlib.nullcontext(None)
 
 
 def render_silences(analysis: Analysis, format: Format = "text") -> str:
@@ -712,7 +730,9 @@ __all__ = [
     "ci_compilers",
     "code_roles",
     "compare_silence_counts",
+    "finished",
     "lower_silence_counts",
+    "progress",
     "read_silence_counts",
     "render",
     "render_silences",
@@ -720,6 +740,7 @@ __all__ = [
     "score",
     "silence_counts",
     "silences",
+    "under_way",
     "warning_settings",
     "warnings_as_errors",
 ]
