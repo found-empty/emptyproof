@@ -5,9 +5,10 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import tomllib
 import unittest
 from collections.abc import Callable, Iterator
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from unittest import mock
 
 from emptyproof import __version__, api
@@ -201,3 +202,12 @@ def _contexts_seen() -> Iterator[list[tuple[Project, Options]]]:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TypedTests(unittest.TestCase):
+    """#1044: a tool that calls the API is type-checked against it."""
+
+    def test_the_package_ships_the_marker_that_says_it_is_typed(self) -> None:
+        root = Path(api.__file__).parent
+        packaged = tomllib.loads((root.parent / "pyproject.toml").read_text())["tool"]["setuptools"]["package-data"]
+        self.assertEqual(((root / "py.typed").is_file(), packaged.get("emptyproof")), (True, ["py.typed"]))
