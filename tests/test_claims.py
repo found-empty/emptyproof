@@ -6,6 +6,7 @@ import unittest
 from typing import Any
 
 from emptyproof.facts import NOTHING, Facts
+from emptyproof.facts.analysis import analysed, analyzer
 from emptyproof.facts.arguments import after_separator, program, program_names, starts_with, takes_value
 from emptyproof.facts.audit import auditor
 from emptyproof.facts.links import link_checker
@@ -151,6 +152,13 @@ class AspectToolTests(unittest.TestCase):
                     definitions=definitions,
                 )
                 self.assertEqual(tool, expected)
+
+    def test_an_analyzer_given_no_claim_runs_where_a_command_starts_with_its_name(self) -> None:
+        common: dict[str, Any] = {"name": "t", "languages": frozenset({"X"}), "how": ""}
+        claims = analyzer(**common).claims
+        self.assertEqual((claims(command("t --all"), Facts(())), claims(command("u"), Facts(()))), (analysed(), None))
+        told = analyzer(**common, analyses=when(starts(("u",)), analysed)).claims
+        self.assertEqual((told(command("t"), Facts(())), told(command("u"), Facts(()))), (None, analysed()))
 
 
 class ClaimTests(unittest.TestCase):
