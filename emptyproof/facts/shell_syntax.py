@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 from typing import TypeGuard
 
 from emptyproof.limits import SHELL_COMPOUNDS, SHELL_NESTING, SHELL_QUOTING
-from emptyproof.parsing import ParseError, Span
+from emptyproof.parsing import Lines, ParseError, Span
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,20 +373,16 @@ class _Source:
 
     def __init__(self, text: str, opaque: re.Pattern[str] | None, dialect: Dialect) -> None:
         self.text, self.dialect, self.escape = text, dialect, dialect.escape
-        self.newlines = [index for index, character in enumerate(text) if character == "\n"]
+        self.lines = Lines(text)
         self.opaque = {match.start(): match.end() for match in opaque.finditer(text)} if opaque else {}
         # Current quote nesting across substitutions (see `SHELL_QUOTING`), and whether the limit was reported.
         self.quoting, self.too_deep = 0, False
 
-    def position(self, offset: int) -> tuple[int, int]:
-        line = bisect_right(self.newlines, offset - 1)
-        return line + 1, offset - (self.newlines[line - 1] + 1 if line else 0) + 1
-
     def span(self, start: int, end: int) -> Span:
-        return Span(*self.position(start), *self.position(end))
+        return self.lines.span(start, end)
 
     def error(self, message: str, offset: int, kind: type[ShellSyntaxError] = ShellSyntaxError) -> ShellSyntaxError:
-        return kind(message, *self.position(offset), offset=offset)
+        return kind(message, *self.lines.position(offset), offset=offset)
 
 
 def _delimiter_ok(value: str, quoted: bool) -> bool:

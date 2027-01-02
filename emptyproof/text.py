@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from emptyproof.parsing import ParseError
+from emptyproof.parsing import Lines, ParseError
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,8 +110,7 @@ def check_json(text: str) -> None:
         rest = text[position:]
         position += len(rest) - len(rest.lstrip(" \t\n\r"))
     if not done or position < len(text):
-        line = text.count("\n", 0, position) + 1
-        raise JsonSyntaxError("malformed JSON", line, position - text.rfind("\n", 0, position))
+        raise JsonSyntaxError("malformed JSON", *Lines(text).position(position))
 
 
 _RANGE = re.compile(r"^(\d+)-(\d+)$")

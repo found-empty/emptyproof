@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
-from emptyproof.parsing import ParseError, Span
+from emptyproof.parsing import Lines, ParseError, Span
 
 
 class MesonSyntaxError(ParseError):
@@ -47,31 +47,22 @@ _CONTINUING = frozenset({"and", "or"})
 
 def tokens(text: str) -> Iterator[Token]:
     """The tokens of `text`; a newline inside brackets or after `and`/`or` is blank, as in Meson."""
-    position, line, start, depth, previous = 0, 1, 0, 0, ""
+    position, lines, depth, previous = 0, Lines(text), 0, ""
     while position < len(text):
         match = _TOKEN.match(text, position)
         if match is None or match.lastgroup is None:
-            raise MesonSyntaxError(f"unexpected {text[position]!r}", line)
+            raise MesonSyntaxError(f"unexpected {text[position]!r}", lines.line(position))
         kind, found = match.lastgroup, match[0]
         depth += (found in _OPENING) - (found in _CLOSING) if kind == "operator" else 0
         if kind == "name" and found in KEYWORDS:
             kind = "keyword"
         if kind not in ("space", "comment") and not (kind == "newline" and (depth > 0 or previous in _CONTINUING)):
-            yield Token(kind, found, _span(text, line, start, position, match.end()))
+            yield Token(kind, found, lines.span(position, match.end()))
             previous = found if kind == "keyword" else ""
-        if newlines := found.count("\n"):
-            line, start = line + newlines, position + found.rindex("\n") + 1
         position = match.end()
-    end = Span(line, position - start + 1)
+    end = Span(*lines.position(position))
     yield Token("newline", "\n", end)
     yield Token("end", "", end)
-
-
-def _span(text: str, line: int, start: int, position: int, end: int) -> Span:
-    """The span of the token from `position` to `end`, starting on `line` (which starts at `start`)."""
-    newlines = text.count("\n", position, end)
-    last = text.rfind("\n", position, end) + 1 if newlines else start
-    return Span(line, position - start + 1, line + newlines, end - last + 1)
 
 
 # --- the tree

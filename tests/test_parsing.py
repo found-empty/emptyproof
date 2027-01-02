@@ -14,7 +14,7 @@ from emptyproof.ecosystems.haskell.cabal import CabalSyntaxError
 from emptyproof.ecosystems.haskell.cabal import parse as parse_cabal
 from emptyproof.facts import Origin
 from emptyproof.facts.settings import unreadable
-from emptyproof.parsing import ParseError, Span, continued
+from emptyproof.parsing import Lines, ParseError, Span, continued
 from emptyproof.text import JsonSyntaxError, check_json
 
 
@@ -23,6 +23,20 @@ class SpanTests(unittest.TestCase):
         self.assertEqual(str(Span(3, 7)), "3:7")
         self.assertEqual(str(Span(3)), "3")
         self.assertEqual(str(Span(3, 7, end_line=4, end_column=1)), "3:7")
+
+
+class LinesTests(unittest.TestCase):
+    def test_an_offset_is_its_line_and_column_from_one(self) -> None:
+        lines = Lines("ab\n\ncd")
+        found = [lines.position(offset) for offset in range(7)]
+        self.assertEqual(found, [(1, 1), (1, 2), (1, 3), (2, 1), (3, 1), (3, 2), (3, 3)])
+        self.assertEqual([lines.line(offset) for offset in (0, 2, 3, 4)], [1, 1, 2, 3])
+        self.assertEqual(Lines("").position(0), (1, 1))
+
+    def test_a_span_runs_from_its_start_to_just_past_its_end(self) -> None:
+        lines = Lines("ab\ncd\n")
+        self.assertEqual(lines.span(1, 4), Span(1, 2, 2, 2))
+        self.assertEqual(lines.span(3, 6), Span(2, 1, 3, 1))
 
 
 class ContinuedTests(unittest.TestCase):
