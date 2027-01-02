@@ -54,6 +54,21 @@ def file_reader(name: str, files: tuple[str, ...]) -> SettingsReader:
     return SettingsReader(name=name, files=files, read=_nothing)
 
 
+def settings_reader(
+    name: str,
+    files: tuple[str, ...],
+    settings: Callable[..., Iterable[Fact]],
+    *keys: str,
+    tool: str = "",
+    **options: bool,
+) -> SettingsReader:
+    """A reader of the settings one document holds at `keys`: `settings` is `toml_settings`, `json_settings` or
+    `yaml_settings`, and the settings are `tool`'s where that is not the reader's name."""
+    return SettingsReader(
+        name=name, files=files, read=lambda path, text: settings(tool or name, path, text, *keys, **options)
+    )
+
+
 def known_settings_readers() -> tuple[SettingsReader, ...]:
     """Every settings reader defined by the build systems, shared tools or profiles."""
     return known(SettingsReader)

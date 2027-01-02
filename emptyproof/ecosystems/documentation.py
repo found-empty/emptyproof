@@ -21,7 +21,7 @@ from emptyproof.ecosystems.model import Ecosystem
 from emptyproof.facts import Command, Fact, Facts, Origin, Setting, resolved
 from emptyproof.facts.analysis import analysed, analyzer
 from emptyproof.facts.arguments import has_option, option_values, program
-from emptyproof.facts.expansion import Action
+from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.links import link_checker, links_checked
 from emptyproof.facts.outputs import BuildOutput, directories, ignored_at_top_level
 from emptyproof.facts.paths import directory_of, joined
@@ -438,7 +438,7 @@ JEKYLL_SITE, JEKYLL_BUILD = _site(
 )
 
 MKDOCS_DEPLOY_ACTION = Action(
-    name="mhausenblas/mkdocs-deploy-gh-pages", runs=lambda _inputs: (("mkdocs", "gh-deploy", "--force"),)
+    name="mhausenblas/mkdocs-deploy-gh-pages", runs=fixed_runs(("mkdocs", "gh-deploy", "--force"))
 )
 VITEPRESS_SITE, VITEPRESS_BUILD = _site(VITEPRESS, "vitepress build docs", when(starts(("vitepress", "build")), tested))
 
@@ -451,7 +451,7 @@ def _vitepress_sites(context: Context) -> Iterator[Fact]:
 
 
 VITEPRESS_SITES = SettingsReader(name="VitePress sites", files=(), read_project=_vitepress_sites)
-JEKYLL_PAGES_ACTION = Action(name="actions/jekyll-build-pages", runs=lambda _inputs: (("jekyll", "build"),))
+JEKYLL_PAGES_ACTION = Action(name="actions/jekyll-build-pages", runs=fixed_runs(("jekyll", "build")))
 
 
 def _sphinx_pages(inputs: Mapping[str, str]) -> tuple[tuple[str, ...], ...]:

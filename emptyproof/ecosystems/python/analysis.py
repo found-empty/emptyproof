@@ -12,7 +12,7 @@ from emptyproof.core import Detail
 from emptyproof.facts import Command, Fact, Facts, Setting, resolved
 from emptyproof.facts.analysis import Strictness, analysed, analyzer, lints, type_checked, type_checker, unkept
 from emptyproof.facts.arguments import has_option, program
-from emptyproof.facts.expansion import Action, from_hook
+from emptyproof.facts.expansion import Action, fixed_runs, from_hook
 from emptyproof.facts.settings import (
     Read,
     SettingsReader,
@@ -291,7 +291,7 @@ TY = type_checker(
     configuration=defined_by(named=("ty.toml",), settings=("ty",)),
     reads=("ty",),
 )
-PYRIGHT_ACTION = Action(name="jakebailey/pyright-action", runs=lambda _inputs: (("pyright",),))
+PYRIGHT_ACTION = Action(name="jakebailey/pyright-action", runs=fixed_runs(("pyright",)))
 
 # No Python-specific function length limiter here; lizard measures it.
 FUNCTION_LENGTH_LIMITERS = function_length_limiters(PYTHON)

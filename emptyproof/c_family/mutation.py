@@ -13,17 +13,13 @@ from emptyproof import policy_tables
 from emptyproof.ecosystems.model import C_AND_CXX, C_FAMILY
 from emptyproof.facts import Setting
 from emptyproof.facts.mutation import incremental_when, mutated, mutation_tool
-from emptyproof.facts.settings import SettingsReader, file_reader, toml_settings
+from emptyproof.facts.settings import file_reader, settings_reader, toml_settings
 from emptyproof.facts.suppressions import FILE, GLOBAL, Disabler, Marker, listed
 from emptyproof.facts.tools import defined_by, starts, when
 
 MULL_SETTINGS = file_reader("Mull", ("mull.yml",))
 DEXTOOL_SETTINGS = file_reader("dextool mutate", (".dextool_mutate.toml",))
-MUTANT_STRAIN_SETTINGS = SettingsReader(
-    name="mutant_strain",
-    files=("mutant_strain.toml",),
-    read=lambda path, text: toml_settings("mutant_strain", path, text),
-)
+MUTANT_STRAIN_SETTINGS = settings_reader("mutant_strain", ("mutant_strain.toml",), toml_settings)
 
 MULL = mutation_tool(
     name="Mull",

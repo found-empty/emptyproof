@@ -179,7 +179,7 @@ PHP_TESTS = test_runner(
     name="phpunit, pest or composer test",
     languages=PHP_ONLY,
     how="phpunit, pest or composer test",
-    runs=lambda command, _facts: tested() if _runs_phpunit(command) else None,
+    runs=when(_runs_phpunit, tested),
     tests=tests_of(PHP_TEST_FILES.name),
 )
 

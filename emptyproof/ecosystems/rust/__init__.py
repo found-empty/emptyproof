@@ -19,7 +19,7 @@ from emptyproof.facts.dependencies import (
     lockfile_reader,
     manifest_reader,
 )
-from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched, joined
+from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched, fixed_runs, joined
 from emptyproof.facts.history import package_version_reader
 from emptyproof.facts.licenses import declared_license_reader, toml_license
 from emptyproof.facts.manifests import Unreadable, load_toml, nested, read_toml
@@ -186,7 +186,7 @@ RUST_TOOLCHAINS = versions_axis("Rust toolchain", "Rust", RUST_LANGUAGE, compile
 
 
 CARGO_AUDIT_ACTIONS = tuple(
-    Action(name=name, runs=lambda _inputs: (("cargo", "audit"),))
+    Action(name=name, runs=fixed_runs(("cargo", "audit")))
     for name in ("rustsec/audit-check", "actions-rust-lang/audit")
 )
 
@@ -341,7 +341,7 @@ CARGO_PACKAGES = PackageManager(
 
 
 CLIPPY_ACTIONS = tuple(
-    Action(name=name, runs=lambda _inputs: (("cargo", "clippy"),))
+    Action(name=name, runs=fixed_runs(("cargo", "clippy")))
     for name in ("actions-rs/clippy-check", "giraffate/clippy-action", "clechasseur/rs-clippy-check")
 )
 

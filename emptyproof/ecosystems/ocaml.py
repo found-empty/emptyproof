@@ -16,13 +16,13 @@ from emptyproof.facts import Command, Facts, Setting, resolved
 from emptyproof.facts.arguments import has_option, option_values, program
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
-from emptyproof.facts.expansion import Action, launcher
+from emptyproof.facts.expansion import Action, fixed_runs, launcher
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.outputs import directory_output
 from emptyproof.facts.practices import Evidence, Found, Practice, PracticeName, Requirement, Wording, always
 from emptyproof.facts.settings import SettingsReader, key_value_settings, settings
 from emptyproof.facts.testing import test_runner, tested
-from emptyproof.facts.tools import Definition, Run, defined_by, either, setting_off, unless_off
+from emptyproof.facts.tools import Definition, Run, defined_by, either, setting_off, unless_off, when
 from emptyproof.tools.scanners import multi_language_scanners
 
 OCAML = frozenset({"OCaml"})
@@ -137,7 +137,7 @@ DUNE_TEST = test_runner(
     name="dune test",
     languages=OCAML,
     how="dune test (or dune runtest, dune build @runtest)",
-    runs=lambda command, _facts: tested() if _runs_tests(command) else None,
+    runs=when(_runs_tests, tested),
     tests=Definition(
         found=lambda facts: (setting.path for setting in facts.settings(DUNE_TESTS)),
         default=False,
@@ -185,7 +185,7 @@ def _dune_fmt(command: Command, facts: Facts) -> Run | None:
 
 
 # setup-ocaml's lint-fmt action runs `dune build @fmt`, which fails on an unformatted file.
-LINT_FMT = Action(name="ocaml/setup-ocaml/lint-fmt", runs=lambda _inputs: (("dune", "build", "@fmt"),))
+LINT_FMT = Action(name="ocaml/setup-ocaml/lint-fmt", runs=fixed_runs(("dune", "build", "@fmt")))
 # ocamlformat refuses to run without a `.ocamlformat`, so its configuration is always explicit.
 OCAMLFORMAT = format_tool(
     name="ocamlformat",

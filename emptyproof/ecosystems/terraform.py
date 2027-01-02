@@ -20,7 +20,7 @@ from emptyproof.facts import Command, resolved
 from emptyproof.facts.analysis import analysed, analyzer
 from emptyproof.facts.axes import versions_axis
 from emptyproof.facts.dependencies import PackageManager, lockfile_reader, manifest_reader
-from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched
+from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched, fixed_runs
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.outputs import BuildOutput, directory_output, ignored_at_top_level
 from emptyproof.facts.settings import file_reader
@@ -93,7 +93,7 @@ MISCONFIGURATION_SCANNERS = (
         "tfsec", TERRAFORM_LANGUAGE, "tfsec . (now trivy)", starts(("tfsec",), ("terraform_tfsec",))
     ),
 )
-TERRASCAN_ACTION = Action(name="tenable/terrascan-action", runs=lambda _inputs: (("terrascan", "scan"),))
+TERRASCAN_ACTION = Action(name="tenable/terrascan-action", runs=fixed_runs(("terrascan", "scan")))
 TFSEC_ACTION = Action(
     name="aquasecurity/tfsec-action", runs=lambda inputs: (("tfsec", inputs.get("working_directory", ".")),)
 )

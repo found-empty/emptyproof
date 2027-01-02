@@ -29,7 +29,7 @@ from emptyproof.facts import Command, Fact, Facts, Origin, Setting, resolved
 from emptyproof.facts.audit import audited, auditor
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
 from emptyproof.facts.dependencies import Locked
-from emptyproof.facts.expansion import Action
+from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.settings import SettingsReader, matched_settings, settings, xml_element
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -356,7 +356,7 @@ AUDITORS = (
 
 
 DEPENDENCY_CHECK_ACTION = Action(
-    name="dependency-check/Dependency-Check_Action", runs=lambda _inputs: (("dependency-check",),)
+    name="dependency-check/Dependency-Check_Action", runs=fixed_runs(("dependency-check",))
 )
 
 

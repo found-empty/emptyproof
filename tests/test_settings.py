@@ -16,6 +16,7 @@ from emptyproof.facts.settings import (
     known_settings_readers,
     parsed_reader,
     settings_facts,
+    settings_reader,
     toml_settings,
     yaml_settings,
 )
@@ -167,6 +168,14 @@ READ = (
 
 
 class ReaderTests(unittest.TestCase):
+    def test_a_settings_reader_reads_one_document_s_table_as_its_tool_s(self) -> None:
+        reader = settings_reader("package.json x", ("package.json",), json_settings, "x", tool="x", comments=True)
+        found = list(reader.read("package.json", '{"x": {"a": 1}} // c'))
+        self.assertEqual((reader.name, reader.files), ("package.json x", ("package.json",)))
+        self.assertEqual(found, list(json_settings("x", "package.json", '{"x": {"a": 1}}', "x")))
+        named = list(settings_reader("t", ("t.toml",), toml_settings).read("t.toml", "a = 1"))
+        self.assertEqual(named, list(toml_settings("t", "t.toml", "a = 1")))
+
     def test_a_parsed_reader_gives_nothing_from_a_file_that_does_not_parse(self) -> None:
         """#862: one parse-or-nothing reader for versions, licenses and package versions."""
         reader = parsed_reader(

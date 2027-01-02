@@ -21,10 +21,10 @@ from emptyproof.facts.formatting import Enforcement, flagged, format_tool, forma
 from emptyproof.facts.manifests import Unreadable, load_toml, read_toml, table_at
 from emptyproof.facts.outputs import BuildOutput, ignored_at_top_level
 from emptyproof.facts.practices import Practice, PracticeName, Wording, always, required, requirement_reader
-from emptyproof.facts.settings import SettingsReader, matched_settings, toml_settings
+from emptyproof.facts.settings import SettingsReader, matched_settings, settings_reader, toml_settings
 from emptyproof.facts.shell import command_line, split_words
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
-from emptyproof.facts.tools import Run, Scoping, defined_by, either
+from emptyproof.facts.tools import Run, Scoping, defined_by, either, when
 from emptyproof.text import pattern
 from emptyproof.tools.scanners import multi_language_scanners
 
@@ -103,7 +103,7 @@ PKG_TEST = test_runner(
     name="Pkg.test",
     languages=JULIA,
     how="Pkg.test() (julia-actions/julia-runtest)",
-    runs=lambda command, _facts: tested() if _runs_tests(command) else None,
+    runs=when(_runs_tests, tested),
     tests=tests_of(JULIA_TEST_FILES.name),
 )
 
@@ -234,11 +234,7 @@ JET = type_checker(
 
 # --- Formatting -----------------------------------------------------------------------------------------------------
 
-JULIAFORMATTER_SETTINGS = SettingsReader(
-    name="JuliaFormatter",
-    files=(".JuliaFormatter.toml",),
-    read=lambda path, text: toml_settings("JuliaFormatter", path, text),
-)
+JULIAFORMATTER_SETTINGS = settings_reader("JuliaFormatter", (".JuliaFormatter.toml",), toml_settings)
 # `ignore` excludes matching files and folders from JuliaFormatter (upstream #477).
 JULIAFORMATTER_SCOPE = Scoping(tools=("JuliaFormatter",), settings="JuliaFormatter", excludes=("ignore",))
 _FORMAT = re.compile(r"\bJuliaFormatter\b|\bformat(?:_file)?\s*\(")

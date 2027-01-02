@@ -96,7 +96,7 @@ R_TESTS = test_runner(
     name="R CMD check",
     languages=R,
     how="R CMD check (or rcmdcheck::rcmdcheck(), r-lib/actions/check-r-package, devtools::test())",
-    runs=lambda command, _facts: tested() if _runs_tests(command) else None,
+    runs=when(_runs_tests, tested),
     tests=tests_of(R_TEST_FILES.name, R_TEST_SCRIPTS.name),
 )
 # R CMD check compiles src/ into the package, so the tests also test its C, C++ or Fortran (upstream #276).

@@ -29,7 +29,7 @@ from emptyproof.facts.dependencies import (
     lockfile_reader,
     manifest_reader,
 )
-from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched, joined, launcher
+from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched, fixed_runs, joined, launcher
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.history import package_version_reader
 from emptyproof.facts.licenses import declared_license_reader, toml_license
@@ -47,7 +47,7 @@ from emptyproof.facts.practices import (
     requirement_reader,
 )
 from emptyproof.facts.security import scanned, scanner
-from emptyproof.facts.settings import SettingsReader, ini_settings, switched_on, toml_settings
+from emptyproof.facts.settings import SettingsReader, ini_settings, settings_reader, switched_on, toml_settings
 from emptyproof.facts.shebangs import by_shebang
 from emptyproof.facts.shell import split_words
 from emptyproof.facts.testing import TestFile, TestFiles, test_runner, tested, tests_of
@@ -92,11 +92,7 @@ RUFF_SCOPE = Scoping(
     excludes=("exclude", "extend-exclude", "lint.exclude", "lint.extend-exclude", "format.exclude"),
     options=("--exclude", "--extend-exclude"),
 )
-BLACK_SETTINGS = SettingsReader(
-    name="black",
-    files=("pyproject.toml",),
-    read=lambda path, text: toml_settings("black", path, text, "tool", "black"),
-)
+BLACK_SETTINGS = settings_reader("black", ("pyproject.toml",), toml_settings, "tool", "black")
 
 
 # `ruff format`, and the ruff-format pre-commit hook, which applies it.
@@ -614,7 +610,7 @@ FLAKE8_ACTION = Action(
     name="py-actions/flake8",
     runs=lambda inputs: (("flake8", *split_words(inputs.get("args", "")), inputs.get("path", ".")),),
 )
-BANDIT_ACTION = Action(name="PyCQA/bandit-action", runs=lambda _inputs: (("bandit", "-r", "."),))
+BANDIT_ACTION = Action(name="PyCQA/bandit-action", runs=fixed_runs(("bandit", "-r", ".")))
 
 AUDITORS = (
     auditor(name="pip-audit", languages=PYTHON_ONLY, how="pip-audit", audits=when(starts(("pip-audit",)), audited)),
@@ -626,7 +622,7 @@ AUDITORS = (
     ),
     *multi_ecosystem_audits(PYTHON_ONLY),
 )
-PIP_AUDIT_ACTION = Action(name="pypa/gh-action-pip-audit", runs=lambda _inputs: (("pip-audit",),))
+PIP_AUDIT_ACTION = Action(name="pypa/gh-action-pip-audit", runs=fixed_runs(("pip-audit",)))
 
 BYTECODE = BuildOutput(
     languages=PYTHON_ONLY,

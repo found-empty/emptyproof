@@ -111,7 +111,7 @@ CLOJURE_TEST = test_runner(
     name="clojure.test",
     languages=CLOJURE,
     how="clojure -M:test (or -X:test, lein test, kaocha, bb test)",
-    runs=lambda command, _facts: tested() if _runs_tests(command) else None,
+    runs=when(_runs_tests, tested),
     tests=tests_of(CLOJURE_TEST_FILES.name),
 )
 

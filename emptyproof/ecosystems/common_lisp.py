@@ -69,7 +69,7 @@ ASDF_TEST = test_runner(
     languages=LISP,
     how='sbcl --non-interactive --eval "(asdf:test-system :<your system>)" '
     "(or rove <your .asd file>, 40ants/run-tests)",
-    runs=lambda command, _facts: tested() if _runs_tests(command) else None,
+    runs=when(_runs_tests, tested),
     tests=tests_of(LISP_TEST_FILES.name),
 )
 

@@ -20,7 +20,7 @@ from emptyproof.facts.audit import audited, auditor
 from emptyproof.facts.axes import ToolchainAxis, toolchain_versions
 from emptyproof.facts.coverage import Granularity, coverage_tool, reported
 from emptyproof.facts.dependencies import Declared, PackageManager, lockfile_reader, manifest_reader
-from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Script, joined
+from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Script, fixed_runs, joined
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.jobs import Job
 from emptyproof.facts.licenses import declared_license_reader
@@ -473,7 +473,7 @@ SECURITY_SCANNERS = (
     SOBELOW,
     *multi_language_scanners(BEAM_LANGUAGES),
 )
-SOBELOW_ACTION = Action(name="sobelow/action", runs=lambda _inputs: (("mix", "sobelow", "--exit"),))
+SOBELOW_ACTION = Action(name="sobelow/action", runs=fixed_runs(("mix", "sobelow", "--exit")))
 
 # mix_audit checks Hex advisories (`mix hex.audit` only retired packages); nothing audits rebar.lock.
 MIX_AUDIT = auditor(

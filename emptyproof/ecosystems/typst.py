@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from emptyproof.ecosystems.model import Ecosystem, toolchain_patterns
-from emptyproof.facts.expansion import Action
+from emptyproof.facts.expansion import Action, fixed_runs
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import defined_by, starts, when
@@ -64,4 +64,4 @@ TYPSTFMT = format_tool(
     style=defined_by(),
 )
 # typstyle's action formats in place; a later `git diff --exit-code` fails on changes.
-TYPSTYLE_ACTION = Action(name="typstyle-rs/typstyle-action", runs=lambda _inputs: (("typstyle", "-i", "."),))
+TYPSTYLE_ACTION = Action(name="typstyle-rs/typstyle-action", runs=fixed_runs(("typstyle", "-i", ".")))

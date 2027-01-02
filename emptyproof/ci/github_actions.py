@@ -35,6 +35,7 @@ from emptyproof.facts.expansion import (
     OUTSIDE,
     Action,
     advised,
+    fixed_runs,
     known_action,
     known_actions,
     required,
@@ -1291,7 +1292,7 @@ ACTIONLINT = ci_linter(
 # zizmor also finds workflow security problems (template injection, persisted credentials).
 ZIZMOR = ci_linter("zizmor", "GitHub Actions", "zizmor (zizmorcore/zizmor-action)", starts(("zizmor",)))
 ACTIONLINT_ACTIONS = tuple(
-    Action(name=name, runs=lambda _inputs: (("actionlint",),))
+    Action(name=name, runs=fixed_runs(("actionlint",)))
     for name in ("raven-actions/actionlint", "devops-actions/actionlint", "docker://rhysd/actionlint")
 )
 

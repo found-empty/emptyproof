@@ -5,14 +5,12 @@ from __future__ import annotations
 
 from emptyproof.ecosystems.dotnet import DOTNET_LANGUAGES
 from emptyproof.facts.mutation import STRYKER_DISABLE, incremental_when, mutation_tool
-from emptyproof.facts.settings import SettingsReader, json_settings
+from emptyproof.facts.settings import json_settings, settings_reader
 from emptyproof.facts.suppressions import Marker
 from emptyproof.facts.tools import defined_by
 
-STRYKER_NET_SETTINGS = SettingsReader(
-    name="Stryker.NET",
-    files=("stryker-config.json",),
-    read=lambda path, text: json_settings("Stryker.NET", path, text, "stryker-config", comments=True),
+STRYKER_NET_SETTINGS = settings_reader(
+    "Stryker.NET", ("stryker-config.json",), json_settings, "stryker-config", comments=True
 )
 
 STRYKER_NET = mutation_tool(

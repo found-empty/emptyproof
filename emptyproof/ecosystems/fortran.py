@@ -34,7 +34,7 @@ from emptyproof.facts.practices import (
     Wording,
     without_program,
 )
-from emptyproof.facts.settings import SettingsReader, toml_settings
+from emptyproof.facts.settings import SettingsReader, settings_reader, toml_settings
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Definition, Run, defined_by, starts, when
 from emptyproof.tools.limits import function_length_limiters
@@ -72,9 +72,7 @@ FPM = BuildSystem(
     build_types=fpm_build_types,
     standalone=standalone_package,
 )
-FPM_SETTINGS = SettingsReader(
-    name="fpm", files=(FPM_MANIFEST,), read=lambda path, text: toml_settings("fpm", path, text)
-)
+FPM_SETTINGS = settings_reader("fpm", (FPM_MANIFEST,), toml_settings)
 
 # The flags fpm's built-in profiles pass each compiler, unless a command gives its own (`--flag`, FPM_FFLAGS) without
 # `--profile`.

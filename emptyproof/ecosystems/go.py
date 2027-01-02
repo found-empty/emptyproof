@@ -24,7 +24,7 @@ from emptyproof.facts.dependencies import (
     manifest_reader,
     shown,
 )
-from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched
+from emptyproof.facts.expansion import Action, CommandExpander, Expansion, Launched, fixed_runs
 from emptyproof.facts.formatting import Enforcement, flagged, format_tool, formatted
 from emptyproof.facts.fuzzing import FuzzTargets, PropertyTests, fuzzed, fuzzer
 from emptyproof.facts.limits import Rule, limiter, unlimited
@@ -42,7 +42,7 @@ from emptyproof.facts.practices import (
     without_program,
 )
 from emptyproof.facts.security import scanned, scanner
-from emptyproof.facts.settings import SettingsReader, json_settings, toml_settings, yaml_settings
+from emptyproof.facts.settings import SettingsReader, json_settings, settings_reader, toml_settings, yaml_settings
 from emptyproof.facts.shell import split_words
 from emptyproof.facts.suppressions import Marker
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
@@ -162,7 +162,7 @@ GOLANGCI_LINT_ACTION = Action(
     runs=lambda inputs: (("golangci-lint", "run", *split_words(inputs.get("args", ""))),),
 )
 # dominikh/staticcheck-action runs staticcheck over the module.
-STATICCHECK_ACTION = Action(name="dominikh/staticcheck-action", runs=lambda inputs: (("staticcheck", "./..."),))
+STATICCHECK_ACTION = Action(name="dominikh/staticcheck-action", runs=fixed_runs(("staticcheck", "./...")))
 
 GOFMT = format_tool(
     name="gofmt",
@@ -416,7 +416,7 @@ AUDITORS = (
     ),
     *multi_ecosystem_audits(GO_LANGUAGE),
 )
-GOVULNCHECK_ACTION = Action(name="golang/govulncheck-action", runs=lambda _inputs: (("govulncheck", "./..."),))
+GOVULNCHECK_ACTION = Action(name="golang/govulncheck-action", runs=fixed_runs(("govulncheck", "./...")))
 
 MAIN_PACKAGE = re.compile(r"^package\s+main\b", re.MULTILINE)
 PIE = pattern("-buildmode=pie", r"-buildmode[=\s]+pie\b|\bbuildmode:\s*[\"']?pie\b")
@@ -517,9 +517,7 @@ FUNLEN = limiter(
 FUNCTION_LENGTH_LIMITERS = (FUNLEN, *function_length_limiters(GO_LANGUAGE))
 
 
-GREMLINS_SETTINGS = SettingsReader(
-    name="gremlins", files=(".gremlins.yaml",), read=lambda path, text: yaml_settings("gremlins", path, text)
-)
+GREMLINS_SETTINGS = settings_reader("gremlins", (".gremlins.yaml",), yaml_settings)
 
 
 # `gremlins unleash --diff` mutates only changes since a branch.
