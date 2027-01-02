@@ -22,6 +22,7 @@ from emptyproof.facts import Command, Fact, Facts, Origin, Setting
 from emptyproof.facts.arguments import before_separator, given_options, option_values, positional, starts_with
 from emptyproof.facts.coverage import COVERAGE
 from emptyproof.facts.tools import RUNS, Claim, Definition, Run, Tool, aspect_tool, provided
+from emptyproof.parsing import closing
 
 TEST = "test"
 
@@ -116,12 +117,8 @@ def _braced_bodies(declaration: _Declaration, text: str) -> Iterator[bool]:
 def _signature_end(text: str, start: int) -> int | None:
     """Where the parameters opened at `start - 1` (or the next `(`) close; None when they don't."""
     at = text.find("(", start - 1)
-    depth = 0
-    for index in range(at, len(text)) if at >= 0 else ():
-        depth += {"(": 1, ")": -1}.get(text[index], 0)
-        if depth == 0:
-            return index + 1
-    return None
+    end = closing(text, at + 1, "(") if at >= 0 else None
+    return None if end is None else end + 1
 
 
 def _python_bodies(text: str) -> Iterator[bool]:

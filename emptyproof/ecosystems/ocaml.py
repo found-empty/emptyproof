@@ -23,6 +23,7 @@ from emptyproof.facts.practices import Evidence, Found, Practice, PracticeName, 
 from emptyproof.facts.settings import SettingsReader, key_value_settings, settings
 from emptyproof.facts.testing import test_runner, tested
 from emptyproof.facts.tools import Definition, Run, defined_by, either, setting_off, unless_off, when
+from emptyproof.parsing import closing
 from emptyproof.tools.scanners import multi_language_scanners
 
 OCAML = frozenset({"OCaml"})
@@ -85,12 +86,8 @@ _COMMENT = re.compile(r";[^\n]*")
 def _spans(text: str, name: str) -> Iterator[tuple[int, int, int]]:
     """(start, end of the head, end) of each `(name …)` form in `text`, nested forms included."""
     for match in re.finditer(rf"\({re.escape(name)}(?=[\s()])", text):
-        depth = 0
-        for index in range(match.start(), len(text)):
-            depth += {"(": 1, ")": -1}.get(text[index], 0)
-            if depth == 0:
-                yield match.start(), match.end(), index
-                break
+        if (end := closing(text, match.start() + 1, "(")) is not None:
+            yield match.start(), match.end(), end
 
 
 def forms(text: str, name: str) -> tuple[str, ...]:

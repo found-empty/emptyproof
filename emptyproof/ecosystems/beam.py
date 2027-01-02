@@ -30,6 +30,7 @@ from emptyproof.facts.security import scanned, scanner
 from emptyproof.facts.settings import SettingsReader, file_reader, matched_settings
 from emptyproof.facts.testing import TestFiles, test_runner, tested, tests_of
 from emptyproof.facts.tools import Claim, Condition, Run, any_of, defined_by, either, starts, when
+from emptyproof.parsing import closing
 from emptyproof.text import line_pattern
 from emptyproof.tools.audits import multi_ecosystem_audits
 from emptyproof.tools.limits import function_length_limiters
@@ -162,12 +163,8 @@ _STRING = re.compile(r"\"([^\"]*)\"")
 
 def _bracketed(text: str, start: int) -> str:
     """The list opening at `start` (a `[`), nested lists included; to the end if unclosed."""
-    depth = 0
-    for index in range(start, len(text)):
-        depth += {"[": 1, "]": -1}.get(text[index], 0)
-        if depth == 0:
-            return text[start : index + 1]
-    return text[start:]
+    end = closing(text, start + 1, "[")
+    return text[start:] if end is None else text[start : end + 1]
 
 
 def mix_aliases(text: str) -> dict[str, tuple[str, ...]]:

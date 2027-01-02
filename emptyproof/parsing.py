@@ -54,6 +54,20 @@ class Problem:
     span: Span | None = None
 
 
+_CLOSERS = {"(": ")", "[": "]", "{": "}"}
+
+
+def closing(text: str, start: int, opener: str = "{") -> int | None:
+    """Where the bracket closes that `opener` opened just before `start`, nested ones skipped; None if it never
+    does."""
+    closer, depth = _CLOSERS[opener], 1
+    for position in range(start, len(text)):
+        depth += (text[position] == opener) - (text[position] == closer)
+        if depth == 0:
+            return position
+    return None
+
+
 def _never(_line: str) -> bool:
     return False
 

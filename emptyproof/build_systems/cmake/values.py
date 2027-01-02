@@ -17,6 +17,7 @@ from typing import cast
 from emptyproof import policy_tables
 from emptyproof.facts import Origin
 from emptyproof.facts.conditions import ALWAYS, Condition, both, either, negated
+from emptyproof.parsing import closing
 
 # The most values followed per argument; the rest are dropped.
 MOST_VALUES: int = policy_tables.load("limits")["cmake"]["most_values"]
@@ -68,16 +69,6 @@ def referenced(text: str) -> str | None:
     return match[1] if match else None
 
 
-def _closing(text: str, start: int) -> int:
-    """The position of the brace closing the reference whose name starts at `start`, nested references skipped."""
-    depth = 1
-    for position in range(start, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[position], 0)
-        if depth == 0:
-            return position
-    return -1
-
-
 def _variable(name: str, kind: str, lookup: Lookup) -> list[Value]:
     if kind != "${":
         return [Value(f"{kind}{name}}}")]  # the environment and the cache are not known
@@ -122,8 +113,8 @@ def expanded(text: str, lookup: Lookup) -> list[Value]:
             values = _combined(values, [Value(literal + _escaped(match[0][1]))])
             position = match.end()
             continue
-        end = _closing(text, match.end())
-        if end < 0:
+        end = closing(text, match.end())
+        if end is None:
             break
         names = expanded(text[match.end() : end], lookup)
         found = [
