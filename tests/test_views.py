@@ -34,7 +34,7 @@ from emptyproof.views import common, html, text, tui
 from emptyproof.views import console as console_view
 from emptyproof.views.common import NOTES_TITLE, LanguageResult, LanguageView, UnitView, language_views
 from emptyproof.views.console import ACCENT
-from emptyproof.views.progress import ProgressView, finished, under_way
+from emptyproof.views.progress import ProgressView, _safe, finished, under_way
 from emptyproof.words import plain
 from tests.support import FIXTURES, checks_named, json_output, make_context, requires_rich, temp_project
 from tests.test_cli import run_cli
@@ -1371,6 +1371,7 @@ class ProgressViewTests(unittest.TestCase):
         self.assertEqual(api.under_way(self.EVENTS[4], plain=True), "Running the checks 3/40 coverage")
 
     def test_a_name_is_never_read_as_markup(self) -> None:
+        self.assertEqual(_safe("[a] and [/]"), "\\[a] and \\[/]")
         check = Progress(kind="check", name="bad[/]", done=False, index=1, total=1)
         stage = Progress(kind="stage", name="a [red]stage", done=False)
         self.assertEqual(under_way(check), "[bold]Running the checks[/] [dim]1/1[/] bad\\[/]")
